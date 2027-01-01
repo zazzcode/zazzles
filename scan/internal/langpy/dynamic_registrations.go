@@ -5,6 +5,7 @@ import (
 	"fmt"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"slices"
 	"strconv"
@@ -155,7 +156,9 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 	}
 	method := pyText(f.module, fn.ChildByFieldName("attribute"))
 	switch method {
-	case "get", "post", "put", "patch", "delete", "head", "options", "route", "add_url_rule":
+	case analysispacks.PythonRouteGet, analysispacks.PythonRoutePost, analysispacks.PythonRoutePut,
+		analysispacks.PythonRoutePatch, analysispacks.PythonRouteDelete, analysispacks.PythonRouteHead,
+		analysispacks.PythonRouteOptions, analysispacks.PythonRouteDecorator, analysispacks.PythonRouteAddURLRule:
 	default:
 		return
 	}
@@ -169,7 +172,7 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 		return
 	}
 	verbs := []string{strings.ToUpper(method)}
-	if method == "add_url_rule" || method == "route" {
+	if method == analysispacks.PythonRouteAddURLRule || method == analysispacks.PythonRouteDecorator {
 		verbs = []string{"GET"}
 		if methods := pyKeywordIn(f.module, call, "methods"); methods != nil {
 			verbs = nil

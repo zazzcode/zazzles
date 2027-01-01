@@ -15,20 +15,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// methods are Express router methods this slice understands.
-var methods = map[string]string{
-	"get":     "GET",
-	"post":    "POST",
-	"put":     "PUT",
-	"patch":   "PATCH",
-	"delete":  "DELETE",
-	"del":     "DELETE",
-	"head":    "HEAD",
-	"options": "OPTIONS",
-	"all":     "ALL",
-	"use":     "USE",
-}
-
 // Routes returns the JS/TS part of the syntactic route inventory:
 // framework registrations per file, then Next.js filesystem routes, without the
 // files the project's tsconfig excludes. internal/pipeline orders the inventory.
@@ -217,11 +203,15 @@ func isFunction(node *sitter.Node) bool {
 // checked the receiver. Without that a call needs an argument that looks like a
 // handler, because api.post("/path", body) of a client has the same form.
 func routesFromCall(file string, src []byte, call *sitter.Node, locals map[string]*sitter.Node, verified bool) ([]analysis.Route, []analysis.Gap) {
-	reg, ok := readRegistration(src, call)
-	if !ok {
+	reg, method := registrationMethod(src, call)
+	if method == "" {
 		return nil, nil
 	}
-	method := methods[reg.verb.Utf8Text(src)]
+	return routesForRegistration(file, src, reg, method, locals, verified)
+}
+
+// routesForRegistration applies the inventory checks to a parsed member call.
+func routesForRegistration(file string, src []byte, reg routeRegistration, method string, locals map[string]*sitter.Node, verified bool) ([]analysis.Route, []analysis.Gap) {
 	args := reg.arguments()
 	if len(args) == 0 {
 		return nil, nil
@@ -246,7 +236,7 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 		return nil, []analysis.Gap{{
 			Kind:   "dynamic_path",
 			Detail: "path is not a string literal starting with /",
-			At:     parse.Span(file, call),
+			At:     parse.Span(file, reg.call),
 		}}
 	}
 	return registeredRoutes(file, src, reg, method, paths, locals)

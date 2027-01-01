@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // uploadCallback is a multer option callback (req, file, cb): the destination
@@ -17,7 +18,8 @@ type uploadCallback struct {
 	derived    map[string]map[string]bool
 }
 
-var uploadClientFields = []string{"originalname", "mimetype"}
+// Visit the filename first. Disk dependencies are sorted separately before emission.
+var uploadClientFields = []string{analysispacks.JSUploadOriginalName, analysispacks.JSUploadMIMEType}
 
 // uploadCallbackOf resolves an option value to a function this module
 // defines: the function itself, or a name bound once to one.
@@ -180,10 +182,10 @@ func (cb *uploadCallback) conditions(m *sourceModule, filter bool) []uploadCondi
 	var out []uploadCondition
 	for _, test := range tests {
 		at := m.evidence("branch_precondition", test)
-		if cb.mentions(m, test, "mimetype") {
+		if cb.mentions(m, test, analysispacks.JSUploadMIMEType) {
 			out = append(out, uploadCondition{analysis.UploadClientDeclaredType, at})
 		}
-		if cb.mentions(m, test, "originalname") && containsLiteral(test) {
+		if cb.mentions(m, test, analysispacks.JSUploadOriginalName) && containsLiteral(test) {
 			out = append(out, uploadCondition{analysis.UploadExtensionAllowList, at})
 		}
 	}
@@ -209,9 +211,9 @@ var uploadExtension = regexp.MustCompile(`\.[A-Za-z0-9]{1,8}$`)
 // origin of its extension, which is the last piece of the name.
 func (cb *uploadCallback) storedName(m *sourceModule, name *sitter.Node) (stored, extension string) {
 	name = unwrapTS(name)
-	client := cb.mentions(m, name, "originalname")
+	client := cb.mentions(m, name, analysispacks.JSUploadOriginalName)
 	switch {
-	case !client && !cb.mentions(m, name, "mimetype"):
+	case !client && !cb.mentions(m, name, analysispacks.JSUploadMIMEType):
 		stored = "server_generated"
 	case cb.clientName(m, name):
 		stored = "client"
@@ -245,7 +247,7 @@ func (cb *uploadCallback) storedName(m *sourceModule, name *sitter.Node) (stored
 		// The extension is one of the table's literal values, whatever key the
 		// client sends.
 		return stored, "allow_listed"
-	case cb.mentions(m, tail, "originalname") || cb.mentions(m, tail, "mimetype"):
+	case cb.mentions(m, tail, analysispacks.JSUploadOriginalName) || cb.mentions(m, tail, analysispacks.JSUploadMIMEType):
 		return stored, "client"
 	}
 	return stored, "unknown"
@@ -257,7 +259,7 @@ func (cb *uploadCallback) clientName(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	obj, prop := n.ChildByFieldName("object"), n.ChildByFieldName("property")
-	return obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(m.src) == cb.file && prop.Utf8Text(m.src) == "originalname"
+	return obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(m.src) == cb.file && prop.Utf8Text(m.src) == analysispacks.JSUploadOriginalName
 }
 
 // concatenated returns the pieces of a + concatenation or a template string

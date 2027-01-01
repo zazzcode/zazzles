@@ -12,15 +12,15 @@
 `remediation-plan.json` says what to do, and `remediation-work.json` what became of it. The page is a view of both, and the list at
 its beginning is a copy of the work file. So a person, a tool and the Agent write one form.
 
-The owner, 2026-12-30: "so the html can be driven form the json and and the agent instructure be the same json", "lets implllement this
-first before we build more on the remediation. process", "and make sure documented in our reproting documention doe how it works".
+The owner, 2026-12-30: "so the HTML can be driven from the JSON, and the agent instructions use the same JSON", "let's implement
+this first before we build more on the remediation process", "and make sure it is documented in our reporting documentation on how it works".
 
 ## Slices
 
 | Slice | What it does | Needs |
 |---|---|---|
 | 04b-1 | One form for the work file and the list, one reader, and the guides | 09a, 09b |
-| 04b-1b | The published schema of the work file, a sample after the work, and the whole flow in "How it works" (owner, 2026-12-30: "all this needs to be documented and reference sample json and html") | 04b-1 |
+| 04b-1b | The published schema of the work file, a sample after the work, and the whole flow in "How it works" (owner, 2026-12-30: "all this needs to be documented, with reference to sample JSON and HTML") | 04b-1 |
 | 04b-2 | The Agent writes the work file after each pull request, and runs `audit report` | [04](implementation-plan.md#the-specifications); the owner's word on the card texts |
 
 04b-1 changes nothing under `agent/`, and neither the plan record nor its schema or `algorithm`.

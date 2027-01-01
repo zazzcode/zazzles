@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // expressRoute is one route of an Express registration.
@@ -35,8 +36,9 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 	expanded := map[uintptr]bool{}
 	read := false
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		reg, ok := readRegistration(m.src, call)
-		if !ok {
+		reg, verb := registrationMethod(m.src, call)
+		if verb == "" {
+			var ok bool
 			if reg, ok = computedRegistration(m, call); !ok || reg.receiver.Kind() != "identifier" {
 				return
 			}
@@ -57,7 +59,7 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 		}
 		read = true
 		made, start := 0, len(out.Entries)
-		routes, cut := s.expressRoutes(out, m, reg, locals, expanded)
+		routes, cut := s.expressRoutes(out, m, reg, verb, locals, expanded)
 		for _, r := range routes {
 			seeds := s.seedsOf(m, r.reg.row)
 			for _, place := range places {
@@ -99,13 +101,17 @@ func containerGaps(entries []analysis.EntryPoint) {
 // expressRoutes reads the routes of a registration on a verified receiver. What is not
 // read leaves a gap. expanded gets the calls that are read as a whole although their
 // path or verb is not a literal. cut says that the limit of a call stopped its routes.
-func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, locals map[string]*sitter.Node, expanded map[uintptr]bool) (found []expressRoute, cut bool) {
+func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, verb string, locals map[string]*sitter.Node, expanded map[uintptr]bool) (found []expressRoute, cut bool) {
 	receiver := reg.receiver.Utf8Text(m.src)
 	usable := receiverUsable(m, reg.call, receiver)
-	verb, named := methods[reg.verb.Utf8Text(m.src)]
 	literal := map[string]analysis.Route{}
-	if named {
-		routes, _ := routesFromCall(m.file, m.src, reg.call, locals, usable)
+	if verb == "" {
+		// A subscript has no direct registration. Its raw index can still
+		// name a method before we try the values of that index.
+		row, _ := analysispacks.JSExpressVerbs.Get(reg.verb.Utf8Text(m.src))
+		verb = row.Method
+	} else {
+		routes, _ := routesForRegistration(m.file, m.src, reg, verb, locals, usable)
 		for _, r := range routes {
 			literal[r.PathPattern] = r
 		}
@@ -114,7 +120,7 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 	whole := false
 	if verb != "USE" || len(reg.arguments()) > 1 {
 		parts, whole, _ = s.routeParts(m, reg, func(row *loopRow) ([]string, bool) {
-			if named {
+			if verb != "" {
 				return []string{verb}, true
 			}
 			return s.verbsOf(routeValue{m: m, n: reg.verb, row: row})

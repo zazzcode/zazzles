@@ -277,3 +277,180 @@ func TestJSCallbackLookup(t *testing.T) {
 		t.Errorf("lookups allocated %g times, want zero", allocs)
 	}
 }
+
+// TestJSLogMethodRows checks all three memberships independently of
+// the reader. Swapping two constants must fail even if the names agree.
+func TestJSLogMethodRows(t *testing.T) {
+	shared := []string{JSLogDebug, JSLogError, JSLogInfo, JSLogSilly, JSLogVerbose, JSLogWarn}
+	if !slices.Equal(shared, []string{"debug", "error", "info", "silly", "verbose", "warn"}) {
+		t.Errorf("middleware constants = %q", shared)
+	}
+	keys := []string{"debug", "error", "fatal", "http", "info", "log", "silly", "trace", "verbose", "warn"}
+	if got := JSLogMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("logger methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Info", "console.log", "createLogger", "trace ", "other") {
+		want := JSLogMethod{
+			Console: slices.Contains([]string{"log", "info", "warn", "error", "debug", "trace"}, name),
+			Winston: slices.Contains([]string{"log", "info", "warn", "error", "debug", "verbose", "silly", "http"}, name),
+			Pino:    slices.Contains([]string{"trace", "debug", "info", "warn", "error", "fatal"}, name),
+		}
+		present := slices.Contains(keys, name)
+		if got, ok := JSLogMethods.Get(name); got != want || ok != present {
+			t.Errorf("%q = %+v, %t, want %+v, %t", name, got, ok, want, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSLogMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
+func TestJSExpressVerbs(t *testing.T) {
+	want := map[string]string{
+		"get": "GET", "post": "POST", "put": "PUT", "patch": "PATCH",
+		"delete": "DELETE", "del": "DELETE", "head": "HEAD", "options": "OPTIONS",
+		"all": "ALL", "use": "USE",
+	}
+	keys := []string{"all", "del", "delete", "get", "head", "options", "patch", "post", "put", "use"}
+	if JSExpressUse != "use" {
+		t.Errorf("path exception = %q, want use", JSExpressUse)
+	}
+	if got := JSExpressVerbs.Names(); !slices.Equal(got, keys) {
+		t.Errorf("verbs %q, want %q", got, keys)
+	}
+	for _, key := range append(keys, "", "GET", "Post", "trace", "use ", "'get'", "route", "*") {
+		method, present := want[key]
+		if v, ok := JSExpressVerbs.Get(key); v.Method != method || ok != present {
+			t.Errorf("%q = %q, %t, want %q, %t", key, v.Method, ok, method, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSExpressVerbs.Get(key) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", key, n)
+		}
+	}
+}
+
+func TestJSNextMethods(t *testing.T) {
+	want := map[string]JSNextMethod{"GET": 0, "HEAD": 1, "POST": 2, "PUT": 3, "PATCH": 4, "DELETE": 5, "OPTIONS": 6}
+	keys := []string{"DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"}
+	if got := JSNextMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("method names %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "get", "GET ", "DEL", "ALL", "TRACE", "default", "") {
+		rank, present := want[name]
+		if pos, ok := JSNextMethods.Get(name); pos != rank || ok != present {
+			t.Errorf("%q = %d, %t, want %d, %t", name, pos, ok, rank, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSNextMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
+func TestJSLogOptions(t *testing.T) {
+	if JSLogTransport != "transport" {
+		t.Errorf("Pino member = %q, want transport", JSLogTransport)
+	}
+	keys := []string{"enabled", "exceptionHandlers", "exitOnError", "format", "level", "levels", "rejectionHandlers", "silent", "timestamp", "transport", "transports"}
+	if got := JSLogOptions.Names(); !slices.Equal(got, keys) {
+		t.Errorf("logger options = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Level", "levelName", "destination", "pino.transport", "transport ", "base") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSLogOptions.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("option %q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+func TestJSMorganFormats(t *testing.T) {
+	keys := []string{"combined", "common", "dev", "short", "tiny"}
+	if got := JSMorganFormats.Names(); !slices.Equal(got, keys) {
+		t.Errorf("Morgan formats = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Dev", "tinylog", ":url", "morgan.common") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSMorganFormats.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("format %q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+func TestJSWebCollectionMethods(t *testing.T) {
+	keys := []string{"entries", "forEach", "get", "getAll", "getSetCookie", "has", "keys", "toString", "values"}
+	shared := []string{JSWebEntries, JSForEach, JSWebGet, JSWebGetAll, JSWebGetSetCookie, JSWebHas, JSWebKeys, JSWebToString, JSWebValues}
+	if !slices.Equal(shared, keys) {
+		t.Errorf("shared spellings = %q, want %q", shared, keys)
+	}
+
+	if got := jsWebCollectionMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("request collection methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "GET", "getAllKeys", "get ", "headers.get", "getSetCookies", "slice") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsWebCollectionMethods.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+// The reader recognizes a form promise before it reaches the method check.
+// Keep request.formData in the inventory even when the earlier check wins.
+func TestJSWebAwaitables(t *testing.T) {
+	keys := []string{
+		"formEntry.arrayBuffer",
+		"formEntry.bytes",
+		"formEntry.text",
+		"request.arrayBuffer",
+		"request.blob",
+		"request.bytes",
+		"request.formData",
+		"request.json",
+		"request.text",
+	}
+	shared := []string{
+		JSWebAwaitFormEntryArrayBuffer,
+		JSWebAwaitFormEntryBytes,
+		JSWebAwaitFormEntryText,
+		JSWebAwaitRequestArrayBuffer,
+		JSWebAwaitRequestBlob,
+		JSWebAwaitRequestBytes,
+		JSWebAwaitRequestFormData,
+		JSWebAwaitRequestJSON,
+		JSWebAwaitRequestText,
+	}
+	if !slices.Equal(shared, keys) {
+		t.Errorf("shared spellings = %q, want %q", shared, keys)
+	}
+
+	if got := jsWebAwaitables.Names(); !slices.Equal(got, keys) {
+		t.Errorf("awaited methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "text", "request.Text", "request.text ", "request.clone",
+		"formEntry.json", "formEntry.stream", "formEntry.slice", "fetchedResponse.text") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsWebAwaitables.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+func TestJSUploadClientFields(t *testing.T) {
+	names := []string{"mimetype", "originalname"}
+	if got := []string{JSUploadMIMEType, JSUploadOriginalName}; !slices.Equal(got, names) {
+		t.Errorf("field spellings = %q, want %q", got, names)
+	}
+	if got := jsUploadClientFields.Names(); !slices.Equal(got, names) {
+		t.Errorf("registered fields = %q, want %q", got, names)
+	}
+	for _, key := range append(names, "", "originalName", "mimeType", "name", "filename", "file.originalname", "mimetype ") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsUploadClientFields.Get(key) })
+		if found != slices.Contains(names, key) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", key, found, allocs)
+		}
+	}
+}

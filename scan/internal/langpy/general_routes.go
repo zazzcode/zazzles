@@ -470,7 +470,17 @@ func functionName(d pythonDefinition) string {
 	return pyText(d.module, d.node.ChildByFieldName("name"))
 }
 
-var httpVerbs = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+// Names returns a fresh slice in spelling order. Put it in handler
+// priority order once, before the first class is read.
+var httpVerbs = func() []string {
+	verbs := analysispacks.PythonHTTPVerbs.Names()
+	slices.SortFunc(verbs, func(a, b string) int {
+		left, _ := analysispacks.PythonHTTPVerbs.Get(a)
+		right, _ := analysispacks.PythonHTTPVerbs.Get(b)
+		return int(left) - int(right)
+	})
+	return verbs
+}()
 
 // methodsOfCall reads the HTTP methods of a registration: from the name of the call
 // (x.get, add_post), else from an argument: method='POST', methods=['GET', 'POST'].

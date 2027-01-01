@@ -671,3 +671,195 @@ var JSCallbacks = declare(lang.JavaScript, tagCallback, map[string]JSCallback{
 	JSThen:           {},
 	"toSorted":       {},
 })
+
+// These six methods also occur in the narrower middleware name check.
+const (
+	JSLogDebug   = "debug"
+	JSLogError   = "error"
+	JSLogInfo    = "info"
+	JSLogSilly   = "silly"
+	JSLogVerbose = "verbose"
+	JSLogWarn    = "warn"
+)
+
+// JSLogMethod identifies which logger bindings to check for a method.
+type JSLogMethod struct {
+	Console bool
+	Winston bool
+	Pino    bool
+}
+
+// JSLogMethods keeps overlapping memberships independent. The reader
+// checks the receiver and keeps the evidence for the selected binding.
+var JSLogMethods = declare(lang.JavaScript, tagLogging, map[string]JSLogMethod{
+	JSLogDebug:   {Console: true, Winston: true, Pino: true},
+	JSLogError:   {Console: true, Winston: true, Pino: true},
+	"fatal":      {Pino: true},
+	"http":       {Winston: true},
+	JSLogInfo:    {Console: true, Winston: true, Pino: true},
+	"log":        {Console: true, Winston: true},
+	JSLogSilly:   {Winston: true},
+	"trace":      {Console: true, Pino: true},
+	JSLogVerbose: {Winston: true},
+	JSLogWarn:    {Console: true, Winston: true, Pino: true},
+})
+
+// JSExpressUse is the Express registration that can omit the path.
+const JSExpressUse = "use"
+
+// JSExpressVerb gives the method reported for an exact registration name.
+type JSExpressVerb struct {
+	Method string
+}
+
+// JSExpressVerbs maps member names and raw computed keys to method labels.
+// The reader checks the receiver and interprets other computed keys.
+var JSExpressVerbs = declare(lang.JavaScript, tagEntry, map[string]JSExpressVerb{
+	"get":        {Method: "GET"},
+	"post":       {Method: "POST"},
+	"put":        {Method: "PUT"},
+	"patch":      {Method: "PATCH"},
+	"delete":     {Method: "DELETE"},
+	"del":        {Method: "DELETE"},
+	"head":       {Method: "HEAD"},
+	"options":    {Method: "OPTIONS"},
+	"all":        {Method: "ALL"},
+	JSExpressUse: {Method: "USE"},
+})
+
+// JSNextMethod is the zero-based position of a named App Router method.
+type JSNextMethod uint8
+
+// JSNextMethods gives analysis order for exact Next.js method exports.
+// The route inventory uses the same names in source order.
+var JSNextMethods = declare(lang.JavaScript, tagEntry, map[string]JSNextMethod{
+	"GET":     0,
+	"HEAD":    1,
+	"POST":    2,
+	"PUT":     3,
+	"PATCH":   4,
+	"DELETE":  5,
+	"OPTIONS": 6,
+})
+
+// JSLogOption names a logger option whose value the reader skips in a log line.
+type JSLogOption struct{}
+
+// JSLogTransport is also a Pino member name. The reader checks the import separately.
+const JSLogTransport = "transport"
+
+// JSLogOptions lists the exact object keys skipped for Pino and Winston.
+var JSLogOptions = declare(lang.JavaScript, tagLogging, map[string]JSLogOption{
+	"enabled":           {},
+	"exceptionHandlers": {},
+	"exitOnError":       {},
+	"format":            {},
+	"level":             {},
+	"levels":            {},
+	"rejectionHandlers": {},
+	"silent":            {},
+	"timestamp":         {},
+	JSLogTransport:      {},
+	"transports":        {},
+})
+
+// JSMorganFormat names a predefined request log format that includes the URL.
+type JSMorganFormat struct{}
+
+// JSMorganFormats lists the exact names checked before custom format text.
+var JSMorganFormats = declare(lang.JavaScript, tagLogging, map[string]JSMorganFormat{
+	"combined": {},
+	"common":   {},
+	"dev":      {},
+	"short":    {},
+	"tiny":     {},
+})
+
+// JSWebCollectionMethod names a method on a request collection.
+type JSWebCollectionMethod struct{}
+
+const (
+	// JSWebGet reads one value for a key.
+	JSWebGet = "get"
+	// JSWebGetAll selects a list while preserving the element kind.
+	JSWebGetAll = "getAll"
+	// JSWebHas checks membership without creating an input source.
+	JSWebHas = "has"
+	// JSWebKeys iterates the collection keys.
+	JSWebKeys = "keys"
+	// JSWebValues iterates the collection values.
+	JSWebValues = "values"
+	// JSWebEntries iterates the key and value pairs.
+	JSWebEntries = "entries"
+	// JSWebToString reads the whole collection as an iterable.
+	JSWebToString = "toString"
+	// JSWebGetSetCookie reads the collection without projecting a field.
+	JSWebGetSetCookie = "getSetCookie"
+)
+
+// The reader shares these keys with its switch after checking the receiver.
+var jsWebCollectionMethods = declare(lang.JavaScript, tagInput, map[string]JSWebCollectionMethod{
+	JSWebGet:          {},
+	JSWebGetAll:       {},
+	JSWebHas:          {},
+	JSWebKeys:         {},
+	JSWebValues:       {},
+	JSWebEntries:      {},
+	JSWebToString:     {},
+	JSForEach:         {},
+	JSWebGetSetCookie: {},
+})
+
+// JSWebAwaitable marks a request or form entry method recognized by the
+// reader's final check for an awaited call.
+type JSWebAwaitable struct{}
+
+const (
+	// JSWebAwaitRequestJSON matches a request body read as JSON.
+	JSWebAwaitRequestJSON = "request.json"
+	// JSWebAwaitRequestText matches a request body read as text.
+	JSWebAwaitRequestText = "request.text"
+	// JSWebAwaitRequestArrayBuffer matches the array buffer reader on a request.
+	JSWebAwaitRequestArrayBuffer = "request.arrayBuffer"
+	// JSWebAwaitRequestBlob matches the blob reader on a request.
+	JSWebAwaitRequestBlob = "request.blob"
+	// JSWebAwaitRequestBytes matches the byte reader on a request.
+	JSWebAwaitRequestBytes = "request.bytes"
+	// JSWebAwaitRequestFormData retains the fallback after the earlier form promise check.
+	JSWebAwaitRequestFormData = "request.formData"
+	// JSWebAwaitFormEntryArrayBuffer matches the array buffer reader on a form entry.
+	JSWebAwaitFormEntryArrayBuffer = "formEntry.arrayBuffer"
+	// JSWebAwaitFormEntryText matches a text read on a form entry.
+	JSWebAwaitFormEntryText = "formEntry.text"
+	// JSWebAwaitFormEntryBytes matches a byte read on a form entry.
+	JSWebAwaitFormEntryBytes = "formEntry.bytes"
+)
+
+// The reader shares these spellings with its compiled switch.
+var jsWebAwaitables = declare(lang.JavaScript, tagInput, map[string]JSWebAwaitable{
+	JSWebAwaitRequestJSON:          {},
+	JSWebAwaitRequestText:          {},
+	JSWebAwaitRequestArrayBuffer:   {},
+	JSWebAwaitRequestBlob:          {},
+	JSWebAwaitRequestBytes:         {},
+	JSWebAwaitRequestFormData:      {},
+	JSWebAwaitFormEntryArrayBuffer: {},
+	JSWebAwaitFormEntryText:        {},
+	JSWebAwaitFormEntryBytes:       {},
+})
+
+// JSUploadClientField marks a file property supplied by the client to a Multer callback.
+type JSUploadClientField struct{}
+
+const (
+	// JSUploadOriginalName is the filename property used by callbacks and request projections.
+	JSUploadOriginalName = "originalname"
+	// JSUploadMIMEType is the file's declared media type property.
+	JSUploadMIMEType = "mimetype"
+)
+
+// The callback walks and the individual property comparisons share these spellings.
+var jsUploadClientFields = declare(lang.JavaScript, tagInput, map[string]JSUploadClientField{
+	JSUploadOriginalName: {},
+	JSUploadMIMEType:     {},
+})

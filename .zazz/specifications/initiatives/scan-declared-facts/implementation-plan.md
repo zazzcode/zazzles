@@ -406,6 +406,8 @@ argument list of each PHP mail method. The reader keeps the spelling
 and evidence for every value.
 [Contract 73](73-php-invocation-order.md) keeps the T1-9 order for
 selecting a method when an object stands for a function.
+[Contract 74](74-symfony-properties.md) keeps the seven T1-10 request
+properties separate from methods and bag drivers in PHP and Twig.
 [Contract 52](52-python-final-names.md) covers the remaining Python names for function selection in T1-5.
 [Contract 53](53-python-framework-calls.md) covers qualified Python framework calls in T1-10.
 Each remaining outline gets a fresh count at its base when its
@@ -454,6 +456,91 @@ The eight names also used in callback checks keep both roles.
 [Contract 59](59-js-callbacks.md) uses the same eight spellings in
 the JavaScript and TypeScript callback table. Membership leaves the
 earlier timer, browser and project binding checks in the reader.
+
+On 2027-01-01 Michael approved two more Track 1 categories.
+These decisions preserve the questions the readers already ask.
+
+- `client_module` identifies a module root the reader treats as an
+  HTTP client library. The approved Python roots are `requests`,
+  `httpx`, `urllib` and `urllib3`. The [route reader](../../../../scan/internal/langpy/general_routes.go)
+  excludes client calls from route registration and tracks names
+  assigned client objects, such as `session = requests.Session()`.
+  The [request reader](../../../../scan/internal/langpy/general_entries.go)
+  leaves `urllib.request` intact when interpreting framework request
+  names. Keep the language module list separate. The distinction
+  is independent of the model–view–controller (MVC) pattern.
+  Another language could reuse the category for the same question
+  with its own names and binding rules.
+- `receiver_write` identifies a method the reader treats as changing
+  a collection's contents. In `items.append(value)`, `items` is the
+  receiver. Keep the ten [Python methods](../../../../scan/internal/langpy/path_guards.go)
+  and eleven [JS/TS methods](../../../../scan/internal/langjs/path_modeled.go)
+  in separate sets. A miss in `receiver_read` does not establish a
+  write. Keep Python's [stored argument](../../../../scan/internal/langpy/call_effects.go)
+  lookup separate. It selects argument zero for `append` and `extend`
+  and argument one for `insert`.
+
+[Contract 75](75-js-logger-methods.md) keeps the T1-7 JavaScript
+logger memberships under `logging`. Only the six overlapping
+spellings are shared with the independent middleware set.
+
+[Contract 76](76-python-logger-methods.md) groups the two T1-5
+Python logger lists with their T1-9 comparisons under `logging`.
+The qualified fallback excludes `warn`. Package chaining still
+uses the full set after the factory check.
+
+[Contract 77](77-express-verbs.md) puts the ten exact T1-10
+Express verbs under `entry`. Keep the raw spelling for chains
+and the separate interpretation of a computed index.
+
+[Contract 78](78-next-methods.md) keeps the seven T1-10 Next.js
+exports under `entry`. Analysis uses method priority and the inventory
+keeps source order.
+
+[Contract 79](79-python-http-verbs.md) uses `entry` for seven T1-10
+Python HTTP verbs. Only the general reader uses their priority.
+Flask-RESTX resource methods keep their declaration order.
+
+[Contract 80](80-python-route-selectors.md) puts the nine T1-10
+Python registration selectors under `entry`. Keep the separate
+rules for decorators, generated routes and `add_url_rule`.
+
+[Contract 81](81-python-url-patterns.md) separates qualified Python
+URL pattern calls from includes under `entry` in T1-10. The reader
+keeps the rules for paths, prefixes and registration.
+
+[Contract 82](82-python-log-options.md) groups the three keyword
+options under `logging` in T1-5 and T1-9. The reader keeps the
+separate rules for traceback, identifiers and package fields.
+
+[Contract 83](83-js-log-options.md) groups the eleven JS/TS
+logger options under `logging` in T1-9 and T1-10. The Pino member
+check shares a spelling and keeps its own binding rule.
+
+[Contract 84](84-morgan-formats.md) groups the five predefined
+Morgan formats under `logging` in T1-10. The reader still checks
+a custom format for `:url` only after an exact miss.
+
+[Contract 85](85-python-class-names.md) uses three Python roles
+under `name_resolution` in T1-9. A decorator name, its module
+and a base class module answer different questions. Selection
+and binding remain in the reader.
+
+[Contract 86](86-python-regex-flags.md) applies `setting` to
+Python regular expression flags in T1-10. The reader keeps
+the written names in order and appends one letter per match.
+
+[Contract 87](87-js-web-collection-methods.md) uses `input` for nine JS/TS
+request collection methods in T1-10. Receiver checks, keys,
+binding and source records stay in the reader.
+
+[Contract 88](88-js-web-awaitables.md) keeps the nine qualified
+names for awaited request reads in a separate JS/TS `input`
+role in T1-10. Both callers keep their own transfer rules.
+
+[Contract 89](89-js-upload-fields.md) uses `input` for two JS/TS
+upload fields in T1-10. The callback walks share an order.
+The reader keeps the separate sort for recorded dependencies.
 
 Each reader gets its own inventory and tests before any moves.
 
@@ -970,6 +1057,10 @@ The owner decision to plan the dependency leaves adoption and CI open.
 Retain the scoped checks. Include comparisons in an already exempt
 declaration among the tooling test cases.
 
+On 2027-01-01 Michael approved [two categories](#adding-roles-across-languages)
+for Python HTTP client modules and for collection writes in Python
+and JavaScript/TypeScript. Each reader keeps its own names.
+
 ### Needed now
 
 N-1 to N-9 are answered. **This is the one list of the questions that are open for the owner.**
@@ -1158,6 +1249,22 @@ the chosen base contains all separately delivered prerequisites.
 | 71 | T1-9 · PHP Doctrine receivers and storage | [71](71-php-doctrine-receivers.md) | `scan-declared-facts-71-php-doctrine-receivers` | `scan-declared-facts-70-php-doctrine-finders` | 15 | Reviewed PHP reader in [#1054](https://github.com/zazzcode/zazzles/pull/1054) | Preserve class and binding priority, property evidence, object effects and one scoped fixture |
 | 72 | T1-9 · PHP mail arguments | [72](72-php-mail-arguments.md) | `scan-declared-facts-72-php-mail-arguments` | `scan-declared-facts-71-php-doctrine-receivers` | 11 | Reviewed PHP reader in [#1055](https://github.com/zazzcode/zazzles/pull/1055) | Keep operand lists, spelling, order, evidence and one scoped fixture |
 | 73 | T1-9 · PHP invocation order | [73](73-php-invocation-order.md) | `scan-declared-facts-73-php-invocation-order` | `scan-declared-facts-72-php-mail-arguments` | 11 | Reviewed PHP reader in [#1057](https://github.com/zazzcode/zazzles/pull/1057) | Keep method priority, receiver, source, routes and one scoped fixture |
+| 74 | T1-10 · Symfony request properties | [74](74-symfony-properties.md) | `scan-declared-facts-74-symfony-properties` | `stage` | 11 | [Symfony methods](51-symfony-inputs.md) | Keep exact bag selection in PHP and Twig and one scoped fixture |
+| 75 | T1-7 · JavaScript and TypeScript logger methods | [75](75-js-logger-methods.md) | `scan-declared-facts-75-js-logger-methods` | `scan-declared-facts-74-symfony-properties` | 12 | Shared counts and scoped fixture in [#1062](https://github.com/zazzcode/zazzles/pull/1062) | Preserve the three method sets, separate middleware subset and output bytes |
+| 76 | T1-5 · Python logger methods | [76](76-python-logger-methods.md) | `scan-declared-facts-76-python-logger-methods` | `scan-declared-facts-75-js-logger-methods` | 14 | Shared counts and scoped fixture in [#1063](https://github.com/zazzcode/zazzles/pull/1063) | Preserve the package and standard sets, narrower fallback and both qualified comparisons |
+| 77 | T1-10 · Express registration verbs | [77](77-express-verbs.md) | `scan-declared-facts-77-express-verbs` | `scan-declared-facts-76-python-logger-methods` | 14 | Shared counts and scoped fixture in [#1064](https://github.com/zazzcode/zazzles/pull/1064) | Preserve exact labels, computed expansion, handler order and report bytes |
+| 78 | T1-10 · Next.js method order | [78](78-next-methods.md) | `scan-declared-facts-78-next-methods` | `scan-declared-facts-77-express-verbs` | 10 | Shared counts and scoped fixture in [#1065](https://github.com/zazzcode/zazzles/pull/1065) | Keep stable method priority and source order in the inventory |
+| 79 | T1-10 · Python HTTP verbs | [79](79-python-http-verbs.md) | `scan-declared-facts-79-python-http-verbs` | `scan-declared-facts-78-next-methods` | 11 | Shared counts and scoped fixture in [#1066](https://github.com/zazzcode/zazzles/pull/1066) | Preserve handler priority, mappings and resource declaration order |
+| 80 | T1-10 · Python route selectors | [80](80-python-route-selectors.md) | `scan-declared-facts-80-python-route-selectors` | `scan-declared-facts-79-python-http-verbs` | 12 | Shared counts and scoped fixture in [#1067](https://github.com/zazzcode/zazzles/pull/1067) | Preserve static and generated registration choices and their joined order |
+| 81 | T1-10 · Python URL patterns and includes | [81](81-python-url-patterns.md) | `scan-declared-facts-81-python-url-patterns` | `stage` | 11 | Python registry and reader tests in [#1068](https://github.com/zazzcode/zazzles/pull/1068) | Keep path and include roles, mount order and adapter choices |
+| 82 | T1-5 and T1-9 · Python logging options | [82](82-python-log-options.md) | `scan-declared-facts-82-python-log-options` | `scan-declared-facts-81-python-url-patterns` | 11 | Python registry and count in [#1070](https://github.com/zazzcode/zazzles/pull/1070) | Keep field positions, keyword selection and traceback order |
+| 83 | T1-9 and T1-10 · JS/TS logger options | [83](83-js-log-options.md) | `scan-declared-facts-83-js-log-options` | `scan-declared-facts-82-python-log-options` | 10 and a scoped fixture | Inventory in [#1071](https://github.com/zazzcode/zazzles/pull/1071) | Object keys and Pino stream calls |
+| 84 | T1-10 · Morgan formats | [84](84-morgan-formats.md) | `scan-declared-facts-84-morgan-formats` | `scan-declared-facts-83-js-log-options` | 10 and a scoped fixture | Inventory in [#1072](https://github.com/zazzcode/zazzles/pull/1072) | Exact formats before custom text |
+| 85 | T1-9 · Python class names | [85](85-python-class-names.md) | `scan-declared-facts-85-python-class-names` | `scan-declared-facts-84-morgan-formats` | 14 and a scoped fixture | Inventory in [#1073](https://github.com/zazzcode/zazzles/pull/1073) | Preserve method and base selection |
+| 86 | T1-10 · Python regular expression flags | [86](86-python-regex-flags.md) | `scan-declared-facts-86-python-regex-flags` | `scan-declared-facts-85-python-class-names` | 10 | Inventory in [#1074](https://github.com/zazzcode/zazzles/pull/1074) | Keep exact option letters in source order |
+| 87 | T1-10 · JS/TS request collection methods | [87](87-js-web-collection-methods.md) | `scan-declared-facts-87-js-web-collection-methods` | `scan-declared-facts-86-python-regex-flags` | 10 and a scoped fixture | Inventory in [#1075](https://github.com/zazzcode/zazzles/pull/1075) | Keep receiver, field and source decisions |
+| 88 | T1-10 · JS/TS awaited request reads | [88](88-js-web-awaitables.md) | `scan-declared-facts-88-js-web-awaitables` | `scan-declared-facts-87-js-web-collection-methods` | 10 | Inventory in [#1076](https://github.com/zazzcode/zazzles/pull/1076) | Preserve earlier receiver handling and both await paths |
+| 89 | T1-10 · JS/TS upload field names | [89](89-js-upload-fields.md) | `scan-declared-facts-89-js-upload-fields` | `scan-declared-facts-88-js-web-awaitables` | 12 | Inventory in [#1077](https://github.com/zazzcode/zazzles/pull/1077) | Preserve field visits, origins and dependency order |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

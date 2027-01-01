@@ -17,6 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-31 | Code Scan | [Poor practice in Code Scan HTML](standalone/scan-poor-practice-clarity.md) | In review ([#1056](https://github.com/zazzcode/zazzles/pull/1056)) |
 | 2026-12-30 | Audit | [Dependency Audit 39: a default folder for reports](audit/39-default-report-folder.md) | In review |
 | 2026-12-29 | Code Scan | [Look up a variable without copying the file's mentions](standalone/scan-page-mention-lookup.md) | Merged ([#955](https://github.com/zazzcode/zazzles/pull/955)) |
 | 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | The second plan of 2026-12-28: centralize first, tighten second. Pull request [#894](https://github.com/zazzcode/zazzles/pull/894). The state of each document is in [its list](#declared-facts) |
@@ -374,6 +375,13 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
+- 2027-01-01 · [Declared facts 83 — JavaScript and TypeScript logger options](initiatives/scan-declared-facts/83-js-log-options.md) · In review ([#1072](https://github.com/zazzcode/zazzles/pull/1072))
+- 2027-01-01 · [Declared facts 84 — Morgan format names in JavaScript and TypeScript](initiatives/scan-declared-facts/84-morgan-formats.md) · In review ([#1073](https://github.com/zazzcode/zazzles/pull/1073))
+- 2027-01-01 · [Declared facts 85 — Python decorators and base classes](initiatives/scan-declared-facts/85-python-class-names.md) · In review ([#1074](https://github.com/zazzcode/zazzles/pull/1074))
+- 2027-01-01 · [Declared facts 86 — Python regular expression flags](initiatives/scan-declared-facts/86-python-regex-flags.md) · In review ([#1075](https://github.com/zazzcode/zazzles/pull/1075))
+- 2027-01-01 · [Declared facts 87 — Request collection methods in JavaScript and TypeScript](initiatives/scan-declared-facts/87-js-web-collection-methods.md) · In review ([#1076](https://github.com/zazzcode/zazzles/pull/1076))
+- 2027-01-01 · [Declared facts 88 — Awaited request reads in JavaScript and TypeScript](initiatives/scan-declared-facts/88-js-web-awaitables.md) · In review ([#1077](https://github.com/zazzcode/zazzles/pull/1077))
+- 2027-01-01 · [Declared facts 89 — Upload field names in JavaScript and TypeScript](initiatives/scan-declared-facts/89-js-upload-fields.md) · In review ([#1078](https://github.com/zazzcode/zazzles/pull/1078))
 - 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
 - 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
 - 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))
@@ -389,6 +397,15 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 71 — PHP Doctrine receivers and storage](initiatives/scan-declared-facts/71-php-doctrine-receivers.md) · In review ([#1055](https://github.com/zazzcode/zazzles/pull/1055))
 - 2026-12-31 · [Declared facts 72 — PHP mail arguments](initiatives/scan-declared-facts/72-php-mail-arguments.md) · In review ([#1057](https://github.com/zazzcode/zazzles/pull/1057))
 - 2026-12-31 · [Declared facts 73 — PHP invocation order](initiatives/scan-declared-facts/73-php-invocation-order.md) · In review ([#1058](https://github.com/zazzcode/zazzles/pull/1058))
+- 2026-12-31 · [Declared facts 74 — Symfony request properties](initiatives/scan-declared-facts/74-symfony-properties.md) · Merged ([#1062](https://github.com/zazzcode/zazzles/pull/1062))
+- 2026-12-31 · [Declared facts 75 — JavaScript and TypeScript logger methods](initiatives/scan-declared-facts/75-js-logger-methods.md) · Merged ([#1063](https://github.com/zazzcode/zazzles/pull/1063))
+- 2026-12-31 · [Declared facts 76 — Python logger methods](initiatives/scan-declared-facts/76-python-logger-methods.md) · Merged ([#1064](https://github.com/zazzcode/zazzles/pull/1064))
+- 2026-12-31 · [Declared facts 77 — Express registration verbs](initiatives/scan-declared-facts/77-express-verbs.md) · Merged ([#1065](https://github.com/zazzcode/zazzles/pull/1065))
+- 2026-12-31 · [Declared facts 78 — Next.js method order](initiatives/scan-declared-facts/78-next-methods.md) · Merged ([#1066](https://github.com/zazzcode/zazzles/pull/1066))
+- 2026-12-31 · [Declared facts 79 — Python HTTP verbs](initiatives/scan-declared-facts/79-python-http-verbs.md) · Merged ([#1067](https://github.com/zazzcode/zazzles/pull/1067))
+- 2026-12-31 · [Declared facts 80 — Python route selectors](initiatives/scan-declared-facts/80-python-route-selectors.md) · Merged ([#1068](https://github.com/zazzcode/zazzles/pull/1068))
+- 2026-12-31 · [Declared facts 81 — Python URL patterns and includes](initiatives/scan-declared-facts/81-python-url-patterns.md) · In review ([#1070](https://github.com/zazzcode/zazzles/pull/1070))
+- 2026-12-31 · [Declared facts 82 — Python logging options](initiatives/scan-declared-facts/82-python-log-options.md) · In review ([#1071](https://github.com/zazzcode/zazzles/pull/1071))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

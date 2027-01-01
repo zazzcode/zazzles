@@ -361,11 +361,10 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, app stri
 		if reg.StartByte() >= call.StartByte() {
 			return
 		}
-		r, ok := readRegistration(m.src, reg)
-		if !ok || r.receiver.Kind() != "identifier" {
+		r, method := registrationMethod(m.src, reg)
+		if method == "" || r.receiver.Kind() != "identifier" {
 			return
 		}
-		method := methods[r.verb.Utf8Text(m.src)]
 		if method != ep.method && method != "ALL" {
 			return
 		}

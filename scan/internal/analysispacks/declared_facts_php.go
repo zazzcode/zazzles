@@ -840,3 +840,34 @@ var PHPInvocationMethods = declare(lang.PHP, tagNameResolution, map[string]PHPIn
 	"handle":   1,
 	"process":  2,
 })
+
+const (
+	// PHPSymfonyPropertyQuery selects the bag for URL parameters.
+	PHPSymfonyPropertyQuery = "query"
+	// PHPSymfonyPropertyRequest selects the bag for submitted form data.
+	PHPSymfonyPropertyRequest = "request"
+	// PHPSymfonyPropertyAttributes selects the bag for request attributes.
+	PHPSymfonyPropertyAttributes = "attributes"
+	// PHPSymfonyPropertyCookies selects the bag for cookies.
+	PHPSymfonyPropertyCookies = "cookies"
+	// PHPSymfonyPropertyHeaders selects the bag for request headers.
+	PHPSymfonyPropertyHeaders = "headers"
+	// PHPSymfonyPropertyFiles selects the bag for uploaded files.
+	PHPSymfonyPropertyFiles = "files"
+	// PHPSymfonyPropertyServer selects the bag for server values.
+	PHPSymfonyPropertyServer = "server"
+)
+
+// PHPSymfonyRequestProperty marks a property that returns a request bag.
+type PHPSymfonyRequestProperty struct{}
+
+// The reader uses these constants in its compiled switch after checking the binding.
+var phpSymfonyRequestProperties = declare(lang.PHP, tagInput, map[string]PHPSymfonyRequestProperty{
+	PHPSymfonyPropertyQuery:      {},
+	PHPSymfonyPropertyRequest:    {},
+	PHPSymfonyPropertyAttributes: {},
+	PHPSymfonyPropertyCookies:    {},
+	PHPSymfonyPropertyHeaders:    {},
+	PHPSymfonyPropertyFiles:      {},
+	PHPSymfonyPropertyServer:     {},
+})

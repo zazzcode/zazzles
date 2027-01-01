@@ -17,6 +17,7 @@ func expectedDeclaredCounts() map[string]int {
 		"php/control_flow/PHPExitCall":                   2,
 		"php/callback/PHPCallback":                       37,
 		"php/input/PHPSymfonyInputMethod":                30,
+		"php/input/PHPSymfonyRequestProperty":            7,
 		"php/name_resolution/PHPInvocationMethod":        3,
 		"php/sql/PHPMySQLiCall":                          10,
 		"php/sql/PHPDoctrineBuilderText":                 21,
@@ -49,6 +50,17 @@ func expectedDeclaredCounts() map[string]int {
 		"java/logging/JavaLogMethod":                     8,
 		"java/logging/JavaLoggerFactory":                 1,
 		"java/setting/JavaAnnotationElement":             4,
+
+		"javascript/entry/JSExpressVerb": 10,
+		"javascript/entry/JSNextMethod":  7,
+
+		"javascript/input/JSUploadClientField":   2,
+		"javascript/input/JSWebAwaitable":        9,
+		"javascript/input/JSWebCollectionMethod": 9,
+
+		"javascript/logging/JSLogMethod":    10,
+		"javascript/logging/JSLogOption":    11,
+		"javascript/logging/JSMorganFormat": 5,
 
 		"javascript/sql/JSSQLMethod": 7,
 
@@ -99,6 +111,20 @@ func expectedDeclaredCounts() map[string]int {
 		"python/ssrf/PythonNetworkClient":      15,
 
 		"python/control_flow/PythonExitCall": 4,
+
+		"python/setting/PythonRegexFlag": 10,
+
+		"python/logging/PythonLogMethod": 12,
+		"python/logging/PythonLogOption": 3,
+
+		"python/name_resolution/PythonKeepingMark":     5,
+		"python/name_resolution/PythonKeepingModule":   4,
+		"python/name_resolution/PythonPlainBaseModule": 4,
+
+		"python/entry/PythonHTTPVerb":      7,
+		"python/entry/PythonRouteSelector": 9,
+		"python/entry/PythonURLPattern":    3,
+		"python/entry/PythonURLInclude":    2,
 
 		"python/callback/PythonCallback":       23,
 		"python/callback/PythonCallbackMethod": 1,

@@ -64,6 +64,13 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2027-01-01 | [83 — JavaScript and TypeScript logger options](83-js-log-options.md) |
+| 2027-01-01 | [84 — Morgan format names in JavaScript and TypeScript](84-morgan-formats.md) |
+| 2027-01-01 | [85 — Python decorators and base classes](85-python-class-names.md) |
+| 2027-01-01 | [86 — Python regular expression flags](86-python-regex-flags.md) |
+| 2027-01-01 | [87 — Request collection methods in JavaScript and TypeScript](87-js-web-collection-methods.md) |
+| 2027-01-01 | [88 — Awaited request reads in JavaScript and TypeScript](88-js-web-awaitables.md) |
+| 2027-01-01 | [89 — Upload field names in JavaScript and TypeScript](89-js-upload-fields.md) |
 | 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
 | 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |
@@ -79,6 +86,15 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-31 | [71 — PHP Doctrine receivers and storage](71-php-doctrine-receivers.md) |
 | 2026-12-31 | [72 — PHP mail arguments](72-php-mail-arguments.md) |
 | 2026-12-31 | [73 — PHP invocation order](73-php-invocation-order.md) |
+| 2026-12-31 | [74 — Symfony request properties](74-symfony-properties.md) |
+| 2026-12-31 | [75 — JavaScript and TypeScript logger methods](75-js-logger-methods.md) |
+| 2026-12-31 | [76 — Python logger methods](76-python-logger-methods.md) |
+| 2026-12-31 | [77 — Express registration verbs](77-express-verbs.md) |
+| 2026-12-31 | [78 — Next.js method order](78-next-methods.md) |
+| 2026-12-31 | [79 — Python HTTP verbs](79-python-http-verbs.md) |
+| 2026-12-31 | [80 — Python route selectors](80-python-route-selectors.md) |
+| 2026-12-31 | [81 — Python URL patterns and includes](81-python-url-patterns.md) |
+| 2026-12-31 | [82 — Python logging options](82-python-log-options.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

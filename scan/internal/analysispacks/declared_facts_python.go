@@ -570,3 +570,195 @@ var PythonCallbacks = declare(lang.Python, tagCallback, map[string]PythonCallbac
 var PythonCallbackMethods = declare(lang.Python, tagCallback, map[string]PythonCallbackMethod{
 	PythonSort: {},
 })
+
+// These keys also serve the narrower comparisons in the Python reader.
+const (
+	PythonLogCritical  = "critical"
+	PythonLogDebug     = "debug"
+	PythonLogError     = "error"
+	PythonLogException = "exception"
+	PythonLogInfo      = "info"
+	PythonLogAtLevel   = "log"
+	PythonLogWarn      = "warn"
+	PythonLogWarning   = "warning"
+
+	PythonLoggingLog       = "logging." + PythonLogAtLevel
+	PythonLoggingException = "logging." + PythonLogException
+)
+
+// PythonLogMethod marks the package methods also accepted by the standard logger.
+type PythonLogMethod struct {
+	Standard bool
+}
+
+// PythonLogMethods contains every package logger write, including the four
+// methods outside the standard set. Other methods can continue a chain.
+var PythonLogMethods = declare(lang.Python, tagLogging, map[string]PythonLogMethod{
+	PythonLogCritical:  {Standard: true},
+	PythonLogDebug:     {Standard: true},
+	PythonLogError:     {Standard: true},
+	PythonLogException: {Standard: true},
+	"fatal":            {},
+	PythonLogInfo:      {Standard: true},
+	PythonLogAtLevel:   {Standard: true},
+	"notice":           {},
+	"success":          {},
+	"trace":            {},
+	PythonLogWarn:      {Standard: true},
+	PythonLogWarning:   {Standard: true},
+})
+
+// PythonHTTPVerb is a verb's zero-based position in the search for class handlers.
+type PythonHTTPVerb uint8
+
+// PythonHTTPVerbs lists the recognized uppercase verbs. Flask-RESTX resource
+// methods use the same names in declaration order.
+var PythonHTTPVerbs = declare(lang.Python, tagEntry, map[string]PythonHTTPVerb{
+	"GET":     0,
+	"POST":    1,
+	"PUT":     2,
+	"PATCH":   3,
+	"DELETE":  4,
+	"HEAD":    5,
+	"OPTIONS": 6,
+})
+
+// PythonRouteSelector names a Python route registration attribute.
+// The static and generated walks decide which forms apply at each site.
+type PythonRouteSelector struct{}
+
+const (
+	// PythonRouteGet selects a GET handler.
+	PythonRouteGet = "get"
+	// PythonRoutePost selects a POST handler.
+	PythonRoutePost = "post"
+	// PythonRoutePut selects a PUT handler.
+	PythonRoutePut = "put"
+	// PythonRoutePatch selects a PATCH handler.
+	PythonRoutePatch = "patch"
+	// PythonRouteDelete selects a DELETE handler.
+	PythonRouteDelete = "delete"
+	// PythonRouteOptions selects an OPTIONS handler.
+	PythonRouteOptions = "options"
+	// PythonRouteHead selects a HEAD handler.
+	PythonRouteHead = "head"
+	// PythonRouteDecorator takes explicit methods or defaults to GET.
+	PythonRouteDecorator = "route"
+	// PythonRouteAddURLRule can register a handler in the third positional slot.
+	PythonRouteAddURLRule = "add_url_rule"
+)
+
+var pythonRouteSelectors = declare(lang.Python, tagEntry, map[string]PythonRouteSelector{
+	PythonRouteGet: {}, PythonRoutePost: {}, PythonRoutePut: {},
+	PythonRoutePatch: {}, PythonRouteDelete: {}, PythonRouteOptions: {}, PythonRouteHead: {},
+	PythonRouteDecorator: {}, PythonRouteAddURLRule: {},
+})
+
+// PythonURLPattern names a call whose first argument is a URL pattern.
+type PythonURLPattern struct{}
+
+const (
+	// PythonDjangoPath identifies a route built from a path expression.
+	PythonDjangoPath = "django.urls.path"
+	// PythonDjangoRePath identifies a route built from a regular expression.
+	PythonDjangoRePath = "django.urls.re_path"
+	// PythonDjangoURL identifies the older regular expression constructor.
+	PythonDjangoURL = "django.conf.urls.url"
+)
+
+// PythonURLPatterns identifies calls that can take a relative path.
+var PythonURLPatterns = declare(lang.Python, tagEntry, map[string]PythonURLPattern{
+	PythonDjangoPath:   {},
+	PythonDjangoRePath: {},
+	PythonDjangoURL:    {},
+})
+
+// PythonURLInclude names a call that mounts a collection of URL patterns.
+type PythonURLInclude struct{}
+
+// PythonURLIncludes identifies included route lists and modules.
+var PythonURLIncludes = declare(lang.Python, tagEntry, map[string]PythonURLInclude{
+	"django.urls.include":      {},
+	"django.conf.urls.include": {},
+})
+
+// PythonLogOption names a keyword that controls the call and is omitted from logged fields.
+type PythonLogOption struct{}
+
+// PythonLogExcInfo also selects the exception argument for the traceback check.
+const PythonLogExcInfo = "exc_info"
+
+// PythonLogOptions lists the exact option names for Python logging calls.
+var PythonLogOptions = declare(lang.Python, tagLogging, map[string]PythonLogOption{
+	PythonLogExcInfo: {},
+	"stack_info":     {},
+	"stacklevel":     {},
+})
+
+// PythonStaticMethod names the decorator that suppresses automatic receiver binding.
+const PythonStaticMethod = "staticmethod"
+
+// PythonClassMethod names the decorator that binds the class as the receiver.
+const PythonClassMethod = "classmethod"
+
+// PythonABC names the module checked for decorators and plain bases.
+const PythonABC = "abc"
+
+// PythonTyping names the module checked for decorators and plain bases.
+const PythonTyping = "typing"
+
+// PythonContextlib names a module checked for decorators alone.
+const PythonContextlib = "contextlib"
+
+const pythonDataclasses = "dataclasses"
+
+// PythonKeepingMark names a decorator under which the reader can follow the original code.
+type PythonKeepingMark struct{}
+
+// PythonKeepingMarks lists the exact decorator names checked both before and after qualification.
+var PythonKeepingMarks = declare(lang.Python, tagNameResolution, map[string]PythonKeepingMark{
+	PythonStaticMethod:         {},
+	PythonClassMethod:          {},
+	"functools.cache":          {},
+	"functools.lru_cache":      {},
+	"functools.total_ordering": {},
+})
+
+// PythonKeepingModule names a top-level module whose decorators let the reader follow the original code.
+type PythonKeepingModule struct{}
+
+// PythonKeepingModules lists the exact module names checked for decorators.
+var PythonKeepingModules = declare(lang.Python, tagNameResolution, map[string]PythonKeepingModule{
+	PythonABC:         {},
+	PythonTyping:      {},
+	PythonContextlib:  {},
+	pythonDataclasses: {},
+})
+
+// PythonPlainBaseModule names a top-level module whose ordinary bases supply no methods to follow.
+type PythonPlainBaseModule struct{}
+
+// PythonPlainBaseModules lists the exact module names checked for base classes.
+var PythonPlainBaseModules = declare(lang.Python, tagNameResolution, map[string]PythonPlainBaseModule{
+	PythonABC:         {},
+	PythonTyping:      {},
+	"enum":            {},
+	pythonDataclasses: {},
+})
+
+// PythonRegexFlag is the letter the reader appends for one regular expression option.
+type PythonRegexFlag string
+
+// PythonRegexFlags maps each written flag name to its letter before any flags are combined.
+var PythonRegexFlags = declare(lang.Python, tagSetting, map[string]PythonRegexFlag{
+	"re.I":          "i",
+	"re.IGNORECASE": "i",
+	"re.X":          "x",
+	"re.VERBOSE":    "x",
+	"re.A":          "a",
+	"re.ASCII":      "a",
+	"re.S":          "s",
+	"re.DOTALL":     "s",
+	"re.M":          "m",
+	"re.MULTILINE":  "m",
+})

@@ -16,7 +16,7 @@ When the remediation has made its pull requests, `audit report` draws `remediati
 link "PR #123", its state and the result of its tests. With two options the owner chooses one on the page and sees which pull
 requests to merge, which to close and what stays open.
 
-The owner, 2026-12-29: "lets ge tthe go code generating this mockup and you can self QA the go cosde output based onthe mockups".
+The owner, 2026-12-29: "let's get the Go code generating this mockup, and you can self-QA the Go code output based on the mockups".
 The approved pages are [two options](mockups/two-options-java-verademo-after-the-work.html),
 [two phases](mockups/two-phases-juice-shop-after-the-work.html) and [one phase](mockups/one-phase-vuln-symfony-after-the-work.html).
 The binding rules are in the [standard, "After the work"](../../../standards/remediation-plan-page.md#after-the-work).
@@ -137,7 +137,7 @@ last was tried with a condition that the browser does not know, not with an old 
 
 ### D-4 — What stays open follows the choice
 
-The owner, 2026-12-29: "this should also update based on the option selected.. what remains open".
+The owner, 2026-12-29: "this should also update based on the option selected: what remains open".
 
 | Chosen | Lists |
 |---|---|

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -62,7 +63,17 @@ func nextRoutePattern(segments []string) (pattern string, converted []nextSegmen
 	return "/" + strings.Join(parts, "/"), converted, routable
 }
 
-var nextHTTPMethods = []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+// nextHTTPMethods keeps the analysis priority. Names returns a fresh
+// slice in spelling order, so put it in method order once at startup.
+var nextHTTPMethods = func() []string {
+	names := analysispacks.JSNextMethods.Names()
+	sort.Slice(names, func(i, j int) bool {
+		first, _ := analysispacks.JSNextMethods.Get(names[i])
+		second, _ := analysispacks.JSNextMethods.Get(names[j])
+		return first < second
+	})
+	return names
+}()
 
 func nextFileBase(file string) (string, string) {
 	base := path.Base(file)

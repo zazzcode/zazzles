@@ -9,7 +9,7 @@
 
 ## Capability
 
-The owner, 2026-12-30: the plan page "superceeds" what the report had, and "the audit report html should be just the findings".
+The owner, 2026-12-30: the plan page "supersedes" what the report had, and "the audit report HTML should be just the findings".
 
 1. `report.html` says what is wrong and never what to do about it, for every project and every ecosystem, with or without a plan page.
    This is one rule in place of three: a page with steps, a page without steps, and no page.

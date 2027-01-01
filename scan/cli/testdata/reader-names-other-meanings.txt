@@ -65,12 +65,20 @@ langjava	values.go	valueWalk.step	value	a value in the explanation of the step l
 langjava	values.go	valueWalk.union	value	a value in the explanation of an unread call
 langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
+langjs	account.go	moduleSet.recordPasswordHash	http	the HTTP entry kind
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
+langjs	authorization.go	moduleSet.authorizationCandidates	http	the HTTP entry kind
 langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
+langjs	authorization.go	moduleSet.recordAuthorization	GET	method on the recorded operation used to set the safe method flag
+langjs	authorization.go	moduleSet.recordAuthorization	HEAD	method on the recorded operation used to set the safe method flag
+langjs	authorization.go	moduleSet.recordAuthorization	OPTIONS	method on the recorded operation used to set the safe method flag
 langjs	authorization.go	moduleSet.recordAuthorization	keys	record selector keys in scope description
 langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	GET	method on the recorded read used to set the safe method flag
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	HEAD	method on the recorded read used to set the safe method flag
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	OPTIONS	method on the recorded read used to set the safe method flag
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	has	a verb in the text of a report
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	keys	record selector keys in scope description
 langjs	automatic_queries.go	moduleSet.automaticQueries	from	query construction instructions
@@ -79,6 +87,7 @@ langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
 langjs	checks.go	missingSQLSink	slice	extent of helper analysis
+langjs	checks.go	moduleSet.buildChecks	http	the HTTP entry kind
 langjs	claim_assembly.go	moduleSet.assembleClaims	at	source location in formatted evidence
 langjs	code_libraries.go	flow.metaNavigation	redirect	the family recorded for meta refresh
 langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
@@ -90,16 +99,21 @@ langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of th
 langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	redirect	the family label in claim assembly
 langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
+langjs	command_node.go	flow.commandCall	enabled	the recorded shell mode or a comparison with that mode
+langjs	command_node.go	flow.commandCall	options	the word in the diagnostic about the process options object
+langjs	command_node.go	flow.nodeShellOption	enabled	the shell mode returned for the option
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
 langjs	command_node.go	jsCommandBuilder.operand	raw	a protection label
 langjs	conditional_flow.go	flow.conditional	type	the response content type in a message
 langjs	conditional_flow.go	flow.joinConditionalValues	join	conditional merge depth message
 langjs	configuration.go	isPathCall	join	path module composition, separate from array joining
+langjs	configuration.go	moduleSet.configurationCandidates	use	the middleware mount inspected for directory and session settings
 langjs	configuration.go	moduleSet.directoryContents	entries	directory inventory noun
 langjs	configuration.go	moduleSet.directoryContents	from	missing directory explanation
 langjs	configuration.go	moduleSet.directoryListing	every	request scope quantifier
 langjs	configuration.go	moduleSet.directoryReferences	at	directory reference count
 langjs	configured_logging.go	flow.configurationProjection	hostname	a URL field
+langjs	configured_logging.go	flow.configurationRead	http	the HTTP entry kind
 langjs	configured_logging.go	flow.configuredSigning	sign	a signing operation on a token library
 langjs	control_context_loops.go	loopIsInert	delete	the JavaScript delete operator
 langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
@@ -108,7 +122,9 @@ langjs	directory_artifacts.go	directoryVisibility	filter	directory listing optio
 langjs	directory_artifacts.go	moduleSet.directoryArtifacts	entries	directory inventory noun
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	at	runtime log description
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	log	a word in the description of the output file
+langjs	directory_artifacts.go	mountedAccessLogger	use	the middleware mount of an access logger
 langjs	discovery_verify.go	DiscoveryVerifier.Verify	from	proposal rejection message
+langjs	discovery_verify.go	DiscoveryVerifier.Verify	http	the HTTP entry kind
 langjs	document_operand_checks.go	operandProof.catchFacts	at	line number in operand evidence
 langjs	document_operand_checks.go	operandProof.catchFacts	catch	exception block description
 langjs	document_operand_checks.go	operandProof.checkFacts	at	line number in operand evidence
@@ -135,6 +151,7 @@ langjs	document_operand_provenance.go	tracedSteps	from	origin wording in operand
 langjs	document_operand_shapes.go	operandProof.bodyValueFacts	from	origin wording in operand trace
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	at	line number in operand evidence
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	keys	object members in helper explanation
+langjs	document_operand_shapes.go	operandProof.helperKeyFacts	level	object depth in a description of the helper
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	values	object members in helper explanation
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	at	call location in operand type detail
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	from	equality and validation explanation
@@ -144,10 +161,12 @@ langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	values	equality and validation explanation
 langjs	enumeration.go	branchResponses	redirect	a response method
 langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
+langjs	exposure.go	moduleSet.entriesFor	http	the HTTP entry kind
 langjs	express_access.go	libraryCallEvidence	every	request rejection count
 langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
 langjs	express_access.go	responseEnders	redirect	a method that ends a response
 langjs	express_generated_dispatch.go	generatedResponseCall	redirect	a method on the generated response
+langjs	express_generated_dispatch.go	moduleSet.generatedDispatchMayRecover	use	the middleware mount between a handler and the generated resource call
 langjs	express_parameter_stability.go	moduleSet.handlerPreservesParams	query	the name of the query part of a request
 langjs	flow.go	flow.readStatement	redirect	a page result property and the recorded family
 langjs	flow_calls.go	flow.evalCall	redirect	a word in a gap explanation
@@ -156,6 +175,7 @@ langjs	flow_expressions.go	flow.evalNode	redirect	the family recorded for an ass
 langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
 langjs	flow_expressions.go	isRequestField	query	the name of the query part of a request
 langjs	function_claims.go	knownCall	toString	a method recognized by last name on any receiver
+langjs	function_root_browser.go	rootSearch.inBrowser	use	the first word of the client component directive
 langjs	function_root_closures.go	flow.enterHanded	count	a limit on the number of helper calls
 langjs	function_root_search.go	rootSearch.up	from	caller traversal limit
 langjs	function_root_search.go	rootSearch.up	has	a verb in the text of a report
@@ -164,20 +184,27 @@ langjs	function_roots.go	rootSearch.finish	has	a verb in the text of a report
 langjs	function_uses.go	typeName	type	the syntax field containing a type annotation
 langjs	general_routes.go	moduleSet.readRouteShape	all	the routing method for all HTTP verbs
 langjs	general_routes.go	resultUsed	all	the routing method for all HTTP verbs
+langjs	general_routes.go	resultUsed	use	a chain link whose result supplies another registration
 langjs	graphql_entries.go	graphqlLiteralObject	get	a property getter in a JavaScript object literal
 langjs	graphql_entries.go	graphqlResolverMapGaps	from	schema omission message
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	map	resolver dictionary noun
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
 langjs	graphql_entries.go	moduleSet.graphqlServer	map	resolver dictionary noun
+langjs	graphql_entries.go	moduleSet.graphqlServer	options	the word in the Apollo configuration diagnostic
+langjs	graphql_entries.go	moduleSet.graphqlServer	transport	a limitation about GraphQL transport
 langjs	graphql_inputs.go	graphqlInputs	at	maximum parameter count
+langjs	graphql_inputs.go	graphqlInputs	info	the fourth resolver parameter role
 langjs	graphql_schema.go	graphqlSDL.lex	at	lexical error offset
 langjs	graphql_schema.go	graphqlSDL.read	type	the GraphQL schema keyword and related messages
 langjs	grpc_entries.go	moduleSet.grpcService	from	missing service or handler description
 langjs	grpc_entries.go	moduleSet.grpcService	map	handler dictionary noun
+langjs	grpc_entries.go	moduleSet.grpcService	options	the word in diagnostics for arguments to the protocol loader
 langjs	grpc_inputs.go	grpcInputs	at	maximum parameter count
 langjs	grpc_proto.go	grpcProtoReader.lex	at	lexical error offset
 langjs	grpc_proto.go	grpcProtoReader.read	type	a type in a protocol buffer error message
 langjs	guard_order.go	registersOn	all	the routing method for all HTTP verbs
+langjs	guard_order.go	registersOn	use	a middleware link that can affect registration order
+langjs	guard_order.go	sourceModule.useCalls	use	the middleware calls collected for ordering
 langjs	helper_flow.go	flow.enterHelper	count	a limit on the number of helper calls
 langjs	helper_flow.go	flow.enterHelper	has	a verb in the text of a report
 langjs	js_summary_witness.go	jsWitnessCompiler.expression	delete	the JavaScript delete operator
@@ -190,38 +217,63 @@ langjs	log_access.go	requestContainers	query	the name of the query part of a req
 langjs	log_classes.go	contentPreservingCall	toString	a method that retains content by last name
 langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
 langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
-langjs	log_sinks.go	consoleMethods	log	a logging method of console
-langjs	log_sinks.go	winstonMethods	log	a logging method of Winston
 langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
 langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
+langjs	mass_assignment.go	moduleSet.massAssignmentCandidates	http	the HTTP entry kind
 langjs	mass_assignment.go	moduleSet.wholeBag	query	the name of the query part of a request
 langjs	module_members.go	objectMember	get	a JavaScript getter token
 langjs	modules.go	objectMethod	get	a JavaScript getter token
 langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
 langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	query	a word in a message about query casting
 langjs	next_actions.go	flow.actionParameters	type	the syntax field containing a type annotation
+langjs	next_actions.go	moduleSet.analyzeNextAction	POST	method and display text assigned to a server action
+langjs	next_actions.go	moduleSet.nextActionEntries	use	the first word in component and action directives
 langjs	next_boundary.go	moduleSet.practiceBoundaries	every	validation scope quantifier
 langjs	next_class_pages.go	pageLimit	has	a verb in the text of a report
 langjs	next_config.go	moduleSet.nextMiddlewareFor	has	a Next.js matcher condition and the explanation for a skipped matcher
+langjs	next_gssp.go	moduleSet.pagesPageEntries	GET	request method assigned to a Pages Router page
 langjs	next_gssp.go	moduleSet.pagesPageEntries	at	build time description
 langjs	next_gssp.go	moduleSet.pagesPageEntries	has	a verb in the text of a report
 langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part of a request
 langjs	next_handlers.go	moduleSet.analyzeNextHandler	has	a verb in the text of a report
+langjs	next_handlers.go	moduleSet.analyzeNextHandler	http	the HTTP entry kind
 langjs	next_handlers.go	moduleSet.nextClaimFacts	at	source location in formatted evidence
 langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
+langjs	next_pages.go	moduleSet.nextPageEntries	GET	request method assigned to an App Router page
+langjs	next_pages.go	moduleSet.nextPageEntries	use	the first word of the client component directive
+langjs	next_practice.go	moduleSet.nextPractice	use	the first word of the client component directive
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
 langjs	next_practice.go	moduleSet.practiceEnvFiles	values	environment data in bundle description
 langjs	next_practice.go	moduleSet.practiceGatedRendering	from	origin of page access decision
 langjs	next_practice.go	moduleSet.practiceRouteModule	catch	exception block description
 langjs	next_practice.go	moduleSet.practiceUse	redirect	a word in the practice title
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
+langjs	next_practice_config.go	practiceImageConfig	enabled	the state of an image setting in a message
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
+langjs	next_practice_controls.go	practiceMessageUnenforced	http	a URL scheme
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	every	validation scope quantifier
+langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	use	the noun in the diagnostic about a server action argument
+langjs	next_practice_values.go	practiceCookieOptions	options	the word in messages about cookie settings
 langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
+langjs	next_routes.go	nextRouteInventory	error	prose about a syntax error
+langjs	next_stages.go	moduleSet.pageLayoutStages	use	the first word of the client component directive
 langjs	node_discovery.go	moduleSet.nodeDiscoveryAlternatives	has	a verb in the text of a report
+langjs	node_http.go	httpMethod	DELETE	generic HTTP method and the result of normalizing DEL
+langjs	node_http.go	httpMethod	GET	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	HEAD	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	OPTIONS	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	PATCH	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	POST	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	PUT	generic HTTP spelling after case conversion
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	from	hook origin message
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	has	a verb in the text of a report
+langjs	node_http_controls.go	moduleSet.nodeHTTPControls	options	the Hapi configuration property
+langjs	node_input_facts.go	flow.hapiPayload	GET	method that excludes a Hapi payload
+langjs	node_input_facts.go	flow.hapiPayload	HEAD	method that excludes a Hapi payload
+langjs	node_input_facts.go	flow.nodeFieldAvailable	GET	method used to decide whether a Fastify or Hapi field is available
+langjs	node_input_facts.go	flow.nodeFieldAvailable	HEAD	method used to decide whether a Fastify or Hapi field is available
+langjs	node_input_facts.go	moduleSet.nodeInputFacts	http	the acquisition label in HTTP input facts
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	query	the name of the query part of a request
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	replace	parameter replacement wording
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	values	parameter replacement wording
@@ -230,21 +282,32 @@ langjs	node_servers.go	moduleSet.serverCalls	all	the routing method for all HTTP
 langjs	outbound_nonenforcing_checks.go	moduleSet.dropNonEnforcingTransfers	at	source location in formatted evidence
 langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
 langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
+langjs	outbound_ssrf.go	axiosURLMethods	head	an Axios method with a URL argument
+langjs	outbound_ssrf.go	axiosURLMethods	options	an Axios method with a URL argument
+langjs	outbound_ssrf.go	axiosURLMethods	patch	an Axios method with a URL argument
+langjs	outbound_ssrf.go	axiosURLMethods	post	an Axios method with a URL argument
+langjs	outbound_ssrf.go	axiosURLMethods	put	an Axios method with a URL argument
 langjs	outbound_ssrf.go	flow.httpOptionsDestination	hostname	a field in HTTP options
 langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
+langjs	outbound_ssrf.go	flow.nodeHTTPOperation	http	the module prefix of a recorded Node operation
+langjs	outbound_ssrf.go	nodeHTTPModule	http	the name of a built-in Node module
 langjs	owner_reference.go	moduleSet.ownerReferenceGaps	has	a verb in the text of a report
+langjs	owner_reference.go	moduleSet.ownerReferenceGaps	options	the word in the account association diagnostic
 langjs	owner_reference.go	overwriteNote	some	middleware overwrite quantifier
 langjs	package_origin_records.go	flow.recordStore	type	a type constraint in a message
 langjs	page_calls.go	flow.recordValues	has	a verb in the text of a report
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	page_calls.go	nodeStandard	http	a built-in Node module name
 langjs	path_component.go	moduleSet.pathComponentProof	join	path module composition, separate from array joining
 langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
 langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
 langjs	path_modeled.go	pathModuleOps	join	path module composition, separate from array joining
 langjs	path_modeled.go	responseMethods	redirect	a response method
 langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
+langjs	path_render.go	flow.pathLayoutValue	options	the word in the diagnostic about layout overrides
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
+langjs	pollution.go	flow.pollutionKeyCapacity	http	the HTTP entry kind
 langjs	pollution.go	flow.recordPollution	raw	a protection label
 langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
@@ -273,20 +336,36 @@ langjs	query_shape.go	flow.sinkValidationGap	type	a type constraint in a message
 langjs	query_shape.go	flow.structureGaps	query	a word in the message about executable query text
 langjs	query_shape.go	flow.structureGaps	type	a type constraint in a message
 langjs	query_shape.go	flow.validationGap	query	a word in the message about query structure
+langjs	query_shape.go	flow.validationGap	use	the noun in a diagnostic about a missing validation call
 langjs	query_shape.go	requestFieldNode	query	the name of the query part of a request
 langjs	react_flow.go	flow.reactCall	replace	Next router navigation
+langjs	react_flow.go	flow.reactCall	use	the prefix of React hook names
+langjs	react_flow.go	reactClientModule	use	the first word of the client component directive
+langjs	react_props.go	flow.componentProps	use	the first word of the client component directive
 langjs	redirect_guards.go	moduleSet.interpreterGuards	has	a boolean method on a collection
+langjs	redirect_guards.go	moduleSet.redirectRestrictionEvidence	http	a parsed URL scheme
 langjs	redirect_normalization.go	fixedOriginOperand	hostname	a URL property
+langjs	redirect_normalization.go	redirectAtoms.callAtom	http	a parsed URL scheme
 langjs	redirect_normalization.go	redirectAtoms.originAtom	hostname	a URL property
 langjs	rendered_document.go	moduleSet.fileDocumentation	from	rendering source wording
+langjs	rendered_document.go	moduleSet.fileDocumentation	info	a field in a resolved OpenAPI or Swagger file and the text describing it
 langjs	rendered_document.go	moduleSet.renderedDocumentation	from	rendering source wording
 langjs	rendered_document_content.go	documentProfile.scalar	includes	document contents summary
 langjs	rendered_document_content.go	documentProfile.summary	values	document contents summary
+langjs	rendered_document_content.go	moduleSet.inlineDocumentation	info	a field in an inline OpenAPI or Swagger declaration and the text describing it
+langjs	resources.go	moduleSet.generatedResource	DELETE	method assigned to the generated resource deletion
+langjs	resources.go	moduleSet.generatedResource	POST	method assigned to the generated resource creation
 langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResource	options	the word in generated resource configuration diagnostics
 langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResources	PUT	default update method for generated resources
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	keys	record selector keys in scope description
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
+langjs	response_disclosure.go	flow.useDisclosure	http	the HTTP entry kind
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	GET	method on the response entry used to set the safe method flag
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	HEAD	method on the response entry used to set the safe method flag
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	OPTIONS	method on the response entry used to set the safe method flag
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	from	response scope wording
 langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
 langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
@@ -295,15 +374,19 @@ langjs	route_registration.go	moduleSet.registrationGap	from	unresolved loop expl
 langjs	route_registration.go	moduleSet.registrationGap	round	an iteration of a loop in a message
 langjs	route_registration.go	routeRegistration.earlier	all	the routing method for all HTTP verbs
 langjs	route_registration.go	sourceModule.behindReceiver	get	a possible Express setting read before a route registration
+langjs	route_rows.go	moduleSet.objectParts	options	the nested handler configuration property
 langjs	route_values.go	moduleSet.verbsOf	all	a wildcard for all HTTP verbs in a route definition
 langjs	router_mounts.go	moduleSet.holdsRouters	all	the routing method for all HTTP verbs
 langjs	router_mounts.go	moduleSet.readMount	all	the routing method for all HTTP verbs
+langjs	router_mounts.go	useMountCall	use	the middleware mount checked for routers
 langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
+langjs	router_places.go	mountLimitDetail	levels	the depth of router nesting in a message
 langjs	router_places.go	mountPlace.noteOpen	at	router mount location text
-langjs	routes.go	methods	all	a route verb label for any HTTP method
-langjs	routes.go	methods	delete	the HTTP delete route method
-langjs	routes.go	methods	get	the HTTP GET route verb
+langjs	routes.go	extractFile	error	prose about a syntax error
+langjs	routes.go	routesForRegistration	HEAD	method skipped for an unverified Express receiver
+langjs	routes.go	routesForRegistration	OPTIONS	method skipped for an unverified Express receiver
 langjs	sql_text_record.go	flow.sqlTextBuild	query	a word in the message about executable query text
+langjs	ssrf_scheme_tests.go	moduleSet.urlSchemeOnlyTests	http	a scheme prefix and the corresponding bare scheme spelling
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
@@ -312,28 +395,35 @@ langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
 langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
 langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
 langjs	upload_served_directories.go	resolveDirectory	join	path module composition, separate from array joining
+langjs	web_request.go	flow.webCall	slice	form file binary content
+langjs	web_request.go	flow.webMember	error	a field of a validation result
 langjs	web_request.go	flow.webMember	hostname	a URL property
 langjs	web_request.go	flow.webMember	type	the media type of an uploaded file
-langjs	web_request.go	flow.webValue	entries	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	forEach	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	get	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	has	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	keys	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	slice	form file binary content
-langjs	web_request.go	flow.webValue	toString	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	values	request collection iterable source by web receiver kind
 langjs	xss_angular.go	flow.angularPathProtection	raw	a protection label
 langjs	xss_angular.go	moduleSet.clientClass	type	the syntax field containing a type annotation
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
 langjs	xss_client.go	addClientUses	slice	client exposure or unlinked response wording
 langjs	xss_client.go	mergeXSSUse	at	client exposure or unlinked response wording
+langjs	xss_client.go	moduleSet.browser	use	the first word of the client component directive
 langjs	xss_client.go	xssRank	raw	a protection label
+langjs	xss_client_calls.go	flow.browserFetchMethod	GET	default method of a browser fetch
 langjs	xss_client_calls.go	flow.clientCall	find	a client-side selector method
 langjs	xss_client_calls.go	flow.clientCall	get	a client method for reading a browser parameter
+langjs	xss_client_http.go	fetchMethod	GET	default method of a fetch call
+langjs	xss_client_http.go	flow.clientServiceCall	DELETE	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	GET	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	PATCH	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	POST	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	PUT	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.ownAPIHelperCall	GET	method required and reported by the client helper for the application API
 langjs	xss_client_http.go	responseProjection	map	RxJS import and operator projection
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	GET	response method compared when linking a REST route
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	has	a verb in the text of a report
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
+langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	GET	method named in the explanation of an unknown transfer
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	has	a verb in the text of a report
+langjs	xss_cross_tier.go	moduleSet.ownAPIFieldOrigins	GET	method of a route serving fields to the application client
+langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	POST	method in the text describing a request body transfer
 langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	type	a field in a model definition
 langjs	xss_protection.go	flow.dependencyProtection	raw	a protection label
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
@@ -353,6 +443,7 @@ langjs	xss_storage.go	flow.modelCallValue	map	storage model chain preserves rece
 langjs	xss_storage.go	flow.modelCallValue	sort	storage model chain preserves receiver model
 langjs	xss_storage.go	flow.modelCallValue	then	storage model chain preserves receiver model
 langjs	xss_storage.go	flow.modelCallValue	toJSON	a serializer on a model or model value
+langjs	xss_storage.go	flow.modelCallback	levels	the depth of callback nesting in a message
 langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of a Prisma upsert
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a report
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	raw	a protection label
@@ -364,18 +455,26 @@ langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
 langjs	xss_templates.go	settleFields	raw	a protection label
 langjs	xss_templates.go	staticPath	join	path module composition, separate from array joining
 langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token library
+langjs	xss_versions.go	sanitizerAdvisories	options	the word in an advisory about default settings
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
 langjs	xss_web_response.go	flow.webResponseConstructor	from	constant content type dictionary description
 langjs	xss_web_response.go	flow.webResponseConstructor	map	constant content type dictionary description
 langjs	xss_web_response.go	flow.webResponseConstructor	values	constant content type dictionary description
+langphp	account_enumeration.go	phpFlow.emitEnumeration	request	word in the account lookup scope description
 langphp	account_enumeration.go	phpFlow.emitEnumeration	to	prose about reducing a response to literals
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	account_plain.go	plainSQLCall	prepare	selects the text argument of a plain member call without a DBAL receiver
+langphp	account_plain.go	plainSQLCall	query	a lowercased database method name checked without a binding
 langphp	account_plain.go	sqlWriteWhere	delete	the delete operation returned after parsing SQL text
 langphp	account_plain.go	sqlWriteWhere	update	the update operation returned after parsing SQL text
 langphp	authorization.go	phpFlow.authzCompleteness	subject	the subject of an authorization operation in the scope description
+langphp	authorization.go	phpFlow.bindAuthzEntity	attributes	the source container of the route placeholder
+langphp	authorization.go	phpFlow.emitAuthz	attributes	the container of a recorded path argument
 langphp	authorization.go	phpFlow.noteAuthzDelete	delete	the operation label of a recorded state change
 langphp	authorization.go	phpFlow.noteAuthzProperty	update	the operation label of a property change
+langphp	authorization_guards.go	addressKey	headers	the container checked for a client address key
+langphp	authorization_guards.go	addressKey	server	the container checked for a client address key
+langphp	authorization_guards.go	phpFlow.addressExpr	server	the container used to classify a server address key
 langphp	authorization_guards.go	phpFlow.storedGetter	get	prefix of a possible stored getter
 langphp	authorization_guards.go	phpFlow.unclassified	has	word in the description of an unclassified check
 langphp	authorization_guards.go	phpFlow.writesComparedField	get	prefix stripped from a getter to find the field
@@ -386,18 +485,25 @@ langphp	call_index.go	phpSet.computeReference	__invoke	the default method for a 
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
 langphp	call_methods.go	phpFlow.methodCall	execute	the exact method on an ordinary prepared database statement
 langphp	call_methods.go	phpFlow.methodCall	prepare	the empty argument check and three driver branches for ordinary database connections
+langphp	call_methods.go	phpFlow.methodCall	query	a database method checked for arguments and dispatched by driver
 langphp	calls.go	phpFlow.callValues	join	the PHP function that combines strings like implode
+langphp	class_index.go	phpClassIndex.method	files	word in a class resolution diagnostic about the scanned files
+langphp	class_index.go	phpClassIndex.resolve	files	word in a class resolution diagnostic about the scanned files
 langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
 langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
+langphp	code_redirect.go	phpFlow.codeUse	server	the execution context recorded on a code use
 langphp	command.go	phpFlow.phpProcessUse	text	the description of shell text in a process call
 langphp	command.go	phpFlow.phpProcessUse	to	prose about a capture limit and passing a command to a shell
+langphp	configuration.go	deployView.installed	server	word in a web server configuration description
 langphp	configuration.go	deployView.installed	to	the destination in a description of an installed web server setting
 langphp	configuration.go	deployView.shipped	to	the destination in evidence of a copied configuration file
 langphp	configuration.go	phpSet.emitConfig	has	word in a configuration message
 langphp	configuration.go	phpSet.emitConfig	to	prose about a report entry and the application facts joined to a setting
 langphp	configuration.go	phpSet.finishConfiguration	file	a word in the messages for an unread configuration file and a file list limit
+langphp	configuration.go	phpSet.finishConfiguration	files	word in the file list limit diagnostic
 langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment file scope label
 langphp	configuration_deploy.go	phpSet.emitIni	to	the destination in evidence of a copied PHP configuration file
+langphp	configuration_deploy.go	phpSet.requestIncludes	request	word in a description of an include operand
 langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
 langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
 langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source image description
@@ -407,29 +513,47 @@ langphp	control.go	phpFlow.stmts	to	the description of an unresolved include pat
 langphp	deserialization.go	phpHasDeserializationHook	__invoke	an own method counted among class hooks
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_sql.go	phpFlow.runDoctrineQuery	execute	the common recorded operation for every Doctrine query terminal
+langphp	doctrine_storage.go	phpFlow.doctrinePropertyWrite	query	a source container checked on a property write
+langphp	doctrine_storage.go	phpFlow.doctrinePropertyWrite	request	a source container checked on a property write
 langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
+langphp	exposure.go	phpFlow.recordExposure	request	word in the diagnostic operation scope description
+langphp	flow.go	phpFlow.projectValue	query	the bag driver used when projecting a field
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
 langphp	function_danger.go	phpDangerousClasses	process	the name of a class whose construction is itself an operation
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
+langphp	function_danger.go	phpDangerousNames	query	a database operation name in a list of call names
 langphp	function_danger.go	phpStatementWord	delete	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
 langphp	function_danger.go	phpStatementWord	select	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	update	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	where	a substring looked up in SQL statement text
+langphp	function_handed.go	phpSet.classMarks	attributes	the grammar field holding declaration attributes
 langphp	function_records.go	recordPicker.commit	has	word in a limit message
 langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
 langphp	function_roots.go	phpSet.functionRoots	from	a word in the message about calls from entries
 langphp	function_roots.go	phpSet.functionRoots	to	prose about the limit on following calls to a function
 langphp	function_roots.go	phpSet.functionRoots	where	a word in the message about calls from entries
+langphp	function_uses.go	phpSet.noteMarks	attributes	the grammar field holding declaration attributes
+langphp	general_routes.go	routeReader.mark	attributes	the grammar field holding declaration attributes
 langphp	includes.go	phpFlow.includeExpression	execute	the file role of an include expression
+langphp	log_writes.go	phpLogObject.LogValues	headers	the additional container recorded for the whole server
+langphp	log_writes.go	phpLogObject.LogValues	server	the whole logged server container with an empty key
 langphp	log_writes.go	phpLogSyntax.Runs	update	the grammar field for the update part of a loop
 langphp	logging.go	phpFlow.phpLoggingMethod	context	the named argument and slot for a logger's context
+langphp	logging.go	phpLogOrigin	cookies	the normalized cookies container of a log value
 langphp	logging.go	phpLogOrigin	get	lowercase name of the GET container
+langphp	logging.go	phpLogOrigin	headers	the normalized container for a server header
+langphp	logging.go	phpLogOrigin	query	the normalized query container of a log value
+langphp	logging.go	phpLogOrigin	request	a container normalized to the body
+langphp	logging.go	phpLogOrigin	server	the server container before header normalization
 langphp	mailer.go	phpFlow.phpMailCall	subject	the recorded label of the second positional argument of the PHP mail function
 langphp	mailer.go	phpFlow.phpMailCall	to	the recorded label of the first positional argument of the PHP mail function
+langphp	mass_assignment.go	phpFlow.massAssignmentCall	request	the source container of form data
 langphp	mass_assignment.go	phpFlow.recordMassAssignment	set	a word in the message about mapped fields
 langphp	mass_assignment.go	phpFlow.recordMassAssignment	to	prose about whether a framework contract applies to the target
+langphp	mass_assignment.go	phpWholeBag	query	a container identifying a whole bag
+langphp	mass_assignment.go	phpWholeBag	request	a container identifying a whole bag
 langphp	modules.go	phpModule.evidence	file	the evidence kind for an entire file
 langphp	modules.go	phpModule.inlineHTMLBefore	text	the PHP grammar node for text outside a code block
 langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig files and a word in the entry error and report limitations
@@ -441,19 +565,26 @@ langphp	named_operations.go	phpFlow.namedFile	remove	word that identifies a file
 langphp	named_operations.go	phpFlow.namedHTML	html	a substring of the media type in the content type header
 langphp	named_operations.go	phpFlow.namedHTTPRequest	delete	an HTTP verb in a request name
 langphp	named_operations.go	phpFlow.namedHTTPRequest	get	verb in a possible outbound request
+langphp	named_operations.go	phpFlow.namedHTTPRequest	request	a function word or lowercased HTTP method with the async suffix removed
 langphp	named_operations.go	phpFlow.namedRedirect	add	a word that excludes a redirect name
 langphp	named_operations.go	phpFlow.namedRedirect	get	word that excludes a possible redirect
 langphp	named_operations.go	phpFlow.namedRedirect	has	word that excludes a possible redirect
+langphp	named_operations.go	phpFlow.namedRedirect	headers	a word in a header operation or receiver name
 langphp	named_operations.go	phpFlow.namedRedirect	set	a word in a name that assigns a location header
 langphp	named_operations.go	phpFlow.namedRedirect	to	a redirect operation on a redirect receiver
 langphp	named_operations.go	phpNamedWords	delete	a word in names of HTTP and file operations
 langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
 langphp	named_operations.go	phpNamedWords	get	word in a function or method name
+langphp	named_operations.go	phpNamedWords	headers	a word in a header operation or receiver name
 langphp	named_operations.go	phpNamedWords	remove	word that selects a filesystem or scoped File call for inspection
+langphp	named_operations.go	phpNamedWords	request	a receiver word excluding non-client requests, a function word or a normalized HTTP method
 langphp	named_operations.go	phpNamedWords	to	a redirect word used to select named operations
+langphp	outside_entry.go	phpFlow.outsideRequest	request	the source container of an outside request value
 langphp	outside_entry.go	phpInputName	get	prefix stripped from a possible input name
 langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible request name
+langphp	outside_entry.go	phpRequestName	request	a name after lowercasing and removing a getter prefix
 langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message
+langphp	page_calls.go	phpFlow.recordValues	request	word in the diagnostic about page settings and helpers
 langphp	page_templates.go	phpSet.readPageSetup	text	a PHP grammar node that bounds the enclosing page setup
 langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
 langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
@@ -461,10 +592,13 @@ langphp	path.go	phpFlow.pathUse	execute	the file role used to recognize executio
 langphp	path.go	phpPathRole	delete	the file operation label returned for unlink
 langphp	path.go	phpPathRole	execute	the file role returned for a PHP include
 langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
+langphp	php_url_open.go	phpFlow.symfonyOperationMethod	headers	an HTTP client options key
+langphp	php_url_open.go	phpFlow.symfonyOperationMethod	request	the method called on an HTTP client
 langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
 langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
 langphp	sql.go	phpFlow.sqlClaim	execute	the internal operation that selects saved text and evidence for a prepared statement
+langphp	sql.go	phpFlow.sqlClaim	server	word in the description of which code establishes query requirements
 langphp	sql.go	phpFlow.sqlClaim	text	the description of the SQL text that a database call constructs
 langphp	sql.go	phpFlow.sqlExecPrepared	execute	the recorded operation for an ordinary prepared statement
 langphp	sql.go	phpFlow.sqlPrepare	prepare	the recorded operation label of an ordinary prepared statement
@@ -485,18 +619,40 @@ langphp	sql_operand_text.go	phpParenthesis	where	an SQL keyword before a parenth
 langphp	sql_operand_text.go	phpQuotedOperands	delete	an SQL statement keyword in a token sequence
 langphp	sql_operand_text.go	phpQuotedOperands	select	an SQL statement keyword in a token sequence
 langphp	sql_operand_text.go	phpQuotedOperands	update	an SQL statement keyword in a token sequence
+langphp	sql_text_emit.go	phpFlow.sqlTextEmit	server	word in the description of which code establishes query requirements
 langphp	sql_text_emit.go	phpFlow.sqlTextEmit	text	the description of SQL text in an emitted operation
 langphp	sql_text_follow.go	phpFlow.sqlTextList	set	the list event that replaces the previous array
 langphp	sql_text_follow.go	phpFlow.sqlTextListEvents	set	the event label for assigning an array
 langphp	sql_text_pieces.go	phpFlow.sqlTextSyntax	join	the PHP function that joins array elements into a string
 langphp	sql_text_record.go	phpFlow.sqlTextCall	join	the PHP function that joins text like implode
+langphp	symfony_access.go	readAccessRules	attributes	an access rule key recorded as unmodeled
 langphp	symfony_access_attr.go	attributeHasSubject	subject	the named subject argument of a Symfony authorization attribute
+langphp	symfony_access_attr.go	phpFlow.grantedAttribute	attributes	the grammar field holding declaration attributes
 langphp	symfony_access_attr.go	phpFlow.isGrantedAccess	subject	the description of a voter subject in an unresolved access check
+langphp	symfony_controller.go	phpFlow.symfonyObjectCreation	headers	word in a diagnostic about response headers
 langphp	symfony_controller.go	phpFlow.symfonyObjectCreation	html	the initial media type of a Symfony response
 langphp	symfony_controller.go	phpFlow.symfonyResponseContent	html	the media type of a response when its content is set
 langphp	symfony_controller.go	phpFlow.symfonyResponseHeader	set	the method that writes a Symfony response header
 langphp	symfony_controller.go	phpFlow.symfonyResponseMedia	html	the media type returned for an HTML response
+langphp	symfony_controller.go	phpFlow.symfonyResponseProperty	headers	a property of the tracked response object
+langphp	symfony_entry.go	phpFlow.symfonyAttribute	attributes	the grammar field holding declaration attributes
+langphp	symfony_entry.go	phpFlow.symfonyParameter	attributes	the source container for a route placeholder
+langphp	symfony_entry.go	phpFlow.symfonyParameter	query	the source container for mapped query arguments
+langphp	symfony_request.go	phpFlow.requestCall	attributes	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	cookies	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	files	the upload container and a bag driver excluded by certain getters
+langphp	symfony_request.go	phpFlow.requestCall	headers	the request metadata container and a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	query	the bag driver accepted by has and all
+langphp	symfony_request.go	phpFlow.requestCall	request	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.symfonyBagInput	attributes	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	cookies	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	files	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	headers	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	query	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	request	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	server	the driver selecting server evidence or a named input
 langphp	symfony_route_source.go	symfonyClassRoutes	__invoke	the exact public method for a class route without method routes
+langphp	symfony_route_source.go	symfonyRouteDeclarations	attributes	the grammar field holding declaration attributes
 langphp	symfony_routes.go	symfonyProject.routes	__invoke	the default controller method for a configured route with an empty method
 langphp	symfony_routes.go	symfonyProject.routes	to	the explanation of an unresolved route controller
 langphp	twig.go	phpFlow.twigAutoescape	html	a Twig autoescape option
@@ -514,6 +670,7 @@ langphp	twig_functions.go	twigScope.apply	number_format	the name of a Twig filte
 langphp	twig_functions.go	twigScope.apply	trim	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.property	get	prefix for building the name of a property getter
 langphp	twig_functions.go	twigScope.property	has	prefix for building the name of a property getter
+langphp	twig_functions.go	twigScope.property	request	a Twig application member checked before method dispatch and a word in a field description
 langphp	twig_layout.go	twigLayout.output	html	the strategy used to write a Twig layout
 langphp	twig_template.go	twigReader.define	set	the Twig tag that assigns a captured value
 langphp	twig_template.go	twigReader.openBlock	html	the initial escape strategy of a Twig block
@@ -530,43 +687,112 @@ langphp	twig_write.go	twigScope.callWrite	nl2br	the name in a Twig filter label 
 langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigStrategy	html	the name returned for the HTML escaping strategy
+langphp	upload.go	phpFlow.phpUploadMetadata	files	the upload source container compared without regard to case
+langphp	upload.go	phpFlow.symfonyUploadControlMethod	files	the upload source container compared without regard to case
+langphp	value_uses.go	phpSet.noteClassHeader	attributes	the grammar field holding declaration attributes
+langphp	value_uses.go	phpSet.noteValue	attributes	the grammar field holding declaration attributes
 langphp	values.go	phpFlow.held	has	word in a value limit message
 langphp	values.go	phpFlow.held	to	the limit on how many parts of a value can be followed
 langphp	values.go	phpFullGap	has	word in a value limit message
 langphp	values.go	phpFullGap	to	the limit on how many steps of a value can be kept
 langphp	xss.go	phpFlow.recordXSS	context	the output context in an explanation of a source transformation
+langphp	xss.go	phpFlow.recordXSS	server	the entry kind recorded for server rendering
 langphp	xss.go	phpFlow.recordXSS	text	the description of HTML text as a rendering position
+langpy	calls.go	pythonFlow.call	get	Reads the WSGI environment or a value from a mapping
+langpy	command.go	pythonFlow.commandCall	options	Message about positional process arguments
 langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
+langpy	configured_logging.go	pythonFlow.configuredLimit	log	the record described in the work limit message
+langpy	configured_logging.go	pythonFlow.configuredRole	log	the record described in the message about the number of uses
+langpy	configured_logging.go	pythonFlow.configuredUnfollowed	log	the record described in the message about an unfollowed function
+langpy	constant_tables.go	pyLookupParts	get	Looks up a value in a constant table
+langpy	constant_tables.go	pyTableRead	get	Reads an item from a constant table
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
 langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
+langpy	dynamic_registrations.go	pythonSet.dynamicRouteEntries	route	Operation label for generated route discovery
+langpy	dynamic_registrations.go	pythonStatic.registration	GET	Default method for a generated route or add_url_rule registration
+langpy	entry_adapters.go	pythonSet.adapterEntries	route	Operation label for route registration discovery
+langpy	entry_adapters.go	pythonStatic.adapterCall	DELETE	Falcon adapter selects the on_delete handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	GET	aiohttp, Django and Pyramid route label, Bottle default and Falcon on_get handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	PATCH	Falcon adapter selects the on_patch handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	POST	aiohttp, Django and Pyramid route label and Falcon on_post handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	PUT	Falcon adapter selects the on_put handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	post	Suffix of the qualified aiohttp constructor selects the POST label
+langpy	entry_adapters.go	pythonStatic.adapterCall	route	Message about an unexpanded Django URL pattern
+langpy	general_routes.go	generalRoute	route	Messages about a route known only by shape or an inherited handler
+langpy	http_clients.go	clientMethods	delete	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	get	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	head	URL argument position on an HTTP client
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+langpy	http_clients.go	clientMethods	options	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	patch	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	post	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	put	URL argument position on an HTTP client
+langpy	http_clients.go	pythonFlow.outbound	delete	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	get	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	head	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	patch	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	post	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	put	Outgoing method on requests or httpx
+langpy	http_clients.go	standardModules	abc	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	contextlib	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	copy	The standard library module
+langpy	http_clients.go	standardModules	dataclasses	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	enum	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	trace	the Python standard library module
+langpy	http_clients.go	standardModules	typing	the Python standard library module used to distinguish HTTP clients
+langpy	input_facts.go	pythonInputOrigin	GET	Request query collection
+langpy	input_facts.go	pythonInputOrigin	POST	Request form collection
+langpy	logging.go	pyWholeRequestPart	get	Request query collection
+langpy	logging.go	pyWholeRequestPart	post	Request body collection
+langpy	logging.go	pythonFlow.log	log	the record described in the dependency limit message
 langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.pathOperation	delete	Saved file operation for remove and unlink
 langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
 langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
+langpy	routes.go	pythonSet.routeEntries	GET	Default method of a route decorator on a function
+langpy	routes.go	pythonSet.routeEntries	add_url_rule	Message for an unresolved Flask registration
+langpy	routes.go	pythonSet.routeEntries	route	Discovery label and messages for missing or nonliteral paths
 langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
 langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
+langpy	validation.go	pythonSet.formPolicies	GET	Default method of an HTML form
 langpy	validation.go	pythonSet.formPolicies	max	a form validation bound
 langpy	validation.go	pythonSet.formPolicies	min	a form validation bound
+langpy	values.go	pythonFlow.project	GET	Query collection on a request value
+langpy	values.go	pythonFlow.project	POST	Form collection on a request value
+langpy	wsgi_entries.go	wsgiCallback.entry	GET	Fixed method for a WSGI callback route
 langpy	wsgi_tables.go	wsgiCallback.bindItems	map	the WSGI table reference for the mapping itself
 langpy	wsgi_tables.go	wsgiCallback.compare	map	the WSGI table reference for the mapping itself
 langpy	wsgi_tables.go	wsgiCallback.item	map	the WSGI table reference for the mapping itself
 langpy	wsgi_tables.go	wsgiCallback.variable	map	the WSGI table reference for the mapping itself
 langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
+langpy	wsgi_walk.go	wsgiCallback.call	get	Reads an environment value or a mapping item
 parse	command_completeness.go	FinishOperandPaths	path	a path in the explanation of unresolved transfers
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	command_completeness.go	commandScope	path	a path in the description of the command check
 parse	command_completeness.go	commandScope	process	the description of a verified process API contract
 parse	command_completeness.go	operandPathFacts	path	the heading for operand paths
+parse	configured_logging.go	ConfiguredLogging.Uses	use	the noun in the message for a configured value without a known use
 parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
+parse	entry_context.go	HTTPEntry	http	the entry kind assigned to an HTTP handler
 parse	entry_context.go	register	callable	the snapshot label for a lexical handler body
 parse	html_placement.go	HTMLPlacement.closeTag	select	the HTML element name in a closing tag
+parse	log_data_class.go	LogDataClass	cookies	a container used when classifying a logged value
+parse	log_data_class.go	LogDataClass	headers	a container used when classifying a logged value
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_write_list.go	logWriteCollector.given	name	the grammar field for the function's own name or, if absent, the enclosing binding's name
+parse	log_writes.go	LogPlace.lower	headers	the normalized header container
+parse	log_writes.go	LogPlace.lower	request	a container alias normalized to body
+parse	log_writes.go	LogPlace.lower	server	the container with HTTP-prefixed fields
+parse	log_writes.go	LogWrites.below	server	a synthetic container for normalizing a field when the logged container is empty
+parse	log_writes.go	logParts	cookies	a shared log part name and its normalized container
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
+parse	log_writes.go	logParts	headers	a shared log part name and its normalized container
+parse	log_writes.go	logParts	post	the name of a request part classified as a body
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts
 parse	log_writes.go	logParts	values	request field alias for body
+parse	log_writes.go	logText	cookies	a container whose log values are text
+parse	log_writes.go	logText	headers	a container whose log values are text
 parse	log_writes.go	logWritten	name	a word in the explanation of a write to a logged value
 parse	log_writes.go	logWritten	to	a description of an intervening write to a logged value
 parse	log_writes.go	logWritten	value	a word in the explanation of a write to a logged value
@@ -576,8 +802,10 @@ parse	path_claims.go	FinishPathFlows	at	path coverage explanation
 parse	path_claims.go	FinishPathFlows	from	a word in the explanation of a selection from a collection
 parse	path_claims.go	FinishPathFlows	path	a word in the explanation of a file operand or its dependencies
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
+parse	path_claims.go	FinishPathFlows	request	word in the description of an item selected by comparison
 parse	path_claims.go	FinishPathFlows	text	the text before decoding in a path check explanation
 parse	path_claims.go	FinishPathFlows	value	a word in the explanation of a file operand or its dependencies
+parse	path_claims.go	guardDescription	combined	a verb describing how a filename is joined to a fixed base
 parse	path_claims.go	guardDescription	path	a file path in the explanation of a check
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
@@ -587,6 +815,7 @@ parse	path_claims.go	guardDescription	values	path component wording
 parse	path_claims.go	pathOperationNames	join	path module receiver constraint
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	path_claims.go	pathReceivers	path	a receiver in the shared path parser
+parse	path_claims.go	pathScope	options	the word in the description of the path claim
 parse	path_claims.go	pathScope	path	a path in the description of the file operation check
 parse	path_claims.go	pathTransformKinds	join	path composition transform
 parse	path_claims.go	pathTransformKinds	replace	string shape transform
@@ -594,12 +823,17 @@ parse	path_claims.go	pathTransformKinds	slice	string shape transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	registrations_saved.go	DefinitionLabel	name	the grammar field for a name
+parse	sql_text.go	sqlTextRule	DELETE	SQL statement prefix
 parse	sql_text.go	sqlTextRule	values	SQL VALUES fragment kind
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	file	a word in the explanations of source file excerpts and their limits
+parse	sql_text_source.go	AttachSQLTextSource	files	word in the excerpt size diagnostic
 parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	has	a verb in the text of a report
 parse	sql_text_source.go	AttachSQLTextSource	to	a description of shortening SQL source excerpts to fit the file
+parse	ssrf_completeness.go	ssrfScope	headers	word in the description of the outbound client scope
+parse	ssrf_completeness.go	ssrfScope	request	word in the description of the outbound client scope
+parse	storage_origin.go	blockUnlinkedStoredOrigins	request	word in the explanation of an unlinked stored value
 parse	storage_origin.go	blockUnlinkedStoredOrigins	value	a value in the explanation of a stored dependency
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known
 parse	upload_claims.go	uploadScope	path	a path in the description of the upload check

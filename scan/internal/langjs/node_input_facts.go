@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"strings"
 )
@@ -175,7 +176,7 @@ func nodeURLUploadOrigin(member, property string) string {
 		return "http.base_url"
 	case "file", "files":
 		switch property {
-		case "originalname", "filename", "name":
+		case analysispacks.JSUploadOriginalName, "filename", "name":
 			return "http.upload_filename"
 		case "buffer", "data", "stream":
 			return "http.upload_content"

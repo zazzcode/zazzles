@@ -258,7 +258,7 @@ func (s *moduleSet) multerDisk(m *sourceModule, b multerBinding, mounts []served
 			stored, extension = "unknown", "unknown"
 		}
 		d.stored, d.extension = stored, extension
-		for _, field := range []string{"originalname", "mimetype"} {
+		for _, field := range uploadClientFields {
 			if cb.mentions(m, r, field) && sources[field] == nil {
 				sources[field] = cb.firstRead(m, field)
 			}

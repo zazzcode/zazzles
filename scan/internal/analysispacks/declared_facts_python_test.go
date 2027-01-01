@@ -181,3 +181,109 @@ func TestDeclaredPythonCallbackLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonLogMethodRows(t *testing.T) {
+	standard := []string{"critical", "debug", "error", "exception", "info", "log", "warn", "warning"}
+	keys := []string{"critical", "debug", "error", "exception", "fatal", "info", "log", "notice", "success", "trace", "warn", "warning"}
+	shared := []string{PythonLogCritical, PythonLogDebug, PythonLogError, PythonLogException, PythonLogInfo, PythonLogAtLevel, PythonLogWarn, PythonLogWarning}
+	if !slices.Equal(shared, standard) {
+		t.Errorf("standard constants %q, want %q", shared, standard)
+	}
+	if PythonLoggingLog != "logging.log" || PythonLoggingException != "logging.exception" {
+		t.Errorf("qualified comparisons %q and %q", PythonLoggingLog, PythonLoggingException)
+	}
+	if got := PythonLogMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("package methods %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Info", "warn ", "bind", "logging.log", "logging.exception") {
+		want := PythonLogMethod{Standard: slices.Contains(standard, name)}
+		present := slices.Contains(keys, name)
+		if got, ok := PythonLogMethods.Get(name); got != want || ok != present {
+			t.Errorf("%q = %+v, %t, want %+v, %t", name, got, ok, want, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { PythonLogMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
+func TestPythonHTTPVerbs(t *testing.T) {
+	want := map[string]PythonHTTPVerb{"GET": 0, "POST": 1, "PUT": 2, "PATCH": 3, "DELETE": 4, "HEAD": 5, "OPTIONS": 6}
+	keys := []string{"DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"}
+	if got := PythonHTTPVerbs.Names(); !slices.Equal(got, keys) {
+		t.Errorf("verbs %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "get", "HeAd", "GET ", "DEL", "TRACE", "ALL", "on_get") {
+		pos, present := want[name]
+		if got, ok := PythonHTTPVerbs.Get(name); got != pos || ok != present {
+			t.Errorf("%q = %d, %t, want %d, %t", name, got, ok, pos, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { PythonHTTPVerbs.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
+func TestPythonRouteSelectors(t *testing.T) {
+	checkPythonFinalNames(t, pythonRouteSelectors, "get post put patch delete options head route add_url_rule")
+	for _, name := range []string{"GET", "Route", "head ", "my_get", "trace", "app.route", "add_url_rule_async"} {
+		if _, ok := pythonRouteSelectors.Get(name); ok {
+			t.Errorf("unexpected selector %q", name)
+		}
+	}
+}
+
+func TestPythonURLCalls(t *testing.T) {
+	checkPythonFinalNames(t, PythonURLPatterns, "django.urls.path django.urls.re_path django.conf.urls.url")
+	checkPythonFinalNames(t, PythonURLIncludes, "django.urls.include django.conf.urls.include")
+	for _, name := range []string{"path", "django.urls.Path", "django.urls.url", "django.conf.urls.path", "django.urls.path.extra", "other.urls.include", "django.urls.Include"} {
+		if _, ok := PythonURLPatterns.Get(name); ok {
+			t.Errorf("unexpected pattern %q", name)
+		}
+		if _, ok := PythonURLIncludes.Get(name); ok {
+			t.Errorf("unexpected include %q", name)
+		}
+	}
+}
+
+func TestPythonLogOptions(t *testing.T) {
+	checkPythonFinalNames(t, PythonLogOptions, "exc_info stack_info stacklevel")
+	for _, name := range []string{"EXC_INFO", "Stack_info", "stackLevel", "stacklevel2", "logging.exc_info", "file", "flush", "level", "extra"} {
+		if _, ok := PythonLogOptions.Get(name); ok {
+			t.Errorf("unexpected logging option %q", name)
+		}
+	}
+}
+
+func TestPythonClassNames(t *testing.T) {
+	checkPythonFinalNames(t, PythonKeepingMarks, "classmethod staticmethod functools.cache functools.lru_cache functools.total_ordering")
+	checkPythonFinalNames(t, PythonKeepingModules, "contextlib dataclasses typing abc")
+	checkPythonFinalNames(t, PythonPlainBaseModules, "enum typing dataclasses abc")
+	for _, key := range []string{"ClassMethod", "cache", "functools.cached_property", "functools", "abc"} {
+		if _, ok := PythonKeepingMarks.Get(key); ok {
+			t.Errorf("unexpected decorator %q", key)
+		}
+	}
+	if _, ok := PythonKeepingModules.Get("enum"); ok {
+		t.Error("enum accepted for decorators")
+	}
+	if _, ok := PythonPlainBaseModules.Get("contextlib"); ok {
+		t.Error("contextlib accepted for bases")
+	}
+}
+
+func TestPythonRegexFlagRows(t *testing.T) {
+	checkPythonFinalNames(t, PythonRegexFlags, "re.I re.X re.A re.S re.M re.IGNORECASE re.VERBOSE re.ASCII re.DOTALL re.MULTILINE")
+	for _, tc := range []struct {
+		name, want string
+	}{
+		{"re.I", "i"}, {"re.X", "x"}, {"re.A", "a"}, {"re.S", "s"}, {"re.M", "m"},
+		{"re.IGNORECASE", "i"}, {"re.VERBOSE", "x"}, {"re.ASCII", "a"}, {"re.DOTALL", "s"}, {"re.MULTILINE", "m"},
+		{"I", ""}, {"re.i", ""}, {"re.I2", ""}, {"rx.I", ""}, {" re.I", ""}, {"re.S|re.M", ""},
+	} {
+		got, ok := PythonRegexFlags.Get(tc.name)
+		if string(got) != tc.want || ok != (tc.want != "") {
+			t.Errorf("%q returned %q, %t, want %q, %t", tc.name, string(got), ok, tc.want, tc.want != "")
+		}
+	}
+}

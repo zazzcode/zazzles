@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -14,9 +15,6 @@ var requestContainers = map[string]bool{
 	"body": true, "query": true, "params": true, "headers": true, "cookies": true, "payload": true,
 	"path": true, "url": true, "originalUrl": true, "baseUrl": true, "file": true, "files": true,
 }
-
-// morgan's predefined formats all include :url, which is the original URL with its query string.
-var urlLogFormats = map[string]bool{"combined": true, "common": true, "dev": true, "short": true, "tiny": true}
 
 type credentialDestination struct {
 	dep   analysis.Dependency
@@ -305,7 +303,10 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 			}
 			f0 := margs.NamedChild(0)
 			text, literal := stringLiteral(f0, m.src)
-			if !literal || !(urlLogFormats[text] || strings.Contains(text, ":url")) {
+			if !literal {
+				continue
+			}
+			if _, preset := analysispacks.JSMorganFormats.Get(text); !preset && !strings.Contains(text, ":url") {
 				continue
 			}
 			if !sameNode(enclosingFunction(call), scope) {

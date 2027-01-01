@@ -388,7 +388,7 @@ func (f *pythonStatic) method(n *sitter.Node, base *pythonStaticValue, method st
 				v.items = append(v.items, &pythonStaticValue{known: true, items: []*pythonStaticValue{k, base.fields[k.text]}, evidence: k.evidence})
 			}
 			return v, true
-		case "setdefault":
+		case analysispacks.PythonSetDefault:
 			if len(args) == 2 && args[0].known {
 				if v := base.fields[args[0].text]; v != nil {
 					return v, true
@@ -406,7 +406,7 @@ func (f *pythonStatic) method(n *sitter.Node, base *pythonStaticValue, method st
 			}
 		}
 	}
-	if base.items != nil && method == "append" && len(args) == 1 {
+	if base.items != nil && method == analysispacks.PythonAppend && len(args) == 1 {
 		base.items = append(base.items, args[0])
 		return staticText("None"), true
 	}

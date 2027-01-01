@@ -296,3 +296,29 @@ func TestPythonClientModules(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonReceiverWriteLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonReceiverWrites, "add update append extend insert pop remove discard clear setdefault")
+	for _, name := range []string{"push", "list.append", "Append", "reverse", "sort", "get"} {
+		if _, ok := PythonReceiverWrites.Get(name); ok {
+			t.Errorf("unexpected collection method %q", name)
+		}
+	}
+}
+
+func TestPythonStoredArguments(t *testing.T) {
+	checkPythonFinalNames(t, PythonStoredArguments, "append extend insert")
+	for _, tc := range []struct {
+		name  string
+		index int
+		found bool
+	}{
+		{"append", 0, true}, {"extend", 0, true}, {"insert", 1, true},
+		{"add", 0, false}, {"pop", 0, false}, {"Append", 0, false}, {"list.append", 0, false},
+	} {
+		got, ok := PythonStoredArguments.Get(tc.name)
+		if ok != tc.found || got.Index != tc.index {
+			t.Errorf("%q got index %d, found %t, want %d, %t", tc.name, got.Index, ok, tc.index, tc.found)
+		}
+	}
+}

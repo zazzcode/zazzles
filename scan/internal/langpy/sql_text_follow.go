@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -148,9 +149,9 @@ func (f *pythonFlow) sqlListVariable(id *sitter.Node, hops, level int) []*sitter
 			var out []*sitter.Node
 			for _, s := range steps[last:] {
 				switch s.op {
-				case "set", "add", "extend":
+				case "set", "add", analysispacks.PythonExtend:
 					out = append(out, f.sqlListElements(s.value, hops, level+1)...)
-				case "append":
+				case analysispacks.PythonAppend:
 					out = append(out, s.value)
 				default:
 					out = append(out, nil)
@@ -206,9 +207,9 @@ func (f *pythonFlow) sqlCollectListSteps(scope *sitter.Node, name string) []sqlA
 					op := pyText(m, fn.ChildByFieldName("attribute"))
 					args := x.ChildByFieldName("arguments")
 					switch {
-					case (op == "append" || op == "extend") && args != nil && args.NamedChildCount() == 1:
+					case (op == analysispacks.PythonAppend || op == analysispacks.PythonExtend) && args != nil && args.NamedChildCount() == 1:
 						steps = append(steps, sqlAssignStep{value: args.NamedChild(0), end: x.EndByte(), op: op})
-					case op == "insert":
+					case op == analysispacks.PythonInsert:
 						steps = append(steps, sqlAssignStep{end: x.EndByte(), op: op})
 					}
 				}

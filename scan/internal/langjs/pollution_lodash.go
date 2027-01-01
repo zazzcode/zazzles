@@ -276,6 +276,6 @@ func pollutionNullTarget(m *sourceModule, at, arg *sitter.Node) bool {
 		return false
 	}
 	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-	return fn != nil && fn.Utf8Text(m.src) == "Object.create" && pollutionBuiltin(m, n, "Object", "create") &&
+	return fn != nil && fn.Utf8Text(m.src) == analysispacks.JSObject+".create" && pollutionBuiltin(m, n, analysispacks.JSObject, "create") &&
 		args != nil && args.NamedChildCount() == 1 && args.NamedChild(0).Kind() == "null"
 }

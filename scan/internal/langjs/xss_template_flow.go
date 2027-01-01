@@ -131,7 +131,7 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 			return f.readFileValue(call, args), true
 		}
 		name := fn.Utf8Text(f.module.src)
-		if name == "String" && !moduleBinds(f.module, name) && args.NamedChildCount() == 1 {
+		if name == analysispacks.JSString && !moduleBinds(f.module, name) && args.NamedChildCount() == 1 {
 			return f.transfer(f.eval(args.NamedChild(0)), "string_conversion", call), true
 		}
 		if renderer, ok := f.env[name]; ok && renderer.outputHTML {

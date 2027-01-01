@@ -124,7 +124,7 @@ func (s *moduleSet) valuesAt(v routeValue, depth int) (out []routeValue, whole b
 	}
 	switch v.n.Kind() {
 	case "call_expression":
-		if args := namedArgs(v.n.ChildByFieldName("arguments")); len(args) == 1 && textNode(v.n.ChildByFieldName("function"), v.m.src) == "Object.freeze" {
+		if args := namedArgs(v.n.ChildByFieldName("arguments")); len(args) == 1 && textNode(v.n.ChildByFieldName("function"), v.m.src) == analysispacks.JSObject+".freeze" {
 			return s.valuesAt(v.at(args[0]), depth+1)
 		}
 		if path, ok := moduleLoad(v.m, v.n); ok { // require('./routes') where a name could stand

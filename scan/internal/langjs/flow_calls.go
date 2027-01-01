@@ -396,7 +396,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	v = f.transfer(v, "call_argument_dependency", n)
 	if disclosureVerifier {
 		v.disclosureRows = nil
-	} else if len(v.disclosureRows) > 0 && !(name == "JSON.stringify" && !shadowed(n, "JSON", f.module.src) && !moduleBinds(f.module, "JSON") && len(values) == 1) {
+	} else if len(v.disclosureRows) > 0 && !(name == analysispacks.JSJSON+".stringify" && !shadowed(n, analysispacks.JSJSON, f.module.src) && !moduleBinds(f.module, analysispacks.JSJSON) && len(values) == 1) {
 		v.disclosureRows = unresolvedDisclosureRows(v.disclosureRows, f.module.evidence("unresolved_serializer", n))
 	}
 	if len(v.configuration) > 0 && !f.configuredContentCall(n, fn) && !nonContentNode(n, f.module.src) {

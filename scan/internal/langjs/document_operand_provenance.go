@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -28,7 +29,7 @@ func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
 		var parsed *analysis.Evidence
 		conv := false
 		for i, t := range v.dep.Transfers {
-			if strings.HasPrefix(strings.TrimSpace(t.Text), "JSON.parse(") {
+			if strings.HasPrefix(strings.TrimSpace(t.Text), analysispacks.JSJSON+".parse(") {
 				parsed, conv = &v.dep.Transfers[i], false
 			} else if parsed != nil {
 				// Only reads, assignments, returns and choices keep the parsed value
@@ -282,7 +283,7 @@ func inFunctions(n *sitter.Node, f func(*sitter.Node) bool) bool {
 func parseTransfer(dep analysis.Dependency) *analysis.Evidence {
 	var parsed *analysis.Evidence
 	for i, t := range dep.Transfers {
-		if strings.HasPrefix(strings.TrimSpace(t.Text), "JSON.parse(") {
+		if strings.HasPrefix(strings.TrimSpace(t.Text), analysispacks.JSJSON+".parse(") {
 			parsed = &dep.Transfers[i]
 		}
 	}
@@ -357,7 +358,7 @@ func (p *operandProof) provenanceFacts(values []operandValue, facts []analysis.E
 			if p.firstChangingStep(steps) != nil {
 				verb = "is traced back to "
 			}
-			text = "`" + v.label + "` " + verb + codeText(pm, pn) + " at line " + lineOf(pn) + ": " + codeTextNaming(pm, statementOf(pn), "JSON.parse") + "."
+			text = "`" + v.label + "` " + verb + codeText(pm, pn) + " at line " + lineOf(pn) + ": " + codeTextNaming(pm, statementOf(pn), analysispacks.JSJSON+".parse") + "."
 		} else {
 			continue
 		}

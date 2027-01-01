@@ -2,6 +2,7 @@ package langjs
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pollutionAliases holds the locals of one key loop that stand for the
@@ -63,8 +64,8 @@ func pollutionUnwrap(n *sitter.Node) *sitter.Node {
 
 // pollutionDescriptor matches Object.getOwnPropertyDescriptor(source, key).
 func pollutionDescriptor(m *sourceModule, n *sitter.Node, loop pollutionLoop) bool {
-	args, ok := pollutionAPI(n, "Object.getOwnPropertyDescriptor", m.src)
-	return ok && args != nil && args.NamedChildCount() == 2 && pollutionBuiltin(m, n, "Object", "getOwnPropertyDescriptor") &&
+	args, ok := pollutionAPI(n, analysispacks.JSObject+".getOwnPropertyDescriptor", m.src)
+	return ok && args != nil && args.NamedChildCount() == 2 && pollutionBuiltin(m, n, analysispacks.JSObject, "getOwnPropertyDescriptor") &&
 		pollutionIdentifier(args.NamedChild(0), m.src) == loop.source && pollutionIdentifier(args.NamedChild(1), m.src) == loop.key
 }
 

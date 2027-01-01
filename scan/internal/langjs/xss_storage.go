@@ -82,7 +82,7 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 	if ctor == nil || args == nil || args.NamedChildCount() != 1 {
 		return value{}, false
 	}
-	if ctor.Utf8Text(f.module.src) == "String" && !moduleBinds(f.module, "String") {
+	if ctor.Utf8Text(f.module.src) == analysispacks.JSString && !moduleBinds(f.module, analysispacks.JSString) {
 		return f.transfer(f.eval(args.NamedChild(0)), "string_conversion", n), true
 	}
 	model := f.set.modelIdentity(f.module, ctor.Utf8Text(f.module.src), 0)

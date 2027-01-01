@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // conditionalConstraints describes output alternatives, rather than propagating
@@ -57,7 +58,7 @@ func numericQueryValue(m *sourceModule, n *sitter.Node) bool {
 		return numericQueryValue(m, n.NamedChild(0))
 	case "call_expression":
 		fn := n.ChildByFieldName("function")
-		return fn != nil && fn.Utf8Text(m.src) == "Number" && nativeStringOperation(m, n)
+		return fn != nil && fn.Utf8Text(m.src) == analysispacks.JSNumber && nativeStringOperation(m, n)
 	}
 	return false
 }

@@ -360,8 +360,8 @@ func pollutionKeyPredicate(m *sourceModule, n *sitter.Node, key, target string, 
 		return pollutionKeyBinary(m, n, key, target, passes, stringKey)
 	}
 	if n.Kind() == "call_expression" && passes {
-		for _, fn := range []string{"Object.hasOwn", "Object.prototype.hasOwnProperty.call"} {
-			if args, ok := pollutionAPI(n, fn, m.src); ok && args != nil && args.NamedChildCount() == 2 && pollutionBuiltin(m, n, "Object", strings.TrimPrefix(fn, "Object.")) {
+		for _, fn := range []string{analysispacks.JSObject + ".hasOwn", analysispacks.JSObject + ".prototype.hasOwnProperty.call"} {
+			if args, ok := pollutionAPI(n, fn, m.src); ok && args != nil && args.NamedChildCount() == 2 && pollutionBuiltin(m, n, analysispacks.JSObject, strings.TrimPrefix(fn, analysispacks.JSObject+".")) {
 				a, b := args.NamedChild(0), args.NamedChild(1)
 				return nil, a.Utf8Text(m.src) == target && b.Utf8Text(m.src) == key, true
 			}

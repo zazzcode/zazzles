@@ -61,7 +61,7 @@ func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.Configuration
 	case "call_expression":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
 		name, _, _ := strings.Cut(fn.Utf8Text(m.src), ".")
-		if text := fn.Utf8Text(m.src); text != "String" && text != "JSON.stringify" {
+		if text := fn.Utf8Text(m.src); text != analysispacks.JSString && text != analysispacks.JSJSON+".stringify" {
 			return false
 		}
 		return args != nil && args.Kind() == "arguments" && len(m.nameBindings().All(name)) == 0 && children(args)

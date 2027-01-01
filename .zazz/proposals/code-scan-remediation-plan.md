@@ -201,15 +201,15 @@ Checked on 2026-12-31 in the 7 of the 11 samples whose source was at hand: juice
 
 | Settled as | When |
 |---|---|
-| **Repaired** | The fix is merged, and a later scan read that place and no longer finds it. The fix can be that of a protection in front of the route |
-| **Cleared by another item** | Shared code or a protection that it runs through was repaired, and a later scan read the place and no longer finds it |
+| **Repaired** | The fix is merged, a later scan no longer finds it, and the Agent looked. The fix can be that of a protection in front of the route |
+| **Cleared by another item** | Shared code or a protection that it runs through was repaired, and a later scan no longer finds it, and the Agent looked |
 | **Not real** | The specification says why, with file and line, and has the owner's yes. The scan may still name it |
 | **No repair** | The owner said so, with a reason, such as example code |
 
 - **"Left open" settles nothing.** The owner postponed it. So the item and its route stay open, and the page says "3 of 4 settled, 1 left open". The plan can end with such items, and the next plan begins with them.
 - **Go works this out** from the answers, the merged fixes and the scans. Nobody writes "done" by hand.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones.
-- **Missing is not repaired.** The weak line can be edited, moved or reached by a renamed route, or stand where the scan can no longer read. Then the page asks one question for each such place. The Agent looks there once and answers it, with file and line.
+- **Missing is not repaired.** The weak line can be edited, moved or reached by a renamed route, or stand where the scan can no longer read. So the Agent looks once at each item in which a scan misses something, and says what is still there, with file and line.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.
 - "With no open finding" does not say that a route is safe.
 
@@ -240,12 +240,13 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 **Recommended: choose on the page, and let it save.** The owner, 2027-01-01: no web server, and no save button either, because each change should save by itself.
 
 - **One button makes the file,** `remediation-phases.json`: "Initialize plan" (owner, 2027-01-01). A browser does not let a page write a file before that. The button stands near the top and pulses until the first save, with the steps beside it. Then it is grey. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
-- **A file that is already there is opened,** with "Open a saved file", because a browser empties a file that is chosen for saving.
+- **A file that is already there is opened,** with "Open a saved file", because a browser empties a file that is chosen for saving. When the browser does not allow writing to it, nothing is opened and the phases stay.
+- **Replaced phases come back with one click.** "Open a saved file" and "Start from the suggestion" replace all phases. The page keeps those from before and shows "Bring back the phases from before".
 - **A newer file is never overwritten.** Before each write the page compares the file with what it wrote last. When somebody else changed it, for example through Git, the page stops and asks: the file, or this page?
 - **The browser remembers the phases and the chosen file,** so closing or reloading the page loses nothing. After a reload Chrome may ask once whether the page may write to the file again. Two tabs with the same plan follow each other.
 - **The place is `.zazzles/plans/scan/` in the target application** (owner, 2027-01-01), because a plan goes on through several runs. See [where the files lie](#where-the-files-lie).
 - **The owner chooses that folder once,** because a page cannot do it alone. The page shows the full path to copy.
-- **Chrome can do this, and Edge should.** Firefox and Safari cannot write to a chosen file. There the page has a download button.
+- **Chrome can do this, and Edge should.** Firefox and Safari cannot write to a chosen file. There the page has a download button, and says when the last download is no longer up to date.
 - **The file has only the choice:** the name of the application, the checksum of the plan, and for each phase the ids of its items. What an item is stands in the plan beside it, so nothing stands in two places.
 - **Everything is checked, in the page and again in Go.** A file of another plan, an unknown item or an item in two phases is refused as a whole, and the file is not changed.
 - **Copying a text, or numbers in the chat, works too.**
@@ -324,7 +325,7 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 - **Git keeps `.zazzles/plans/`** (owner, 2027-01-01). So the team and the Agents in other worktrees see the same plan, and its history stays. The setup of the Agent ignores `runs/` and not `plans/`, so nothing has to change there.
 - **Warning for a public repository:** the plan names weaknesses that are not repaired yet. So do the specifications. The Agent says so before the first commit of a plan, and waits for a yes. Who does not want the plan in Git adds the line `.zazzles/plans/` to the `.gitignore` of the application. A team can also [keep its designs in a private place](../../docs/remediation/shared/before-a-change.md#write-a-design-for-a-large-change).
 - **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
-- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go looks for each finding of the plan in the new scan by its kind, its file, the weak code itself and the name of the route, and never by the line. What is missing counts as gone when nothing new in the scan could hide it: no new finding that could be the same one, and no new place that the scan could not read. Each such thing is one question, and the Agent answers it once. What is gone stays gone until a scan finds it again. Tried with the 251 places of the samples: whatever was still weak was never called gone. A finding that is new since the plan stands in a list of its own, and comes into the next plan.
+- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go looks for each finding of the plan in the new scan by its kind, its file, the weak code itself and the name of the route, and never by the line. What is missing is not yet gone, because a weak line can move or stand where the scan cannot read. So the Agent looks once at each item in which something is missing, and says what is still there. What is gone stays gone until a scan finds it again. Tried as a simulation with the 251 places of the samples and with many scans in a row: nothing that the scan only missed was ever called gone. A finding that is new since the plan stands in a list of its own, and comes into the next plan.
 - **The plan is merged before the work begins.** One small pull request has the plan and the phases. From then on every checkout has them.
 - **One pull request for each phase carries the progress.** The Agent that leads the work opens it when the phase starts, and writes each step there. So the pull requests of the items never change the same file. The index of the specifications goes the same way. During the phase the team reads the progress there, and an Agent in another worktree gets its item from the leading one.
 - **It is merged last,** after the release and the scan. So the result of the scan is in it, also for the last phase. A second fix that comes after the last phase gets one more of these pull requests, for its own state and scan.
@@ -350,7 +351,7 @@ The owner, 2027-01-01: plan data and progress should work in a similar way for b
 2. **One form for a pull request.** Each planned one is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries, its specification and its fix, and a third one for a second release. Beside them stand the owner's yes, the answers and the decisions, which Audit does not need. So the file around the entries is one of its own. A page of Markdown has no tests, so the yes stands in the place of "ready". Only a specification that carries a test becomes "ready", when that test passed.
 3. **One reader in Go** checks these entries for both, and one set of words and colors shows the states.
 4. **One way to ask.** The Agent gets the plan through a query with the same form of answer, and not from the file or the page.
-5. **One way to connect a new run with the work so far.** Go connects by what an item or a finding is, and the Agent never copies states by hand. What it cannot settle is shown as a question. What happens next differs:
+5. **One way to connect a new run with the work so far.** Go connects by what an item or a finding is, and the Agent never copies states by hand. What it cannot settle is shown. What happens next differs:
    - **Audit makes a new plan with each run,** because versions and advisories change every day. Today the work file belongs to one plan file, by its SHA-256, and a new audit leaves it behind. Go must carry over what is done.
    - **Code Scan keeps its plan** until the last phase is done and no second fix is open, and the new scan only adds to the work file. So the owner sees the progress on the page that they know.
 

@@ -401,6 +401,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2027-01-01 · [Declared facts 90 — Python HTTP client module roots](initiatives/scan-declared-facts/90-python-client-modules.md) · In review ([#1080](https://github.com/zazzcode/zazzles/pull/1080))
 - 2027-01-01 · [Declared facts 91 — JavaScript and TypeScript collection writes](initiatives/scan-declared-facts/91-js-receiver-writes.md) · In review ([#1081](https://github.com/zazzcode/zazzles/pull/1081))
 - 2027-01-01 · [Declared facts 92 — Python collection writes](initiatives/scan-declared-facts/92-python-receiver-writes.md) · In review ([#1082](https://github.com/zazzcode/zazzles/pull/1082))
+- 2027-01-01 · [Declared facts 93 — JavaScript and TypeScript builtin objects](initiatives/scan-declared-facts/93-js-builtin-objects.md) · In review ([#1086](https://github.com/zazzcode/zazzles/pull/1086))
 - 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
 - 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
 - 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))

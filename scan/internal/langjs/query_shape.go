@@ -42,7 +42,7 @@ func (f *flow) noteInputTouch(values []value, name string) {
 	if f.facts == nil {
 		return
 	}
-	weakCall := name == "String" || name == "Number" || strings.HasSuffix(name, ".substring") ||
+	weakCall := name == analysispacks.JSString || name == analysispacks.JSNumber || strings.HasSuffix(name, ".substring") ||
 		strings.HasSuffix(name, "."+analysispacks.JSSlice) || strings.Contains(name, "trunc")
 	for _, v := range values {
 		for _, d := range v.deps {

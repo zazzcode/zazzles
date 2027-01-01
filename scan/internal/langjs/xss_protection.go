@@ -418,7 +418,7 @@ func jsonStringifyCall(m *sourceModule, call *sitter.Node) bool {
 		return false
 	}
 	fn := call.ChildByFieldName("function")
-	return fn != nil && fn.Utf8Text(m.src) == "JSON.stringify" && !shadowed(call, "JSON", m.src) && !topLevelBinding(m, "JSON")
+	return fn != nil && fn.Utf8Text(m.src) == analysispacks.JSJSON+".stringify" && !shadowed(call, analysispacks.JSJSON, m.src) && !topLevelBinding(m, analysispacks.JSJSON)
 }
 
 // scriptAngleEscape reports a replacement that writes "<" as a JavaScript

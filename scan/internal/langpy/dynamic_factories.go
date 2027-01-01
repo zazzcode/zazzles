@@ -4,6 +4,7 @@ import (
 	"cmp"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"strconv"
 	"strings"
 )
@@ -216,7 +217,7 @@ func (f *pythonStatic) call(n *sitter.Node) *pythonStaticValue {
 	}
 	if fn != nil && fn.Kind() == "attribute" {
 		method := pyText(f.module, fn.ChildByFieldName("attribute"))
-		if method == "add_url_rule" {
+		if method == analysispacks.PythonRouteAddURLRule {
 			if len(args) > 2 && args[2].fn != nil {
 				f.registration(n, args[2].fn, n)
 			}

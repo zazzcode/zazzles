@@ -223,3 +223,12 @@ func TestPythonHTTPVerbs(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonRouteSelectors(t *testing.T) {
+	checkPythonFinalNames(t, pythonRouteSelectors, "get post put patch delete options head route add_url_rule")
+	for _, name := range []string{"GET", "Route", "head ", "my_get", "trace", "app.route", "add_url_rule_async"} {
+		if _, ok := pythonRouteSelectors.Get(name); ok {
+			t.Errorf("unexpected selector %q", name)
+		}
+	}
+}

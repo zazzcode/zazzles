@@ -157,7 +157,7 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 		s.walkModule("route discovery", m, func(n *sitter.Node) {
 			if n.Kind() == "call" {
 				fn := n.ChildByFieldName("function")
-				if fn != nil && fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "add_url_rule" {
+				if fn != nil && fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == analysispacks.PythonRouteAddURLRule {
 					recv := s.receiver(m, pyText(m, fn.ChildByFieldName("object")), 0)
 					if recv.kind == "flask" {
 						s.gaps = append(s.gaps, analysis.Gap{Kind: "python_registration_unresolved", Detail: "Verified Flask add_url_rule registration is outside the supported decorator registration subset; its generated handler/path is not analyzed.", At: parse.Span(m.file, n)})
@@ -190,7 +190,10 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 				if recv.kind == "" {
 					continue
 				}
-				if method != "route" && method != "get" && method != "post" && method != "put" && method != "patch" && method != "delete" && method != "options" && method != "head" {
+				if method != analysispacks.PythonRouteDecorator && method != analysispacks.PythonRouteGet &&
+					method != analysispacks.PythonRoutePost && method != analysispacks.PythonRoutePut &&
+					method != analysispacks.PythonRoutePatch && method != analysispacks.PythonRouteDelete &&
+					method != analysispacks.PythonRouteOptions && method != analysispacks.PythonRouteHead {
 					continue
 				}
 				args := pyArgs(call)
@@ -243,7 +246,7 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 					}
 				} else if decl.Kind() == "function_definition" {
 					verbs := []string{strings.ToUpper(method)}
-					if method == "route" {
+					if method == analysispacks.PythonRouteDecorator {
 						verbs = []string{"GET"}
 						if v := pyKeywordIn(m, call, "methods"); v != nil {
 							verbs = nil

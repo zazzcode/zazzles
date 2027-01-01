@@ -34,7 +34,7 @@ On 2026-12-31, with the spelling corrected:
 | # | Who | What |
 |---:|---|---|
 | 1 | Scan | Writes the findings, the items and the page to choose from |
-| 2 | Owner | Makes phases 1, 2, 3 or more, puts shared functions and routes into them, and gives the copied text to the Agent |
+| 2 | Owner | Makes phases 1, 2, 3 or more, puts shared functions and routes into them. The page saves them as JSON |
 | 3 | Go program | Checks the phases and draws the plan: what runs at the same time, and what waits for what. No model is asked |
 | 4 | Agents | Write the specifications of phase 1 at the same time, and look into the Review items. Each specification is a pull request |
 | 5 | Owner | Comments until a specification is right, then says yes |
@@ -78,6 +78,7 @@ An item is one box on the page, with a specification and a fix. **Each finding b
 | **Filters** for kind and rework | "Everything without rework first" |
 | **Start from the suggestion** | Fills the phases as in the table below. The owner then moves what they want |
 | **"Take 2 into this phase too"** | Appears when a chosen route runs through shared code that also needs a repair |
+| **Saves by itself** | After one click that chooses the JSON file, each change is written to it |
 | **Text to copy** | "Phase 1: 1, 2, 16. Phase 2: 10, 26, 35." |
 
 ### The suggestion
@@ -86,8 +87,8 @@ Counted on 2026-12-31 in the 11 published scans (`docs/samples/*/findings.json`)
 
 | Phase | What | Items |
 |---|---|---:|
-| **1. Shared code, confirmed** | Settings, middleware and shared functions with something Vulnerable or Exposed | 21 |
-| **2. Routes, confirmed** | Routes with something Vulnerable or Exposed: 161. Code without a known route: 6 | 167 |
+| **1. Shared code, confirmed** | Settings, middleware and shared functions with a confirmed finding (Vulnerable or Exposed) | 21 |
+| **2. Routes, confirmed** | Routes with a confirmed finding: 161. Code without a known route: 6 | 167 |
 | **3. Poor practice only** | Shared code 1, routes 7, code without a known route 1 | 9 |
 | **4. Look closer** | Only Review items. Each gets an answer. The Agent repairs what turns out to be real | 339 |
 
@@ -156,14 +157,14 @@ juice-shop, as in the draft of the page:
 
 | | Backend | Frontend |
 |---|---:|---:|
-| | **183 HTTP routes** | **14 places in browser pages** |
-| With something Vulnerable or Exposed | 36 | 5 |
+| | **183 HTTP routes** | **10 browser components, 4 browser events** |
+| With a confirmed finding | 36 | 5 |
 | With only Poor practice | 1 | 0 |
 | With only Review items | 78 | 5 |
-| With nothing open in this scan | 68 | 4 |
+| With no open finding | 68 | 4 |
 | Review items to investigate | 295 | 14 |
 
-- **One colored container for each part.** Its heading names the kinds of entry points that it has: HTTP routes, GraphQL resolvers, gRPC methods, places in browser pages.
+- **One colored container for each part.** Its heading names the kinds of entry points that it has: HTTP routes, GraphQL resolvers, gRPC methods, browser components, browser events.
 - Each entry point counts once, by its worst result, also through shared code. Review items are findings, so one entry point can have several.
 
 ### Which parts are there?
@@ -183,7 +184,7 @@ Checked on 2026-12-31 in the 7 of the 11 samples whose source was at hand: juice
 - **An item is checked off** when its fix is merged and the next scan no longer finds its problems.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones, and its Review items have an answer.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.
-- "With nothing open in this scan" does not say that a route is safe.
+- "With no open finding" does not say that a route is safe.
 
 **No repair:** the owner can mark an item so, with a reason, such as example code. It counts as answered, and the page lists it apart.
 
@@ -207,11 +208,19 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 |---|---|---|
 | **The Agent opens everything at once,** as for dependencies | Nothing waits | 67 items in vuln-nextjs at the same time. Nobody can review that, and the later ones grow old |
 | **The owner names numbers in the chat** | Nothing to build on the page | The page and the chat are two places |
-| **The owner makes phases on the page, and gives the text to the Agent** | The choice is made where the facts are | One step of copying |
+| **The owner makes phases on the page, and the page saves them as JSON** | The choice is made where the facts are, and the Agent reads exactly that | One click to choose the file |
 | **A button that starts the Agent** | One click | It needs a server that runs on the owner's machine. A saved page cannot know who clicked |
 
-**Recommended: choose on the page and copy.** Numbers in the chat work too, because the text is only a sentence. The text names the exact plan, so a choice from an old page is refused. If the code of a chosen place changed since the scan, the Agent scans again
-first and shows the new plan.
+**Recommended: choose on the page, and let it save.** The owner, 2027-01-01: no web server, and no save button either, because each change should save by itself.
+
+- **One click chooses the file,** such as `juice-shop-phases.json`. A browser does not let a page write a file before that. After it, each change is written at once, and the page says "Saved to … at …" or "NOT saved".
+- **The browser remembers the phases too,** so closing or reloading the page loses nothing.
+- **Chrome can do this, and Edge should.** Firefox and Safari cannot write to a chosen file. There the page has a download button.
+- **The file has only the choice:** the name of the application, the checksum of the scan, and for each phase the items with their saved ids. The findings stay in the result of the scan, so nothing stands in two places.
+- **Everything is checked, in the page and again in Go.** A file of another scan, an unknown item or an item in two phases is refused as a whole.
+- **Copying a text, or numbers in the chat, works too.**
+
+If the code of a chosen place changed since the scan, the Agent scans again first and shows the new plan.
 
 This is a difference on purpose: for dependencies the [work does not wait for a decision](../standards/remediation-plan-page.md#a-decision). That rule stays there.
 
@@ -251,7 +260,16 @@ The Agent writes these links into its work file, and the page is drawn again fro
 The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header, with "Code Scan Remediation Plan" (owner, 2026-12-31), the same boxes, labels and colors. Both pages share one style sheet and template parts.
 
 - **A box** has: checkbox, number, the route or function, phase, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
-- **Files:** the items of the scan and the page to choose from; the plan as JSON, made by Go from the phases, and its page; and a work file of the Agent with what became of each item. The Agent reads the plan through a query and never the HTML.
+- **Sentences name what is there** (owner, 2027-01-01). An application with only HTTP routes says "HTTP routes with a confirmed finding", one with both says "HTTP routes or gRPC methods with a confirmed finding". Never "something". Code that the scan cannot connect to a route has a group of its own, so the sentence is true.
+
+| File | Who writes it | What is in it |
+|---|---|---|
+| Result of the scan | Go | The findings and the items |
+| Phases | The page, for the owner | Which item is in which phase |
+| Plan, as JSON and as a page | Go, from the two above | What runs at the same time, and what waits for what |
+| Work file | The Agent | What became of each item, with the links to the pull requests |
+
+The Agent reads the plan through a query and never the HTML. The drafts of the page are mockups: the findings are real, from the published scans, but a script made the pages. The Go code for it does not exist yet.
 
 ## The strongest objections
 
@@ -269,7 +287,7 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 |---:|---|---|
 | 1 | What is one item? | The owner's direction: shared code first, then whole routes. Rules 1, 2 and 4 follow it |
 | 2 | How are the phases ordered? | The owner's direction: the owner makes them. Everything should be repaired or investigated. The suggestion starts with middleware, then goes by certainty |
-| 3 | How does the owner approve? | The owner's direction: put items into phases on the page, and copy the text to the Agent. Go draws the plan |
+| 3 | How does the owner approve? | The owner's direction: put items into phases on the page. It saves them as JSON by itself, and Go draws the plan |
 | 4 | One pull request for specification and fix, or two? | **Decided: two,** stacked |
 | 5 | Does the code wait for a yes to the specification? | **Decided: yes** |
 | 6 | Who takes the Poor practice in a file of several routes? | Open. Recommended: rule 3, the first route with something confirmed in that file |

@@ -847,3 +847,19 @@ var jsWebAwaitables = declare(lang.JavaScript, tagInput, map[string]JSWebAwaitab
 	JSWebAwaitFormEntryText:        {},
 	JSWebAwaitFormEntryBytes:       {},
 })
+
+// JSUploadClientField marks a file property supplied by the client to a Multer callback.
+type JSUploadClientField struct{}
+
+const (
+	// JSUploadOriginalName is the filename property used by callbacks and request projections.
+	JSUploadOriginalName = "originalname"
+	// JSUploadMIMEType is the file's declared media type property.
+	JSUploadMIMEType = "mimetype"
+)
+
+// The callback walks and the individual property comparisons share these spellings.
+var jsUploadClientFields = declare(lang.JavaScript, tagInput, map[string]JSUploadClientField{
+	JSUploadOriginalName: {},
+	JSUploadMIMEType:     {},
+})

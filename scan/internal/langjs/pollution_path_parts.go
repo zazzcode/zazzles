@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pollutionPartsSource names the operand whose content becomes the walked
@@ -116,7 +117,7 @@ func pollutionConsumedParts(m *sourceModule, loop, take *sitter.Node) string {
 		return ""
 	}
 	parts, method := pollutionIdentifier(fn.ChildByFieldName("object"), m.src), fn.ChildByFieldName("property")
-	if parts == "" || method == nil || !containsString([]string{"shift", "pop"}, method.Utf8Text(m.src)) {
+	if parts == "" || method == nil || !containsString([]string{analysispacks.JSShift, analysispacks.JSPop}, method.Utf8Text(m.src)) {
 		return ""
 	}
 	test := compactPollutionText(pollutionUnwrap(loop.ChildByFieldName("condition")), m.src)
@@ -168,7 +169,7 @@ func pollutionExecParts(m *sourceModule, at *sitter.Node, parts string) string {
 			return
 		}
 		pollutionWalk(loop.ChildByFieldName("body"), func(n *sitter.Node) {
-			if n.Kind() != "call_expression" || compactPollutionText(n.ChildByFieldName("function"), m.src) != parts+".push" {
+			if n.Kind() != "call_expression" || compactPollutionText(n.ChildByFieldName("function"), m.src) != parts+"."+analysispacks.JSPush {
 				return
 			}
 			args := n.ChildByFieldName("arguments")

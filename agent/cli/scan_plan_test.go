@@ -30,6 +30,12 @@ func TestScanPlanMakeCLI(t *testing.T) {
 		if code != 0 || stderr != "" || stdout == "" {
 			t.Fatalf("make --help: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 		}
+		for _, sub := range []string{"show", "check", "set"} {
+			code, stdout, stderr = runScanPlanCLI(t, sub, "--help")
+			if code != 0 || stderr != "" || stdout == "" {
+				t.Fatalf("%s --help: code=%d stdout=%q stderr=%q", sub, code, stdout, stderr)
+			}
+		}
 	})
 
 	t.Run("makes valid plan matching schema and refuses overwrite with exit 3", func(t *testing.T) {
@@ -126,4 +132,153 @@ func TestScanPlanMakeCLI(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestScanPlanWorkCommandsCLI(t *testing.T) {
+	sample := filepath.Join("..", "..", "docs", "samples", "python-insecure-app", "findings.json")
+	plansDir := t.TempDir()
+
+	// 1. make
+	code, _, stderr := runScanPlanCLI(t, "make", "--findings", sample, "--plans", plansDir, "--name", "python-insecure-app")
+	if code != 0 || stderr != "" {
+		t.Fatalf("make: code=%d stderr=%q", code, stderr)
+	}
+	planBytes, err := os.ReadFile(filepath.Join(plansDir, "remediation-plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var planDoc struct {
+		Items []struct {
+			ID       string `json:"id"`
+			Findings []struct {
+				ID string `json:"id"`
+			} `json:"findings"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(planBytes, &planDoc); err != nil {
+		t.Fatal(err)
+	}
+	firstID := planDoc.Items[0].ID
+	firstFID := planDoc.Items[0].Findings[0].ID
+
+	// 2. show before phases/work
+	code, stdout, stderr := runScanPlanCLI(t, "show", "--plans", plansDir)
+	if code != 0 || stderr != "" {
+		t.Fatalf("show: code=%d stderr=%q", code, stderr)
+	}
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	if len(lines) < 2 {
+		t.Fatalf("expected header + items from show, got %q", stdout)
+	}
+	var hdr struct {
+		Kind       string `json:"kind"`
+		PlanSHA256 string `json:"plan_sha256"`
+		WorkSHA256 string `json:"work_sha256"`
+	}
+	if err := json.Unmarshal([]byte(lines[0]), &hdr); err != nil || hdr.Kind != "plan" || hdr.WorkSHA256 != "" {
+		t.Fatalf("unexpected show header: %s", lines[0])
+	}
+
+	// 3. write remediation-phases.json and validate against schema
+	phasesObj := map[string]any{
+		"schema":      "zazzles.scan.plan-phases/v1",
+		"application": "python-insecure-app",
+		"plan_sha256": hdr.PlanSHA256,
+		"phases":      []any{map[string]any{"phase": 1, "items": []any{firstID}}},
+	}
+	phasesRaw, _ := json.MarshalIndent(phasesObj, "", "  ")
+	if err := os.WriteFile(filepath.Join(plansDir, "remediation-phases.json"), phasesRaw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	schemas := agentSchemas(t)
+	if !schemas.valid("zazzles.scan.plan-phases.v1.schema.json", schemas.file("zazzles.scan.plan-phases.v1.schema.json"), decodeSaved(t, phasesRaw)) {
+		t.Fatal("remediation-phases.json does not fit schema")
+	}
+
+	// 4. set specification + answers + approve, validating step and work schemas
+	stepDir := t.TempDir()
+	specPath := filepath.Join(stepDir, "item.md")
+	if err := os.WriteFile(specPath, []byte("# Spec\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runStep := func(step map[string]any, wantCode int) string {
+		t.Helper()
+		raw, _ := json.MarshalIndent(step, "", "  ")
+		if !schemas.valid("zazzles.scan.plan-step.v1.schema.json", schemas.file("zazzles.scan.plan-step.v1.schema.json"), decodeSaved(t, raw)) {
+			t.Fatalf("step does not fit schema: %s", raw)
+		}
+		p := filepath.Join(stepDir, "req.json")
+		if err := os.WriteFile(p, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c, out, diag := runScanPlanCLI(t, "set", p, "--plans", plansDir)
+		if c != wantCode {
+			t.Fatalf("set(%v): code=%d want %d stderr=%q stdout=%q", step["step"], c, wantCode, diag, out)
+		}
+		if wantCode != 0 {
+			return ""
+		}
+		var res struct {
+			WorkSHA256 string `json:"work_sha256"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatal(err)
+		}
+		return res.WorkSHA256
+	}
+
+	wSHA := runStep(map[string]any{
+		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": "",
+		"step": "specification", "spec_file": ".zazzles/specs/item.md",
+		"state": "open", "url": "https://git.example/app/pull/1", "tests": "not_run", "note": "",
+	}, 0)
+	// Stale work_sha256 must exit 3.
+	runStep(map[string]any{
+		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": "",
+		"step": "answers", "answers": []any{map[string]any{"finding": firstFID, "answer": "repair", "by": "", "note": ""}},
+	}, 3)
+	// Valid answers for all findings of firstItem.
+	var ansList []any
+	for _, f := range planDoc.Items[0].Findings {
+		ansList = append(ansList, map[string]any{"finding": f.ID, "answer": "no_repair", "by": "", "note": "accepted for test"})
+	}
+	wSHA = runStep(map[string]any{
+		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": wSHA,
+		"step": "answers", "answers": ansList,
+	}, 0)
+	wSHA = runStep(map[string]any{
+		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": wSHA,
+		"step": "approve", "date": "2027-01-04", "spec_path": specPath,
+	}, 0)
+	_ = wSHA
+
+	workRaw, err := os.ReadFile(filepath.Join(plansDir, "remediation-work.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !schemas.valid("zazzles.scan.plan-work.v1.schema.json", schemas.file("zazzles.scan.plan-work.v1.schema.json"), decodeSaved(t, workRaw)) {
+		t.Fatalf("remediation-work.json does not fit schema: %s", workRaw)
+	}
+
+	// 5. show --phase next and show --item
+	code, stdout, stderr = runScanPlanCLI(t, "show", "--plans", plansDir, "--phase", "next")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, firstID) {
+		t.Fatalf("show --phase next: code=%d stderr=%q stdout=%q", code, stderr, stdout)
+	}
+	code, stdout, stderr = runScanPlanCLI(t, "show", "--plans", plansDir, "--item", firstID)
+	if code != 0 || stderr != "" || !strings.Contains(stdout, firstFID) {
+		t.Fatalf("show --item: code=%d stderr=%q stdout=%q", code, stderr, stdout)
+	}
+
+	// 6. check
+	code, stdout, stderr = runScanPlanCLI(t, "check", "--plans", plansDir)
+	if code != 0 || stderr != "" || !strings.Contains(stdout, `"ok":true`) {
+		t.Fatalf("check: code=%d stderr=%q stdout=%q", code, stderr, stdout)
+	}
+
+	// 7. make --replace
+	code, _, stderr = runScanPlanCLI(t, "make", "--findings", sample, "--plans", plansDir, "--name", "python-insecure-app", "--replace")
+	if code != 0 || stderr != "" {
+		t.Fatalf("make --replace: code=%d stderr=%q", code, stderr)
+	}
 }

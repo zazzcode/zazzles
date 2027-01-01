@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Code Scan Plan Phases v1",
+  "description": "Owner phase assignments saved from the Code Scan remediation plan page.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "application", "plan_sha256", "phases"],
+  "properties": {
+    "schema": {"const": "zazzles.scan.plan-phases/v1"},
+    "application": {"type": "string"},
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["phase", "items"],
+        "properties": {
+          "phase": {"type": "integer", "minimum": 1},
+          "items": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    }
+  }
+}

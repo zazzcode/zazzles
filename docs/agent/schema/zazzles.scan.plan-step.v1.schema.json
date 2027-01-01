@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Code Scan Plan Step Request v1",
+  "description": "One step request passed to remediate scan-plan set.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "item", "work_sha256", "step"],
+  "properties": {
+    "schema": {"const": "zazzles.scan.plan-step/v1"},
+    "item": {"type": "string", "minLength": 1},
+    "work_sha256": {"type": "string"},
+    "step": {"enum": ["specification", "answers", "decision", "approve", "fix", "looked"]},
+    "spec_file": {"type": "string"},
+    "spec_path": {"type": "string"},
+    "unit": {"type": "string"},
+    "state": {"enum": ["planned", "open", "ready", "merged", "closed", "not_made"]},
+    "number": {"type": "integer", "minimum": 0, "maximum": 999999999},
+    "url": {"type": "string"},
+    "tests": {"enum": ["passed", "failed", "not_run"]},
+    "note": {"type": "string", "maxLength": 500},
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding", "answer", "by", "note"],
+        "properties": {
+          "finding": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"},
+          "answer": {"enum": ["repair", "no_change", "no_repair", "left_open"]},
+          "by": {"type": "string"},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "question": {"type": "string"},
+    "answer": {"type": "string"},
+    "date": {"type": "string"},
+    "for": {"enum": ["item", "project"]},
+    "still_there": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"}
+    }
+  }
+}

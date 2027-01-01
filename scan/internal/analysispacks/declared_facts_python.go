@@ -695,15 +695,22 @@ var PythonLogOptions = declare(lang.Python, tagLogging, map[string]PythonLogOpti
 	"stacklevel":     {},
 })
 
-// These spellings are shared by separate checks of decorators, receivers and base classes.
-const (
-	PythonStaticMethod = "staticmethod"
-	PythonClassMethod  = "classmethod"
-	PythonABC          = "abc"
-	PythonTyping       = "typing"
-	PythonContextlib   = "contextlib"
-	PythonDataclasses  = "dataclasses"
-)
+// PythonStaticMethod names the decorator that suppresses automatic receiver binding.
+const PythonStaticMethod = "staticmethod"
+
+// PythonClassMethod names the decorator that binds the class as the receiver.
+const PythonClassMethod = "classmethod"
+
+// PythonABC names the module checked for decorators and plain bases.
+const PythonABC = "abc"
+
+// PythonTyping names the module checked for decorators and plain bases.
+const PythonTyping = "typing"
+
+// PythonContextlib names a module checked for decorators alone.
+const PythonContextlib = "contextlib"
+
+const pythonDataclasses = "dataclasses"
 
 // PythonKeepingMark names a decorator under which the reader can follow the original code.
 type PythonKeepingMark struct{}
@@ -725,7 +732,7 @@ var PythonKeepingModules = declare(lang.Python, tagNameResolution, map[string]Py
 	PythonABC:         {},
 	PythonTyping:      {},
 	PythonContextlib:  {},
-	PythonDataclasses: {},
+	pythonDataclasses: {},
 })
 
 // PythonPlainBaseModule names a top-level module whose ordinary bases supply no methods to follow.
@@ -736,5 +743,5 @@ var PythonPlainBaseModules = declare(lang.Python, tagNameResolution, map[string]
 	PythonABC:         {},
 	PythonTyping:      {},
 	"enum":            {},
-	PythonDataclasses: {},
+	pythonDataclasses: {},
 })

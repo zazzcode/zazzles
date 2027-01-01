@@ -37,7 +37,8 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 				r.Findings[i].Strategy = nil
 			}
 			r.SharedCode, r.SensitiveFields = nil, nil
-			r.Functions = nil // the function around an operation has its own tests
+			r.Functions = nil      // the function around an operation has its own tests
+			r.PackageFolders = nil // package folders have their own tests
 			for i := range r.Uses {
 				r.Uses[i].FunctionID = ""
 				// The check answer is derived and pinned by the capture tests of

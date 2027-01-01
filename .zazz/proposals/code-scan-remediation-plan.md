@@ -11,7 +11,7 @@
 For dependencies, Audit saves a plan of pull requests and draws the owner's page from it. For the application's own code there is no plan. Code Scan saves findings, code that
 several routes share and an [order of repair](../../docs/scan/interpreting-results.md#the-order-of-repair). Nothing says how many repairs will come, in which order, or how much is left.
 
-**All findings get repaired** (owner, 2026-12-31). So this proposal is about the order: few pull requests, little waiting, no work done twice.
+**Every finding should be repaired or investigated** (owner, 2026-12-31). So this proposal is about the order: few pull requests, little waiting, no work done twice.
 
 **Not in this proposal:** how accurate findings are, how a weakness is repaired, and merging, which stays with the owner.
 
@@ -249,7 +249,7 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 | # | Question | State |
 |---:|---|---|
 | 1 | What is one item? | The owner's direction: shared code first, then whole routes. Rules 1, 2 and 4 follow it |
-| 2 | How are the phases ordered? | The owner's direction: the owner makes them. Everything is repaired. The suggestion starts with middleware, then goes by certainty |
+| 2 | How are the phases ordered? | The owner's direction: the owner makes them. Everything should be repaired or investigated. The suggestion starts with middleware, then goes by certainty |
 | 3 | How does the owner approve? | The owner's direction: put items into phases on the page, and copy the text to the Agent. Go draws the plan |
 | 4 | One pull request for specification and fix, or two? | **Decided: two,** stacked |
 | 5 | Does the code wait for a yes to the specification? | **Decided: yes** |

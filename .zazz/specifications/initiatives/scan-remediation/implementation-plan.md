@@ -1,156 +1,117 @@
-# Code Scan remediation · Implementation plan
+# Code Scan remediation: implementation plan
 
-[Initiative](index.md) · 2026-12-31 · Code Scan and the Remediation Framework · Status: Ready for slice review.
-**Source proposal:** [How should the owner choose which Code Scan findings are repaired?](../../../proposals/code-scan-remediation-plan.md)
-**Mockups:** [Before work](mockups/tiered-plan-maple-shop.html) · [In progress after Wave 1 rescan](mockups/tiered-plan-maple-shop-in-progress.html)
+[Initiative](index.md) · [Proposal](../../../proposals/code-scan-remediation-plan.md) · [Mockups](mockups/README.md)
 
-[Why](#why-we-need-this) · [Decided](#what-is-decided) · [Codebase map](#codebase-map) · [Slices](#the-slices) ·
-[State lifecycle](#live-plan-state-and-rescan-lifecycle) · [Testing strategy](#incremental-testing-strategy) ·
-[Checkpoints](#checkpoints) · [Open decisions](#open-decisions-to-confirm)
+[Why](#why) · [Shared rules](#shared-rules) · [Files](#the-files) · [Where the code goes](#where-the-code-goes) · [Slices](#the-slices) · [Five questions](#the-five-questions) · [Proof](#proof-of-the-whole) · [Open](#open)
 
-## Why we need this
+## Why
 
-Code Scan produces `findings.json`, `shared_code.cards`, `registrations`, `setting_scope`, and an
-[order of repair](../../../../docs/scan/interpreting-results.md#the-order-of-repair), but no owner-facing remediation
-plan, no selective unit approval, no tracked policy decisions, and no connected spec-gated repair and rescan loop.
+Code Scan says what is wrong, and nothing says what to do first, how much is left, or what the owner decided. In the 11 published
+scans 290 findings are to be repaired. One sample, vuln-nextjs, needs 67 items. Nobody can review that at once.
 
-This plan builds the complete loop in **seven reviewable slices across three phases**:
+**Example.** In nodejs-goof the route `POST /login` has a NoSQL injection, an open redirect, sensitive data in a log and one Review item.
+The owner puts it into phase 1. The Agent writes one page about it, the owner says yes, and one pull request repairs the three and answers
+the fourth. The phase is released, the next scan no longer finds them, and the page checks the route off.
 
-1. **Phase 1 (Slices 01–03):** Immutable plan record, live work record & atomic update CLI, and the HTML plan page
-   updated in place.
-2. **Phase 2 (Slices 04–06):** Remediation Framework skills, wave/rescan workflow, decision sync, strategy cards, and
-   target-app standards.
-3. **Phase 3 (Slice 07):** Staged end-to-end trials on published samples and a real application.
+## Shared rules
 
-## What is decided
+They come from the [owner's decisions](../../../proposals/code-scan-remediation-plan.md#owner-decision). A slice that would contradict one stops and asks.
 
-All architectural decisions come from the [proposal](../../../proposals/code-scan-remediation-plan.md#owner-decision)
-(owner, 2026-12-31). A slice specification that contradicts a row MUST stop and ask.
-
-| # | Decision |
+| # | Rule |
 |---:|---|
-| D1 | **Prioritized tiers & full unit mission:** **Tier 0 Settings → Tier 1 Middleware & shared code/functions** (`shared_code.cards` + registered `function` entries from `registrations`) **→ Tier 2 Ingress** (HTTP route, GraphQL resolver, gRPC method), with Client / Browser entries grouped separately. Within each unit, repair all Vulnerable, Exposed, and Poor practice findings **and confirm or disprove every Review concern** by tracing code (`confirmed` → repair, `disproved` → `no_change` + pinning test, or `needs_owner`). |
-| D2 | **Promotable shared controls:** Repeated identical missing controls across multiple routes can be surfaced as a **Decision required** candidate Tier 1 shared-control unit; declining keeps the underlying Tier 2 routes selectable individually. |
-| D3 | **One immutable plan, live in-place progress:** `remediation-plan.json` never changes after scan generation. Rescans do **not** create a new plan; they update `remediation-work.json` (and the embedded JSON inside `remediation-plan.html`) so cleared and narrowed units update in place. |
-| D4 | **Recommended remediation phases with merge & rescan checkpoints:** Because everything is not repaired at once, the plan breaks work into four recommended phases — **Phase 1: Foundation (Tier 0 Settings + Tier 1 Middleware & Shared Code)** → **Phase 2: Vulnerable/Exposed Ingress & Browser** (in recommended batches when large) → **Phase 3: Poor Practice Only** → **Phase 4: Review-Only Concerns ("Look closer")**. After each phase, PRs merge and Code Scan re-runs to update progress on the existing HTML page in place. Stacked Phase 2 server routes wait for Phase 1's merge + rescan; independent Phase 2 routes and **Client / Browser units** can run in parallel with server work unless a server fix impacts the API contract between them. |
-| D5 | **Uniform 2 stacked PRs in v1:** Every selected unit opens a 1-page Spec PR first, waits for owner approval, then opens the stacked Fix PR. Keep `Decisions needed: None` explicit so a future mechanical fast-track is trivial if trials show friction. |
-| D6 | **Target-app spec layout & home:** Directly in the target app's `.zazzles/specs/` indexed in `.zazzles/specs/specs-index.md` (no nested subfolder), as point-in-time records (honoring the private-store override). Required sections: **Decisions needed from owner**, **Scope & callers** (caller/reach inventory for Tier 1), **Finding & Review disposition** (`Repair` / `No change` / `Defer`), and repairs/behavior/tests. |
-| D7 | **Tracked decisions:** Plan-time and spec-time decisions render with Audit's amber **Decision required** / **Decided** disclosures, summary counts, combined Decisions log, and optional standing defaults in `.zazzles/standards/project-preferences.md`. |
-| D8 | **Agent-maintained live status:** Installed skills and workflow MUST invoke the typed CLI at every lifecycle transition (selected, spec PR opened/updated/approved, decisions answered, fix PR opened/tested/ready/merged, targeted rescan completed) so `remediation-work.json` and `remediation-plan.html` stay current automatically. |
+| R1 | **Each finding belongs to exactly one item,** by the [four rules of the proposal](../../../proposals/code-scan-remediation-plan.md#1-what-one-item-is). Shared code comes before routes |
+| R2 | **The owner makes the phases.** Go only suggests. No kind of weakness is ranked above another |
+| R3 | **The plan never changes.** A new scan does not replace it. The progress goes into the work file, until the last phase is done |
+| R4 | **Two pull requests for each item:** the specification, and the fix on top of it. No code before the owner's yes |
+| R5 | **Every Review item gets an answer:** real and repaired, not real and why, or a question to the owner |
+| R6 | **Decisions stand on the page,** open and answered |
+| R7 | **One writer.** Only the Agent that leads the work writes the work file, only through a command. Nobody edits the page or the JSON by hand |
+| R8 | **The plan files travel on one pull request for each phase,** never on the pull request of an item |
+| R9 | **Backend, frontend and each service are counted and released apart** |
+| R10 | **Audit and Code Scan share one design:** the entry for a pull request, its reader, the words, the colors and the page parts |
 
-## Codebase map
+## The files
 
-Every new component follows existing repository boundaries and reuses shared primitives where they exist:
+All in `.zazzles/plans/scan/` of the target application, kept in Git. [A setting](00-plans-folder.md#d-1-the-folder-and-its-setting) can name another folder.
 
-| Area | Path | Role |
+```text
+findings.json (a scan, in .zazzles/runs/scan/)
+      │ made once
+      ▼
+remediation-plan.json ────┐   Go. Never changes
+remediation-phases.json ──┼──► remediation-plan.html   Go draws it again after each step
+remediation-work.json ────┘
+      ▲            ▲
+  the page     the Agent, through a command; also what each later scan found
+```
+
+**Why three and not one:** the phases and the work file name the plan by its SHA-256. If the choice or the progress stood in the plan, each
+click would change that checksum, and nobody could show that the plan is still the one that Go made.
+
+## Where the code goes
+
+| Place | What | New |
 |---|---|---|
-| Plan & work data model | `internal/scanplan/` *(new, mirrors `internal/remediationplan/`)* | Deterministic tiering planner, `remediation-plan.json` (`zazzles.codescan.remediation-plan/v1`), `remediation-work.json` (`zazzles.codescan.remediation-work/v1`), strict `Work.Fits` validation, atomic locked updates, targeted-rescan reconciliation |
-| Shared plan page styles | `internal/planpage/` *(existing)* | Shared CSS variables, header/logo, cards, flowchart `.path`, amber `.ask` disclosures (extracted/reused without breaking Audit's approved pages) |
-| Code Scan plan HTML | `internal/scanplanpage/` *(new)* | Renders `remediation-plan.html` from immutable plan + live work JSON, embedded `#remediation-work` script block, interactive selection prompt bar, disposition tables, and Decisions log |
-| Code Scan CLI | `scan/cli/` *(existing)* | Writes `remediation-plan.json` and `remediation-plan.html` beside `findings.json` / `report.html` on `scan` and `scan export`; never overwrites an existing valid `remediation-work.json` |
-| Remediation CLI | `agent/cli/` + `agent/internal/codescan/` *(existing)* | Adds `remediate scan-plan show`, `validate`, `update`, `rescan-apply`, and `render` so agents read/update plan state atomically and never parse HTML |
-| Installed skills & guides | `agent/assets/remediate/`, `agent/assets/zazzles-spec-builder/`, `agent/install/` *(existing)* | Spec-gate workflow, target-app `.zazzles/specs/` template, wave/rescan loop (superseding unbuilt parts of [02 — The loop](../../agent/source-remediation-workflow/02-the-loop.md)), mandatory plan-status update steps, strategy card updates, and installer tests |
+| `internal/scanplan/` | The plan, the phases, the work file, and how a new scan is connected with them | Yes |
+| `internal/remediationplan/` | The entry for a pull request and its check. Code Scan uses them from here | Changed: what both need can be called from outside |
+| `internal/planpage/` | Style sheet, header and boxes that both pages use | Changed: what both need can be called from outside |
+| `internal/scanplanpage/` | The page of Code Scan | Yes |
+| `agent/cli/` | `remediate scan-plan`, one family of commands. `remediate` already reads saved scans and is installed with the Agent | New commands |
+| `scan/` | One more saved field: the folder of the part that an entry point belongs to | Changed |
+| `agent/assets/`, `agent/install/` | The texts for the Agent and the starter files. **Each changed text needs the owner's approval** | Changed |
+
+No part asks for a language, a library or a sample. Everything works from the typed records of the scan.
 
 ## The slices
 
-Each slice is scoped for one independent review pass ([PR slices](../../../standards/pr-slices.md)) and leaves `stage`
-working and testable on its own.
+**Two lines can run at the same time** (owner, 2027-01-01), also in two sessions:
 
-| Slice | Phase | Specification | Delivers | Prerequisites | Key proof |
-|---:|---:|---|---|---|---|
-| **01** | 1 | [01 — Plan record and tiering](01-plan-record-and-tiering.md) | `internal/scanplan` planner, `remediation-plan.json` schema v1, Tier 0/1/2 + registered `function` entries + promotable shared-control candidates + plan-time decisions; measured counts across all 11 samples | None | Deterministic byte-equal replay across all 11 `docs/samples/*/findings.json` |
-| **02** | 1 | [02 — Work record, update CLI and rescan reconciliation](02-work-record-and-cli.md) | `remediation-work.json` schema v1, `Work.Fits`, atomic locked `remediate scan-plan` subcommands (`show`, `validate`, `update`, `rescan-apply`), regression hold, staleness check | Slice 01 | Unit + concurrent-update tests + CLI integration on sample bundles |
-| **03** | 1 | [03 — Plan HTML page and scan CLI wiring](03-plan-html-page.md) | `internal/scanplanpage` renderer (Stage 1 + Stage 2 in place), shared CSS with `internal/planpage`, embedded `#remediation-work` JSON, selection checkboxes + prompt bar, `scan` / `scan export` / `remediate scan-plan render` wiring | Slices 01, 02 | Offline HTML parity, CSP/XSS hostile-text tests, visual review vs. mockups |
-| **04** | 2 | [04 — Spec-gate workflow, target specs and skill updates](04-spec-gate-workflow-and-skills.md) | Installed `remediate` + `zazzles-spec-builder` updates: 1-page specs in `.zazzles/specs/` + `specs-index.md`, `Decisions needed` + Disposition table, uniform 2 stacked PRs, private-store override, mandatory `remediate scan-plan update` at every transition | Slices 02, 03 | `agent/install/` lifecycle & content tests + dry-run fixture trace |
-| **05** | 2 | [05 — Wave rescan loop and decision persistence](05-wave-rescan-and-decisions.md) | Wave 1 → targeted rescan → `rescan-apply` → in-place HTML update → Wave 2 stacked workflow; promoted Tier 1 approve/decline handling; standing defaults in `project-preferences.md` | Slice 04 | Simulated Wave 1 → rescan → Wave 2 integration test + `agent/install/` tests |
-| **06** | 2 | [06 — Strategy cards and target standards](06-strategy-cards-and-standards.md) | Strategy card and `.zazzles/standards/` updates for bundled ingress fixes (validation + injection + logging), Review-item code tracing + pinning tests, and new Tier 1 shared-control creation | Slice 04 | Card corpus & installer consistency tests |
-| **07** | 3 | [07 — Iterative wave trials and verification](07-wave-trials-and-verification.md) | Staged end-to-end runs on `nodejs-goof`, `juice-shop`, `vuln-nextjs`, and ≥1 real application; measure real route density, rescan delta accuracy, and 2-PR friction | Slices 01–06 | Recorded trial evidence + rescan parity report |
+| Line | Slices | Changes files in |
+|---|---|---|
+| **Audit** | 00, then the Agent reads the dependency plan (slice 04 there, [#933](https://github.com/zazzcode/zazzles/pull/933)) and writes its work file ([04b-2](../audit-remediation-planner/04b-plan-and-work-files.md#slices)) | `internal/projectsettings/`, `audit/`, `agent/` |
+| **Code Scan, Go code** | 01a to 03b | `scan/`, `internal/scanplan/`, `internal/scanplanpage/`, new commands in `agent/cli/` |
 
-## Live plan state and rescan lifecycle
+`internal/remediationplan/` and `internal/planpage/` belong to both. Whoever changes one of them says so first, and the other line waits for that merge.
+**Slice 04 waits for both lines,** because the first trial of Audit shows whether this form is right for an Agent.
 
-Every state change flows through one typed path so `remediation-plan.json` stays immutable while `remediation-plan.html`
-reflects live progress:
+Each slice has one branch and one draft pull request on `stage`. The numbers are estimates of the counted files.
 
-```text
-scan (baseline)
-  ├─► remediation-plan.json   (immutable baseline: plan_id, plan_sha256, tiers, units, plan-time decisions)
-  └─► remediation-plan.html   (Stage 1 view + initial embedded #remediation-work JSON)
+| Slice | Branch | Needs | Est. | What a reviewer can check alone |
+|---|---|---|---:|---|
+| 00a The folder and its setting | `plans-00a-folder` | Nothing | 20 | Both tools find the folder, and a run of Audit puts its plan there |
+| 00b Audit carries the work over | `plans-00b-carry` | 00a, Audit's 04b-2 | 15 | A second audit keeps what is done |
+| 01a The folder of the part | `scan-plan-01a-part` | Nothing | 15 | The saved field on a repository with two services |
+| 01b The plan | `scan-plan-01b-record` | 00a, 01a | 20 | Each finding of the 11 samples is in exactly one item |
+| 02 The work file and its commands | `scan-plan-02-work` | 01b | 20 | A whole item from specification to fix, by commands alone |
+| 03a The page for choosing | `scan-plan-03a-choose` | 01b | 25 | Phases are made and saved in a browser, without a network |
+| 03b The page for the work | `scan-plan-03b-progress` | 02, 03a | 20 | The page after some work, compared with the mockup |
+| 04 The texts for the Agent | `scan-plan-04-agent` | 03b, the trial of Audit's Agent, approved texts | 25 | The installed texts, and the documented commands run as written |
+| 05 Phases, new scans and decisions | `scan-plan-05-scans` | 04, approved texts | 25 | A second scan checks items off on the same plan |
+| 06 Strategy cards and starter files | `scan-plan-06-cards` | 04, approved texts | 20 | The cards, and an update that keeps a team's own text |
+| 07 Trials | `scan-plan-07-trials` | 05, 06 | 10 | The record of each trial |
 
-Agent workflow transitions (each calls `remediate scan-plan update` / `rescan-apply` → redraws HTML in place):
-  1. Owner selects units           → unit.selected = true
-  2. Spec PR opened                → spec.{path, pr_number, pr_url, state="awaiting_approval"},
-                                     spec-time decisions synced, dispositions populated
-  3. Owner reviews / approves spec → decisions updated (unit or project-preferences.md),
-                                     dispositions updated (e.g. F-02="defer"), spec.state="approved"|"merged"
-  4. Fix PR opened & tested        → fix.{pr_number, pr_url, state="open"|"ready", tests="passed"|"failed"}
-  5. Targeted rescan runs          → rescans[] appended, unit.rescan updated,
-                                     cleared stacked Tier 2 units → fix.state="cleared_by_rescan"
-                                     (if new regression → fix.state stays "open", rescan.status="regression")
-```
+**What `stage` can do in between:** after 01b and 02 only tests and commands use the plan, and no guide promises more. After 03a the owner can choose, but the Agent does not read it yet, and the page says so.
+After 04 one phase works from start to end. 05 makes it go on.
 
-## Incremental testing strategy
+## The five questions
 
-Testing progresses in **four gates** so every slice is verified immediately without waiting for paid model calls or
-full agent runs:
+1. **Pattern:** many findings at many places need an order that a person decides and that several workers follow.
+2. **Rule and cases:** each finding has one home, and homes are put into phases. juice-shop (shared code, two parts), vulnapp-python (two services), vuln-nextjs (67 items).
+3. **Every language:** yes. The reading stays in the scan. `internal/scanplan` sees only typed records.
+4. **Simplest version:** phases in the chat and no page. Lost: what is left, what was decided, and a choice that the Agent can check.
+5. **How it fails:** a command refuses with one line and leaves all files. What cannot be connected stands on the page.
 
-### Gate 1 — Fast deterministic Go unit & corpus tests (every PR, < 5s, offline)
-- **Synthetic unit tests** covering every edge case: Tier 0 settings with app-wide/prefix/unknown scopes; Tier 1
-  `shared_code.cards` vs. registered `function` entries vs. uncalled standalone functions; shared-control promotion
-  threshold and decline fallback; stacking on shared code vs. same-function conflict vs. independent handlers in one
-  file; Review-only "Look closer" filtering.
-- **11-sample corpus replay (`docs/samples/*/findings.json`):** verify deterministic byte-identical
-  `remediation-plan.json` across repeated runs, zero panics, zero dropped actionable findings (every Vulnerable,
-  Exposed, and Poor practice record maps to exactly one home unit), and stable ordering.
-- **Work-file & hostile-input tests:** `Work.Fits` validation parity between Go and embedded JSON, invalid state
-  transitions refused (e.g., `ready` with `tests != passed`), XSS/hostile-text escaping in unit titles/notes/URLs,
-  atomic concurrent updates (two goroutines updating distinct units without data loss).
+## Proof of the whole
 
-### Gate 2 — Offline CLI & HTML rendering round-trip tests (Slices 02–03)
-- Run `scan export` → `remediate scan-plan validate` → `update` (select → spec PR → decision answered → disposition
-  deferred → fix PR ready) → `rescan-apply` (using a fixture rescan JSON where Unit 6's findings vanish) → `render`.
-- Assert:
-  1. Baseline `remediation-plan.json` SHA-256 is **unchanged** end to end.
-  2. Embedded `<script type="application/json" id="remediation-work">` in `remediation-plan.html` round-trips cleanly
-     into `remediation-work.json`.
-  3. Re-running `scan export` preserves existing `remediation-work.json` progress for the same plan ID and refuses a
-     mismatched plan ID.
-  4. HTML renders complete plan and live states with JavaScript disabled, and checkbox prompt generation works offline
-     with zero network requests.
+1. **Without a model and a network, in each slice:** tests on small cases, and all 11 published scans.
+2. **Across the slices:** make a plan, make phases, run an item through both pull requests, bring in a second scan, draw the page. The checksum of the plan is the same at the start and at the end.
+3. **With an Agent:** the [trials](07-trials.md). A scan with a decision model costs money, so the owner allows each one.
+4. **Documentation:** the slice that builds something also brings [the guides of Code Scan](../../../../docs/scan/interpreting-results.md) and [of the Agent](../../../../docs/agent/running-a-remediation.md) up to date, and only with what is built.
 
-### Gate 3 — Installer & skill contract tests (Slices 04–06)
-- Extend `agent/install/` tests to verify fresh install and refresh install the updated `remediate` skill,
-  `zazzles-spec-builder` template, strategy cards, and `.zazzles/specs/` + `specs-index.md` guidance.
-- Assert every mandatory rule is present in installed assets (uniform 2-PR spec gate, `remediate scan-plan update` at
-  each transition, Wave 1 → targeted rescan → Wave 2 order, private-store override, no force-push).
-- Verify Audit's existing `internal/planpage` approved-mockup tests remain green (`go test ./internal/planpage/...`) so
-  shared styling changes never regress Dependency Audit.
+## Open
 
-### Gate 4 — Staged live agent trials (Slice 07, incremental scope)
-1. **Stage A (`nodejs-goof`, small HTTP app):** Pick 1 route (`POST /login`), verify spec PR in `.zazzles/specs/`,
-   defer 1 finding in spec review, verify Fix PR excludes the deferred item and `remediation-plan.html` reflects every
-   state change.
-2. **Stage B (`juice-shop`, shared code + registered middleware):** Run Wave 1 on a shared helper / registered function
-   → run targeted rescan → verify `remediation-plan.html` marks dependent Wave 2 findings cleared/narrowed in place.
-3. **Stage C (`vuln-nextjs`, large plan):** Verify promoted Tier 1 shared-control decision (both approve and decline
-   paths) and interactive selection on a 60+ unit plan.
-4. **Stage D (Real application):** Run one full Wave 1 → rescan → Wave 2 cycle on a non-synthetic codebase to measure
-   findings-per-route density, rescan delta accuracy, and 2-PR ergonomics.
-
-## Checkpoints
-
-| # | After slice | Usable capability on `stage` | Verification gate |
+| # | Question | Recommended | Decided before |
 |---:|---|---|---|
-| 1 | **01** | Deterministic `remediation-plan.json` for every Code Scan run + measured tiered counts on all 11 samples | Gate 1 corpus & unit tests |
-| 2 | **02–03** | Full `remediation-plan.html` (Stage 1 + Stage 2 in place) + `remediate scan-plan` CLI + `scan` / `scan export` integration | Gate 1 + Gate 2 + Audit `planpage` regression tests |
-| 3 | **04–06** | Installed Remediation Framework skills, wave/rescan loop, decision persistence, strategy cards, and target standards ready for target repos | Gate 3 installer & workflow integration tests |
-| 4 | **07** | Proven end-to-end across 3 sample apps + 1 real app; documented trial metrics and tuning decisions | Gate 4 staged trials |
-
-## Open decisions to confirm
-
-Only two minor items from the [proposal](../../../proposals/code-scan-remediation-plan.md#owner-decision) remain open
-to confirm (both have defaults reflected in the mockups and Slice 03):
-
-1. **Selection handoff (#2):** Click checkboxes on `remediation-plan.html` and copy the generated one-line prompt to the
-   Agent (typing unit numbers directly in chat works identically).
-2. **Review-only entries (#5):** List entries with only Review items under **Look closer** so the owner can optionally
-   select them for tracing (no fix PR opened if safe).
+| 1 | Does Audit's work file get the same kind of command, so that no Agent writes JSON by hand? | Yes, in 04b-2 | 02 |
+| 2 | When does "the same protection is missing" become an offer? | From three routes in one part with the same kind of weakness and repair. Counted on the samples first | 05 |
+| 3 | How many specifications at the same time? | As many as the owner can read in a day. The trials give a number | 07 |

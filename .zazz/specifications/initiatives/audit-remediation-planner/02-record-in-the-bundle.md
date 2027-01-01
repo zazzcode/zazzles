@@ -368,7 +368,7 @@ rows follow from the raw evidence is shown by `ingest --raw`, which the Agent ru
 **What a notice means:** the record was not proven. `validate` does not fail, because another build of Audit leaves such
 a folder in ordinary use. *Trial:* `enrich` of the build at `5a26543a7` left juice-shop's record beside new evidence.
 `audit report` writes it new. **A reader that plans uses the saved file only when it is proven.** With a notice or an invalid
-record, such as `plan_mismatch`, it refuses ([04a](04a-plan-query.md), draft of 2026-12-31. Until then this page said that such a reader
+record, such as `plan_mismatch`, it refuses ([04a](04a-plan-query.md), merged on 2026-12-31. Until then this page said that such a reader
 builds a record of its own.)
 *Rejected:* to fail on a stale record. It would differ from `evidence_stale`, and an existing test would have to change
 ([D-5](#d-5--runjson-does-not-name-the-record)).

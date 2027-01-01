@@ -2,7 +2,7 @@
 
 **Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `planner-04-agent-reads`, on [04a](04a-plan-query.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** in review, not built. The owner approved the
-[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review passes 5 and 6 changed are marked there and wait for the owner
+[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review passes 5 and 6 changed are marked there, and the owner approved them on 2027-01-01
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [03c](03c-one-upgrade-one-request.md), [13](13-python-version-set.md)
 
 [Capability](#capability) · [What changed since the first draft](#what-changed-since-the-first-draft) · [Decisions](#decisions) ·

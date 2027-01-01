@@ -251,7 +251,7 @@ The order in which a reader checks a record stands once, in
 [02, D-4](02-record-in-the-bundle.md#d-4--how-validate-proves-it): it compares first, and asks for the build only when the
 bytes differ.
 
-The column "The Agent" follows 04a and 04, specified on 2026-12-31 and not merged. **"Refused: the way on"** means: the query
+The column "The Agent" follows 04a, which is merged, and 04, which is specified and not built. **"Refused: the way on"** means: the query
 prints no plan, the Agent runs `audit report` once, and if that does not help it makes a new audit in a new folder.
 
 | State of the bundle | Audit | The Agent |

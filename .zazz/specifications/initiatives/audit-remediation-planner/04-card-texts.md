@@ -2,8 +2,8 @@
 
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
-**Approved by the owner on 2026-12-31 at `489cf3a9d`. Review passes 5 and 6 then changed 14 passages, marked "Changed after the approval". They wait for the
-owner. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
+**Approved by the owner on 2026-12-31 at `489cf3a9d`. Review passes 5 and 6 then changed 14 passages, marked "Changed after the first approval". The owner
+approved these on 2027-01-01. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
 
@@ -98,7 +98,7 @@ required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands
 
 ### SKILL.md 3: The order of a run
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -246,7 +246,7 @@ original baseline as before.
 
 ### dependencies.md 7: Where the plan is
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -302,7 +302,7 @@ a change of the project's `pin_set` in `findings.json`.
 
 ### dependencies.md 8: The order, and a step that fails
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -357,7 +357,7 @@ Use each kind of step this way:
 
 ### dependencies.md 9: Packages without a step, and changed declarations
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -680,7 +680,7 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 ### recommendations.md 7: New section, before "Check the evaluated runtime"
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -794,7 +794,7 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 
 ### stack.md 4: Independent migrations
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -815,7 +815,7 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 
 ### stack.md 5: What a draft stands on (the one rule)
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -902,7 +902,7 @@ solutions, and [the rule on drafts](#what-a-draft-stands-on) holds for their uni
 
 ### stack.md 8: Integrate drafts that change one lockfile
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1019,7 +1019,7 @@ using the sections below. |
 
 ### tests.md 2: Deliver the tests
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1046,7 +1046,7 @@ using the sections below. |
 
 ### tests.md 3: Which changes get new tests
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1188,7 +1188,7 @@ are upgraded on it.
 
 ### python.md 2: The place of the full lists
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1209,7 +1209,7 @@ The full lists get a draft of their own,
 
 ### python.md 3: Audit after the new Python
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1229,7 +1229,7 @@ The full lists get a draft of their own,
 
 ### substitution.md 1: A replacement and the runtime
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 
@@ -1250,7 +1250,7 @@ new version. Then:
 
 ### supervised-trials.md 1: A fix below the runtime
 
-**Changed after the approval, waits for the owner.**
+**Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
 

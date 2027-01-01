@@ -51,6 +51,18 @@ click would change that checksum, and nobody could show that the plan is still t
 
 ## Where the code goes
 
+**No new program.** Zazzles has three today, and each keeps its job:
+
+| Program | What it does for a plan | Why there |
+|---|---|---|
+| `audit` | Makes the dependency plan, as today | The plan needs its versions and advisories, and `audit query plan` proves it from the same evidence |
+| `scan` | Finds, and makes no plan | It is large, needs a C compiler to build, and is often not installed where the Agent works |
+| `remediate` | Makes the Code Scan plan from a saved scan, and keeps the work on it: `remediate scan-plan` | It is installed with the Agent, already reads saved scans, and has the home of each finding. It asks no model and uses no network |
+
+What both plans need stands in shared packages below `internal/`, and not in a program: the entry for a pull request, the parts of the page, and the folder with its setting.
+
+*Rejected:* **a fourth program for both plans.** It would need the evidence of Audit and the homes of Code Scan, so it would import or copy both, and every installation would get one more program that has to fit the others. *Rejected:* **the plan in `scan`.** Then each step of the Agent would need the scanner.
+
 | Place | What | New |
 |---|---|---|
 | `agent/internal/scanplan/` | The plan, the phases, the work file, and how a new scan is connected with them | Yes |

@@ -22,8 +22,11 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 
 ### D-2: Saving
 
-- One click makes `remediation-phases.json`. After it each change is written at once, and a line says whether it is in the file.
-- **A file that is there already is opened** with its own button. A browser empties a file that is chosen for saving, so the page says this beside the button.
+- **One button, "Initialize plan", makes `remediation-phases.json`** (owner, 2027-01-01: it was not obvious that a place has to be chosen). It stands near the top, above the filters and checkboxes. From the first item in a phase until the file is saved it pulses, its box is yellow and stays in view while the page scrolls, and it stands still for a person who asked their system for less motion. Beside it stand the reason, and three steps: click, go to the folder, save. The click also copies the folder, because a Mac hides one that starts with a dot.
+  ![Before the first save: a pulsing button in a yellow box, with three steps](mockups/initialize-plan-before.png)
+- **After that it is grey and says "Plan initialized"** (owner, 2027-01-01). Each change is written at once, and a green line says "Saved to … at …". A yellow one says that a change is not in the file. The bar at the bottom repeats it, and "Save to another file" is a button of its own.
+  ![After the first save: a grey button in a green box](mockups/initialize-plan-after.png)
+- **A file that is there already is opened** with its own button, "Open a saved file". A browser empties a file that is chosen for saving, so the page says this beside the button.
 - **Nothing is written when the page is opened.** The browser remembers the phases, the chosen file, and the text that it wrote last.
 - **Before each write the page reads the file.** When it is neither empty nor what this browser wrote last, and has other phases, the page stops and asks which ones count: the file, or this page. Until then it writes nothing.
 - A browser that cannot write to a chosen file gets a download button.
@@ -58,7 +61,7 @@ Style sheet, header and boxes that both use have one owner, `internal/planpage/`
 
 ## Scope
 
-**In:** `agent/internal/scanplanpage/`, the shared parts of `internal/planpage/`, drawing in `make` and `set`, a page for each published sample, the guide of the page.
+**In:** `agent/internal/scanplanpage/`, the shared parts of `internal/planpage/`, drawing in `make` and `set`, a page for each published sample, and the guide of the page. **The guide begins with saving:** which folder, how to reach it in the dialog of a Mac and of Windows, what a reload asks, and how to see that it worked. `make` prints the same folder and the name of the button.
 **Out:** a server, a button that starts the Agent, a change of Audit's page.
 
 ## Acceptance
@@ -73,6 +76,7 @@ All tests are new, and the page tests of Audit pass unchanged.
 | 4 | A name with HTML, a script or a wrong address is shown as text or refused | `TestScanPlanPageHostileText` |
 | 5 | The page allows no address of a network, and the checksum of its script is right | `TestScanPlanPageLoadsNothing` |
 | 6 | In a browser: three phases, a reload, a file that is newer, a deleted file and a file of another plan behave as in D-2 | A test in a headless browser, and by hand in Chrome from the disk |
+| 6a | The button pulses only while there is a choice and no file, it is grey and the steps are gone after the first save, and both come back when the file is gone | The same |
 | 7 | An item with a merged fix cannot be moved. One with an open specification can, and keeps its pull request | `TestMergedItemStays` |
 | 8 | After some work the page shows each state of both pull requests, each answer and each decision | `TestScanPlanPageAfterTheWork` |
 

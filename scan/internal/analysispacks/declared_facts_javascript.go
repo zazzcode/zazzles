@@ -809,3 +809,41 @@ var jsWebCollectionMethods = declare(lang.JavaScript, tagInput, map[string]JSWeb
 	JSForEach:         {},
 	JSWebGetSetCookie: {},
 })
+
+// JSWebAwaitable marks a request or form entry method recognized by the
+// reader's final check for an awaited call.
+type JSWebAwaitable struct{}
+
+const (
+	// JSWebAwaitRequestJSON matches a request body read as JSON.
+	JSWebAwaitRequestJSON = "request.json"
+	// JSWebAwaitRequestText matches a request body read as text.
+	JSWebAwaitRequestText = "request.text"
+	// JSWebAwaitRequestArrayBuffer matches the array buffer reader on a request.
+	JSWebAwaitRequestArrayBuffer = "request.arrayBuffer"
+	// JSWebAwaitRequestBlob matches the blob reader on a request.
+	JSWebAwaitRequestBlob = "request.blob"
+	// JSWebAwaitRequestBytes matches the byte reader on a request.
+	JSWebAwaitRequestBytes = "request.bytes"
+	// JSWebAwaitRequestFormData retains the fallback after the earlier form promise check.
+	JSWebAwaitRequestFormData = "request.formData"
+	// JSWebAwaitFormEntryArrayBuffer matches the array buffer reader on a form entry.
+	JSWebAwaitFormEntryArrayBuffer = "formEntry.arrayBuffer"
+	// JSWebAwaitFormEntryText matches a text read on a form entry.
+	JSWebAwaitFormEntryText = "formEntry.text"
+	// JSWebAwaitFormEntryBytes matches a byte read on a form entry.
+	JSWebAwaitFormEntryBytes = "formEntry.bytes"
+)
+
+// The reader shares these spellings with its compiled switch.
+var jsWebAwaitables = declare(lang.JavaScript, tagInput, map[string]JSWebAwaitable{
+	JSWebAwaitRequestJSON:          {},
+	JSWebAwaitRequestText:          {},
+	JSWebAwaitRequestArrayBuffer:   {},
+	JSWebAwaitRequestBlob:          {},
+	JSWebAwaitRequestBytes:         {},
+	JSWebAwaitRequestFormData:      {},
+	JSWebAwaitFormEntryArrayBuffer: {},
+	JSWebAwaitFormEntryText:        {},
+	JSWebAwaitFormEntryBytes:       {},
+})

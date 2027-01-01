@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // servedDirectory is a directory operand resolved to a comparable form. base
@@ -86,8 +87,8 @@ func resolveDirectory(m *sourceModule, n *sitter.Node, depth int) (servedDirecto
 		}
 		return resolveDirectory(m, topVariable(m, name), depth+1)
 	case "call_expression":
-		resolve := pathCall(m, n, "resolve")
-		if !resolve && !pathCall(m, n, "join") {
+		resolve := pathCall(m, n, analysispacks.PathResolveName)
+		if !resolve && !pathCall(m, n, analysispacks.JSJoin) {
 			return servedDirectory{}, false
 		}
 		args := n.ChildByFieldName("arguments")

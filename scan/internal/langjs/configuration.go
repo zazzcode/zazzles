@@ -507,7 +507,7 @@ func pathPosition(n *sitter.Node, src []byte) bool {
 // module, imported as path or node:path.
 func isPathCall(m *sourceModule, n *sitter.Node) bool {
 	for _, mod := range []string{"path", "node:path"} {
-		for _, member := range []string{"join", "resolve"} {
+		for _, member := range []string{analysispacks.JSJoin, analysispacks.PathResolveName} {
 			if libraryCall(m, n, mod, member) {
 				return true
 			}
@@ -528,7 +528,7 @@ func literalPathCall(m *sourceModule, n *sitter.Node) (string, bool) {
 	if args == nil || args.NamedChildCount() == 0 {
 		return "", false
 	}
-	resolve := n.ChildByFieldName("function").ChildByFieldName("property").Utf8Text(m.src) == "resolve"
+	resolve := n.ChildByFieldName("function").ChildByFieldName("property").Utf8Text(m.src) == analysispacks.PathResolveName
 	var parts []string
 	for i := uint(0); i < args.NamedChildCount(); i++ {
 		v, ok := plainLiteral(m, args.NamedChild(i))

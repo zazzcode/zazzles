@@ -23,7 +23,7 @@ func (s *moduleSet) pathComponentProof(u *analysis.CandidateUse, m *sourceModule
 	}
 	resolver := unwrapTS(args[0])
 	op, ok := nodePathModuleOp(m, resolver)
-	if !ok || (op != "resolve" && op != "join") {
+	if !ok || (op != analysispacks.PathResolveName && op != analysispacks.JSJoin) {
 		return guard, nil
 	}
 	parts := namedArgs(resolver.ChildByFieldName("arguments"))

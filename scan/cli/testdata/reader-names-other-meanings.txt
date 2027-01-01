@@ -71,6 +71,7 @@ langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.handler	require	a verb describing the need for parameter binding
 langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
+langjs	analysis.go	moduleSet.javascriptReport	relative	a word describing the entry path and module imports
 langjs	authorization.go	moduleSet.authorizationCandidates	http	the HTTP entry kind
 langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
 langjs	authorization.go	moduleSet.recordAuthorization	GET	method on the recorded operation used to set the safe method flag
@@ -114,7 +115,6 @@ langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the
 langjs	command_node.go	jsCommandBuilder.operand	raw	a protection label
 langjs	conditional_flow.go	flow.conditional	type	the response content type in a message
 langjs	conditional_flow.go	flow.joinConditionalValues	join	conditional merge depth message
-langjs	configuration.go	isPathCall	join	path module composition, separate from array joining
 langjs	configuration.go	moduleSet.configurationCandidates	use	the middleware mount inspected for directory and session settings
 langjs	configuration.go	moduleSet.directoryContents	entries	directory inventory noun
 langjs	configuration.go	moduleSet.directoryContents	from	missing directory explanation
@@ -230,6 +230,7 @@ langjs	log_access.go	moduleSet.requestLogger	from	log exclusion wording
 langjs	log_access.go	moduleSet.requestLogger	log	a word in the explanation of a logging option
 langjs	log_access.go	moduleSet.requestLogger	some	log exclusion wording
 langjs	log_access.go	requestContainers	query	the name of the query part of a request
+langjs	log_classes.go	contentPreservingCall	normalize	a string method that retains the text content
 langjs	log_classes.go	contentPreservingCall	toString	a method that retains content by last name
 langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
 langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
@@ -329,9 +330,7 @@ langjs	page_calls.go	nodeStandard	console	the name of a Node module
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	http	a built-in Node module name
 langjs	page_calls.go	nodeStandard	process	the name of a Node module
-langjs	path_component.go	moduleSet.pathComponentProof	join	path module composition, separate from array joining
 langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
-langjs	path_modeled.go	pathModuleOps	join	path module composition, separate from array joining
 langjs	path_modeled.go	responseMethods	redirect	a response method
 langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathLayoutValue	options	the word in the diagnostic about layout overrides
@@ -425,11 +424,11 @@ langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which sel
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	pug	the extension of a page file, which selects the reader of its tags
+langjs	transparent_wrappers.go	moduleSet.transparentWrapper	resolve	the Promise method in a forwarding wrapper
 langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
 langjs	unread_calls.go	ownMethod	set	the JavaScript setter modifier on a method
 langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
 langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
-langjs	upload_served_directories.go	resolveDirectory	join	path module composition, separate from array joining
 langjs	web_request.go	flow.webCall	slice	form file binary content
 langjs	web_request.go	flow.webMember	error	a field of a validation result
 langjs	web_request.go	flow.webMember	hostname	a URL property
@@ -494,7 +493,6 @@ langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	has	a verb in the text of a report
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
 langjs	xss_templates.go	settleFields	raw	a protection label
-langjs	xss_templates.go	staticPath	join	path module composition, separate from array joining
 langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token library
 langjs	xss_versions.go	sanitizerAdvisories	options	the word in an advisory about default settings
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
@@ -866,16 +864,25 @@ parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard de
 parse	path_claims.go	guardDescription	text	the description of the text a path test examines
 parse	path_claims.go	guardDescription	to	the description of reduction to one path component
 parse	path_claims.go	guardDescription	values	path component wording
+parse	path_claims.go	pathOperationNames	basename	a receiver constraint in the shared path parser
+parse	path_claims.go	pathOperationNames	dirname	a receiver constraint in the shared path parser
+parse	path_claims.go	pathOperationNames	extname	a receiver constraint in the shared path parser
 parse	path_claims.go	pathOperationNames	join	path module receiver constraint
+parse	path_claims.go	pathOperationNames	normalize	a receiver constraint in the shared path parser
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	path_claims.go	pathReceivers	path	a receiver in the shared path parser
 parse	path_claims.go	pathReceivers	posixpath	the receiver immediately before a path operation in any language
 parse	path_claims.go	pathScope	options	the word in the description of the path claim
 parse	path_claims.go	pathScope	path	a path in the description of the file operation check
+parse	path_claims.go	pathTransformKinds	basename	a reduction of a path in the shared transform classifier
+parse	path_claims.go	pathTransformKinds	dirname	a reduction of a path in the shared transform classifier
+parse	path_claims.go	pathTransformKinds	extname	a reduction of a path in the shared transform classifier
 parse	path_claims.go	pathTransformKinds	join	path composition transform
+parse	path_claims.go	pathTransformKinds	normalize	a normalization of a path in the shared transform classifier
 parse	path_claims.go	pathTransformKinds	replace	string shape transform
 parse	path_claims.go	pathTransformKinds	slice	string shape transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
+parse	path_guard_classify.go	evalAtomicGuard	isAbsolute	text in a condition used to determine its polarity
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	registrations_saved.go	DefinitionLabel	name	the grammar field for a name
 parse	sql_text.go	sqlTextRule	DELETE	SQL statement prefix

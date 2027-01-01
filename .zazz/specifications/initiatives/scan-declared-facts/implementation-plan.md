@@ -433,6 +433,11 @@ uses `JavaObjectMethod` for names where the Java reader considers a
 possible inherited overload. The definition and receiver checks stay
 with the Java reader. This addition can land independently.
 
+[Contract 97](97-js-path-operations.md) uses the `path` family for
+eight operations on the Node path module. Both import aliases and
+member calls use the member name. The four module spellings answer
+a separate question. A reference to the module can stand on its own.
+
 [Contract 93](93-js-builtin-objects.md) uses `name_resolution` for
 the seven JS/TS objects that can identify a builtin receiver.
 `language_global` identifies a name that the language or its runtime
@@ -1345,6 +1350,7 @@ the chosen base contains all separately delivered prerequisites.
 | 94 | T1-9 · JS/TS summary globals | [94](94-js-summary-globals.md) | `scan-declared-facts-94-js-summary-globals` | `scan-declared-facts-93-js-builtin-objects` | 17 | Shared spellings in [#1086](https://github.com/zazzcode/zazzles/pull/1086) | Keep the summary, page and builtin receiver roles separate |
 | 95 | T1-9 · JS/TS page globals | [95](95-js-page-globals.md) | `scan-declared-facts-95-js-page-globals` | `scan-declared-facts-94-js-summary-globals` | 47 | Second global table after [#1087](https://github.com/zazzcode/zazzles/pull/1087) | Keep the summary, page and builtin receiver roles separate |
 | 96 | T1-10 · Python language roots | [96](96-python-language-roots.md) | `scan-declared-facts-96-python-language-roots` | `stage` | 27 and a scoped fixture | Category approved in [#1091](https://github.com/zazzcode/zazzles/pull/1091) | Preserve both root checks, the separate client cache and every qualified spelling |
+| 97 | T1-9 · JS/TS path operations | [97](97-js-path-operations.md) | `scan-declared-facts-97-js-path-operations` | `scan-declared-facts-96-python-language-roots` | 16 and a scoped fixture | Path family and shared resolve spelling in [32](32-python-path-tables.md) | Keep module, binding and operation checks in order |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

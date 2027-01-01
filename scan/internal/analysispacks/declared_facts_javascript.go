@@ -266,6 +266,41 @@ var JSSummaryGlobals = declare(lang.JavaScript, tagLanguageGlobal, map[string]JS
 	JSArray: {}, JSObject: {}, JSDate: {}, "Infinity": {}, "NaN": {},
 })
 
+// These names also occur in other readers. In particular, the Map
+// constructor has a different name from the array method map.
+const (
+	JSBuffer             = "Buffer"
+	JSMapConstructor     = "Map"
+	JSReflect            = "Reflect"
+	JSRegExp             = "RegExp"
+	JSSetConstructor     = "Set"
+	JSURL                = "URL"
+	JSURLSearchParams    = "URLSearchParams"
+	JSConsole            = "console"
+	JSEncodeURI          = "encodeURI"
+	JSEncodeURIComponent = "encodeURIComponent"
+	JSFetch              = "fetch"
+	JSParseFloat         = "parseFloat"
+	JSParseInt           = "parseInt"
+	JSRequire            = "require"
+)
+
+// JSPageGlobal names a global that can supply a page name.
+type JSPageGlobal struct{}
+
+// JSPageGlobals lists candidates for the page reader. Imports and
+// local bindings still determine what a name means at a call.
+var JSPageGlobals = declare(lang.JavaScript, tagLanguageGlobal, map[string]JSPageGlobal{
+	JSJSON: {}, JSObject: {}, JSArray: {}, JSString: {},
+	JSNumber: {}, JSMath: {}, JSPromise: {}, JSConsole: {},
+	NodeProcess: {}, JSBuffer: {}, JSURL: {}, JSURLSearchParams: {},
+	JSDate: {}, JSRegExp: {}, JSMapConstructor: {}, JSSetConstructor: {},
+	"WeakMap": {}, JSReflect: {}, "Symbol": {}, "Error": {},
+	"Intl": {}, "BigInt": {}, JSEncodeURIComponent: {}, JSEncodeURI: {},
+	"escape": {}, JSRequire: {}, JSFetch: {}, JSSetTimeout: {},
+	JSParseInt: {}, JSParseFloat: {}, JSBoolean: {}, "structuredClone": {},
+})
+
 // These receiver labels must match the JavaScript call index exactly.
 const (
 	jsOS           = "module:os"

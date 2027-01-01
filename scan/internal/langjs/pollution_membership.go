@@ -40,8 +40,8 @@ func pollutionMembershipGuard(m *sourceModule, call *sitter.Node, key string, pa
 			return nil, false
 		}
 		constructor, args := list.ChildByFieldName("constructor"), list.ChildByFieldName("arguments")
-		if pollutionIdentifier(constructor, m.src) != "Set" || args == nil || args.NamedChildCount() != 1 ||
-			!pollutionBuiltin(m, list, "Set", "prototype.has") {
+		if pollutionIdentifier(constructor, m.src) != analysispacks.JSSetConstructor || args == nil || args.NamedChildCount() != 1 ||
+			!pollutionBuiltin(m, list, analysispacks.JSSetConstructor, "prototype.has") {
 			return nil, false
 		}
 		list = pollutionUnwrap(args.NamedChild(0))

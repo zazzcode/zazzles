@@ -200,7 +200,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	op, contract, binding, dest, verified := f.outboundOperation(n, fn, args)
 	// Name-shaped clients (fetch/axios/http/https.*) stay outbound observations even when
 	// the binding is shadowed; never treat every unrelated `.get` / `.request` as outbound.
-	isNamedClient := name == "fetch" || name == "axios" || strings.HasPrefix(name, "axios.") ||
+	isNamedClient := name == analysispacks.JSFetch || name == "axios" || strings.HasPrefix(name, "axios.") ||
 		strings.HasPrefix(name, "http.") || strings.HasPrefix(name, "https.")
 	if verified || isNamedClient {
 		kind = "outbound_http_candidate"

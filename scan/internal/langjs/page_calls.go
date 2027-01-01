@@ -487,7 +487,7 @@ func (f *flow) showsPageIn(callback *sitter.Node) bool {
 	}
 	found := false
 	walkCalls(callback, func(call *sitter.Node) {
-		if fn := call.ChildByFieldName("function"); !found && fn != nil && fn.Kind() != "import" && fn.Utf8Text(f.module.src) != "require" {
+		if fn := call.ChildByFieldName("function"); !found && fn != nil && fn.Kind() != "import" && fn.Utf8Text(f.module.src) != analysispacks.JSRequire {
 			_, found = f.calledPage(call.ChildByFieldName("arguments"), nil)
 		}
 	})
@@ -554,7 +554,7 @@ func (f *flow) madeFrom(object *sitter.Node, values []string) *sitter.Node {
 		switch object.Kind() {
 		case "call_expression":
 			fn := object.ChildByFieldName("function")
-			if fn != nil && (fn.Kind() == "import" || fn.Utf8Text(f.module.src) == "require") {
+			if fn != nil && (fn.Kind() == "import" || fn.Utf8Text(f.module.src) == analysispacks.JSRequire) {
 				return nil // require('./user') is the module user.js, and no use of the page user.html
 			}
 			if _, ok := f.calledPage(object.ChildByFieldName("arguments"), values); ok || fn == nil || fn.Kind() != "member_expression" {
@@ -643,13 +643,9 @@ var nodeStandard = func() map[string]bool {
 
 // languageGlobals are the objects of the language and of Node that need no import.
 var languageGlobals = func() map[string]bool {
-	out := map[string]bool{}
-	for _, name := range strings.Fields(
-		analysispacks.JSJSON + " " + analysispacks.JSObject + " " + analysispacks.JSArray + " " + analysispacks.JSString + " " +
-			analysispacks.JSNumber + " " + analysispacks.JSMath + " " + analysispacks.JSPromise +
-			" console process Buffer URL URLSearchParams " + analysispacks.JSDate +
-			" RegExp Map Set WeakMap Reflect Symbol Error Intl BigInt encodeURIComponent encodeURI escape require fetch " +
-			analysispacks.JSSetTimeout + " parseInt parseFloat " + analysispacks.JSBoolean + " structuredClone") {
+	names := analysispacks.JSPageGlobals.Names()
+	out := make(map[string]bool, len(names))
+	for _, name := range names {
 		out[name] = true
 	}
 	return out
@@ -672,7 +668,7 @@ func (f *flow) ofLanguage(fn *sitter.Node, depth int) bool {
 	}
 	if root.Kind() == "call_expression" { // require('path').join(...)
 		module, _ := stringLiteral(firstArg(root.ChildByFieldName("arguments")), f.module.src)
-		if root.ChildByFieldName("function").Utf8Text(f.module.src) == "require" {
+		if root.ChildByFieldName("function").Utf8Text(f.module.src) == analysispacks.JSRequire {
 			return standard(module)
 		}
 		return f.ofLanguage(root.ChildByFieldName("function"), depth-1)
@@ -689,7 +685,7 @@ func (f *flow) ofLanguage(fn *sitter.Node, depth int) bool {
 	}
 	if made := f.given(root); len(made) == 1 && (made[0].Kind() == "call_expression" || made[0].Kind() == "new_expression") {
 		callee := calleeOf(made[0])
-		if callee != nil && callee.Utf8Text(f.module.src) == "require" {
+		if callee != nil && callee.Utf8Text(f.module.src) == analysispacks.JSRequire {
 			module, _ := stringLiteral(firstArg(made[0].ChildByFieldName("arguments")), f.module.src)
 			return standard(module)
 		}

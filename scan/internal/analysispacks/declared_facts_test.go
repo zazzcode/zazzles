@@ -88,6 +88,7 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/name_resolution/JSBuiltinObject": 7,
 
 		"javascript/language_global/JSSummaryGlobal": 10,
+		"javascript/language_global/JSPageGlobal":    32,
 
 		"javascript/independent_result/JSIndependentResult": 53,
 

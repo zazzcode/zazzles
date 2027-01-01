@@ -350,7 +350,7 @@ func (a *redirectAtoms) originAtom(m *sourceModule, bin, control, fn, sink *sitt
 			return
 		}
 		ctor, args := parsed.ChildByFieldName("constructor"), parsed.ChildByFieldName("arguments")
-		if ctor == nil || args == nil || args.NamedChildCount() == 0 || ctor.Utf8Text(m.src) != "URL" || topLevelBinding(m, "URL") || shadowed(parsed, "URL", m.src) {
+		if ctor == nil || args == nil || args.NamedChildCount() == 0 || ctor.Utf8Text(m.src) != analysispacks.JSURL || topLevelBinding(m, analysispacks.JSURL) || shadowed(parsed, analysispacks.JSURL, m.src) {
 			return
 		}
 		operand := args.NamedChild(0).Utf8Text(m.src)

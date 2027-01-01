@@ -107,7 +107,7 @@ func (s *moduleSet) stateOperand(m *sourceModule, at, arg *sitter.Node) (exposur
 		case method == "metrics" && promRegister(m, obj, 0):
 			return exposureOp{operation: "prom-client.metrics", subject: analysis.ExposureRuntimeState}, true
 		case processStateCalls[method] && processObject(m, at, obj):
-			return exposureOp{operation: "process." + method, subject: analysis.ExposureRuntimeState}, true
+			return exposureOp{operation: analysispacks.NodeProcess + "." + method, subject: analysis.ExposureRuntimeState}, true
 		}
 	case "member_expression":
 		obj, prop := arg.ChildByFieldName("object"), arg.ChildByFieldName("property")
@@ -116,9 +116,9 @@ func (s *moduleSet) stateOperand(m *sourceModule, at, arg *sitter.Node) (exposur
 		}
 		switch member := prop.Utf8Text(m.src); {
 		case member == "env" && processObject(m, at, obj):
-			return exposureOp{operation: "process.env", subject: analysis.ExposureEnvironment}, true
+			return exposureOp{operation: analysispacks.NodeProcess + ".env", subject: analysis.ExposureEnvironment}, true
 		case member == "versions" && processObject(m, at, obj):
-			return exposureOp{operation: "process.versions", subject: analysis.ExposureRuntimeState}, true
+			return exposureOp{operation: analysispacks.NodeProcess + ".versions", subject: analysis.ExposureRuntimeState}, true
 		case member == "stack" && obj.Kind() == "identifier" && catchParameter(at, obj.Utf8Text(m.src), m.src):
 			return exposureOp{operation: "error.stack", subject: analysis.ExposureStack}, true
 		}
@@ -183,13 +183,13 @@ func promRegister(m *sourceModule, n *sitter.Node, depth int) bool {
 // processObject reports whether n is the Node.js global process object: the
 // identifier is not declared or imported anywhere in the module.
 func processObject(m *sourceModule, at, n *sitter.Node) bool {
-	if n.Kind() != "identifier" || n.Utf8Text(m.src) != "process" {
+	if n.Kind() != "identifier" || n.Utf8Text(m.src) != analysispacks.NodeProcess {
 		return false
 	}
-	if _, imported := m.imports["process"]; imported || moduleBinds(m, "process") {
+	if _, imported := m.imports[analysispacks.NodeProcess]; imported || moduleBinds(m, analysispacks.NodeProcess) {
 		return false
 	}
-	return !shadowed(at, "process", m.src)
+	return !shadowed(at, analysispacks.NodeProcess, m.src)
 }
 
 // catchParameter reports whether name is the parameter of a catch clause that
@@ -234,7 +234,7 @@ func mentionsNodeEnv(m *sourceModule, n *sitter.Node) bool {
 		if x == nil || found {
 			return
 		}
-		if x.Kind() == "member_expression" && x.Utf8Text(m.src) == "process.env.NODE_ENV" {
+		if x.Kind() == "member_expression" && x.Utf8Text(m.src) == analysispacks.NodeProcess+".env.NODE_ENV" {
 			found = true
 			return
 		}

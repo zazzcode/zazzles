@@ -151,8 +151,8 @@ func (m *sourceModule) harmlessLogger(n *sitter.Node, names int) bool {
 	}
 	switch n.Kind() {
 	case "identifier":
-		if n.Utf8Text(m.src) == "console" {
-			return len(m.nameBindings().All("console")) == 0
+		if n.Utf8Text(m.src) == analysispacks.JSConsole {
+			return len(m.nameBindings().All(analysispacks.JSConsole)) == 0
 		}
 		return m.harmlessLogger(m.declared(n), names+1)
 	case "call_expression":

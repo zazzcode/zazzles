@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A Map tests exact membership. Only an untouched literal key set proves
@@ -166,8 +167,8 @@ func pollutionUnawait(n *sitter.Node) *sitter.Node {
 }
 
 func pollutionNewMap(m *sourceModule, n *sitter.Node) bool {
-	return n != nil && n.Kind() == "new_expression" && pollutionIdentifier(n.ChildByFieldName("constructor"), m.src) == "Map" &&
-		pollutionBuiltin(m, n, "Map", "prototype.has") && pollutionBuiltin(m, n, "Map", "prototype.get")
+	return n != nil && n.Kind() == "new_expression" && pollutionIdentifier(n.ChildByFieldName("constructor"), m.src) == analysispacks.JSMapConstructor &&
+		pollutionBuiltin(m, n, analysispacks.JSMapConstructor, "prototype.has") && pollutionBuiltin(m, n, analysispacks.JSMapConstructor, "prototype.get")
 }
 
 func pollutionMapMethodsStable(m *sourceModule, ref, binding *sitter.Node) bool {

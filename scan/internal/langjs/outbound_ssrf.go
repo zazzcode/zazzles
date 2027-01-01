@@ -30,12 +30,12 @@ func (f *flow) outboundOperation(call, fn, args *sitter.Node) (op, contract stri
 		return "", "", nil, -1, false
 	}
 	first := args.NamedChild(0)
-	if fn.Kind() == "identifier" && fn.Utf8Text(m.src) == "fetch" {
+	if fn.Kind() == "identifier" && fn.Utf8Text(m.src) == analysispacks.JSFetch {
 		// The WHATWG global: no import, declaration, parameter or assignment rebinds it.
-		if shadowed(call, "fetch", m.src) || topLevelBinding(m, "fetch") || bindingReassigned(m, "fetch") {
+		if shadowed(call, analysispacks.JSFetch, m.src) || topLevelBinding(m, analysispacks.JSFetch) || bindingReassigned(m, analysispacks.JSFetch) {
 			return "", "", nil, -1, false
 		}
-		return "fetch", analysispacks.FetchURLContract, []analysis.Evidence{m.evidence("sink_binding", fn)}, 0, true
+		return analysispacks.JSFetch, analysispacks.FetchURLContract, []analysis.Evidence{m.evidence("sink_binding", fn)}, 0, true
 	}
 	if op, contract, binding, dest, ok = f.nodeHTTPOperation(call, fn, first); ok {
 		return op, contract, binding, dest, true
@@ -151,10 +151,10 @@ func (f *flow) environmentRead(call, n *sitter.Node) bool {
 	if n.Kind() == "subscript_expression" {
 		obj = n.ChildByFieldName("object")
 	}
-	if obj == nil || obj.Utf8Text(m.src) != "process.env" {
+	if obj == nil || obj.Utf8Text(m.src) != analysispacks.NodeProcess+".env" {
 		return false
 	}
-	return !shadowed(call, "process", m.src) && !topLevelBinding(m, "process")
+	return !shadowed(call, analysispacks.NodeProcess, m.src) && !topLevelBinding(m, analysispacks.NodeProcess)
 }
 
 // localInitializer returns the initializer of the nearest enclosing const/let/var

@@ -499,3 +499,23 @@ func TestJSSummaryGlobalLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestJSPageGlobalLookup(t *testing.T) {
+	want := []string{
+		"Array", "BigInt", "Boolean", "Buffer", "Date", "Error", "Intl", "JSON",
+		"Map", "Math", "Number", "Object", "Promise", "Reflect", "RegExp", "Set",
+		"String", "Symbol", "URL", "URLSearchParams", "WeakMap", "console", "encodeURI",
+		"encodeURIComponent", "escape", "fetch", "parseFloat", "parseInt", "process",
+		"require", "setTimeout", "structuredClone",
+	}
+	if got := JSPageGlobals.Names(); !slices.Equal(got, want) {
+		t.Fatalf("page globals %q, want %q", got, want)
+	}
+	for _, name := range append(want, "Infinity", "NaN", "map", "url", "URLSearchParam", "Buffer.from", "") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSPageGlobals.Get(name) })
+		if found != slices.Contains(want, name) || allocs != 0 {
+			t.Errorf("%q found %v, allocations %g", name, found, allocs)
+		}
+	}
+}

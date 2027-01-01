@@ -22,7 +22,7 @@ func (f *flow) configurationRead(m *sourceModule, n *sitter.Node, depth int) par
 	switch n.Kind() {
 	case "member_expression", "subscript_expression":
 		probe := flow{module: m}
-		if probe.environmentRead(n, n) && !bindingReassigned(m, "process") {
+		if probe.environmentRead(n, n) && !bindingReassigned(m, analysispacks.NodeProcess) {
 			// An unresolved key still reads the environment but can't be joined
 			// with another read by name. Restrict this adapter to literal keys.
 			if n.Kind() == "member_expression" || stringKey(n.ChildByFieldName("index"), src) != "" {
@@ -121,9 +121,9 @@ func (f *flow) boundURL(n *sitter.Node) bool {
 		return false
 	}
 	if imp, ok := m.imports[name]; ok {
-		return (imp.module == "url" || imp.module == "node:url") && imp.name == "URL"
+		return (imp.module == "url" || imp.module == "node:url") && imp.name == analysispacks.JSURL
 	}
-	return name == "URL" && !moduleBinds(m, name)
+	return name == analysispacks.JSURL && !moduleBinds(m, name)
 }
 
 func (f *flow) configuredContentCall(n, fn *sitter.Node) bool {

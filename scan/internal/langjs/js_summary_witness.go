@@ -339,7 +339,7 @@ func (c *jsWitnessCompiler) nativeCall(call, fn *sitter.Node) bool {
 	if fn.Kind() == "identifier" {
 		name := fn.Utf8Text(m.src)
 		switch name {
-		case analysispacks.JSString, analysispacks.JSNumber, analysispacks.JSBoolean, "parseInt", "parseFloat", "encodeURI", "encodeURIComponent", "decodeURI", "decodeURIComponent", "eval":
+		case analysispacks.JSString, analysispacks.JSNumber, analysispacks.JSBoolean, analysispacks.JSParseInt, analysispacks.JSParseFloat, analysispacks.JSEncodeURI, analysispacks.JSEncodeURIComponent, "decodeURI", "decodeURIComponent", "eval":
 			return !moduleBinds(m, name) && !m.cachedShadowed(call, name)
 		}
 	}

@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func browserGlobal(m *sourceModule, node *sitter.Node, name string) bool {
@@ -69,7 +70,7 @@ func (f *flow) clientConstructor(n *sitter.Node) (value, bool) {
 	if !browserGlobal(f.module, n, name) {
 		return value{}, false
 	}
-	if name == "URLSearchParams" && args.NamedChildCount() == 1 {
+	if name == analysispacks.JSURLSearchParams && args.NamedChildCount() == 1 {
 		v := f.eval(args.NamedChild(0))
 		v.urlParams = true
 		return v, true

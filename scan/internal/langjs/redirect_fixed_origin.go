@@ -2,6 +2,7 @@ package langjs
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"strings"
 )
 
@@ -55,10 +56,10 @@ func (f *flow) fixedOriginDestination(n *sitter.Node, depth int) bool {
 		return f.fixedOriginDestination(init, depth+1)
 	case "new_expression":
 		ctor, args := n.ChildByFieldName("constructor"), n.ChildByFieldName("arguments")
-		if ctor == nil || args == nil || args.NamedChildCount() < 2 || ctor.Kind() != "identifier" || ctor.Utf8Text(m.src) != "URL" {
+		if ctor == nil || args == nil || args.NamedChildCount() < 2 || ctor.Kind() != "identifier" || ctor.Utf8Text(m.src) != analysispacks.JSURL {
 			return false
 		}
-		if shadowed(n, "URL", m.src) || topLevelBinding(m, "URL") || bindingReassigned(m, "URL") {
+		if shadowed(n, analysispacks.JSURL, m.src) || topLevelBinding(m, analysispacks.JSURL) || bindingReassigned(m, analysispacks.JSURL) {
 			return false
 		}
 		return f.fixedOriginDestination(args.NamedChild(0), depth+1)

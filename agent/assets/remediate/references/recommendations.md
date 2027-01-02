@@ -130,7 +130,7 @@ reference says what each code means and what to check next.
 | What `audit query plan` says | Next step |
 |---|---|
 | `plan_absent` | The plan is not there. If the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without entries, [run Audit](dependencies.md#run-audit) and save its plan |
-| `plan_not_usable` | `message` says what is wrong. If the plan was changed, take it from Git, or run `audit plan save` again with the audit that it came from: both keep the work file. If the work file has a mistake, correct it. Never delete it |
+| `plan_not_usable` | `message` says what is wrong. If the plan was changed, take it from Git, or run `audit plan save` again with the audit that it came from: both keep the work file. If another version of Zazzles saved it, run Audit again and save the new plan: that keeps the work too. If the work file has a mistake, correct it. Never delete it |
 | `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
 | `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
 | `audit plan save` says that no project has an order | Ask `./.zazzles/bin/audit query plan --bundle DIR`: `no_plan` of each project has the reason, and the rows below the next step |

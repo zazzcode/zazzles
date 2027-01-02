@@ -262,6 +262,7 @@ func TestInstallPlanRules(t *testing.T) {
 				"the tests of the second project stand on the common updates of the first, and the runtime stands on those of the last",
 			},
 			"references/recommendations.md": {"if the plan was changed, take it from git, or run `audit plan save` again with the audit that it came from: both keep the work file",
+				"if another version of zazzles saved it, run audit again and save the new plan: that keeps the work too",
 				"if the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from git, or run `audit plan save` again with the audit that it came from"},
 			"references/runtimes.md":            {"for the work that needs the new version, after the [tests work]", "or for python and composer projects in `coverage`. an npm, pnpm or yarn project in a repository that `inventory` refuses has neither. there, the plan's unit of kind `runtime` and the rows of `audit query runtime` decide. when a row has `current_basis` `floor`, measure the running release first"},
 			"references/ecosystems/composer.md": {"chooses releases for the php in `config.platform.php`", "run it on the php line of the application"},

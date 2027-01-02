@@ -421,8 +421,8 @@ The steps in detail:
 2. Implement one planned unit per isolated branch. Start with
    [working tests](#make-the-tests-work-first), then the
    [removal of unused packages](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses),
-   then end-of-life runtimes, then compatible packages. Stack dependent changes on their immediate
-   parent. Run clean installs, behavior
+   then the planned pull requests in the order of [Audit's plan](../dependency-remediation-flow.md#the-workflow): the updates, the
+   runtime, and what needs the new runtime. Each stands on the one that the plan names. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.
    For a Code Scan item whose packet lists `shared_places`, plan the drafts

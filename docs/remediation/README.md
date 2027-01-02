@@ -26,8 +26,10 @@ The agent saves that plan in your project, under `.zazzles/plans/audit/`, and wo
 
 ## From start to end
 
+For packages and runtimes, [From audit to fixed dependencies](../dependency-remediation-flow.md) shows these steps with the plan and its page.
+
 1. The agent prepares the project's texts and reads your team's rules.
-2. It makes your tests work and then fixes runtimes and packages. This comes before your own code,
+2. It makes your tests work and then fixes packages and runtimes, in the order of Audit's plan. This comes before your own code,
    because an upgrade can change the code that a finding is in.
 3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
 4. It proves each change with tests and opens a pull request for it, first marked as a draft.

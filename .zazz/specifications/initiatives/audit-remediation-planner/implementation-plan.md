@@ -386,6 +386,22 @@ text just before the slice starts. "Rows" are those of the
 | 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In three slices: the data, plan and page, and one evaluation for Python lockfiles. 13-1 and 13-2 are built, 13-3 is not started | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
 | Docs | No contract file of its own; [the task is below](#user-guide-and-workflow-documentation) | Nobody can use a plan whose way from audit to merge is not written down (owner, 2026-12-29) | The user guide of the plan and the workflow from audit to merge | 04, and the page in the form of its [standard](../../../standards/remediation-plan-page.md) | — | A reader who knows only the guides takes one sample from audit to a decision on each pull request |
 
+### What is left of 06 to 12
+
+Written by the lead on 2027-01-01, **not yet seen by the owner**. These outlines are older than the [plans folder](../scan-remediation/00-plans-folder.md), the
+[work file](04b-plan-and-work-files.md) that the Agent writes, and the carrying over of the work to a new plan. Each row says what those three already do, and what the lead recommends.
+Nothing of it is built.
+
+| # | What is done already | What is left | Recommendation |
+|---|---|---|---|
+| 06, two options | The Agent takes the order from the plan, and the page can show two options | The Agent cannot prepare two stacks | **Wait for a real case.** [None of eight measured projects](#what-a-e-and-f-do-together) has two options as the rules stand. This is decision T, the owner's |
+| 07, Option A evaluated | The page says to run Audit again after a part to get its exact number, and a new audit keeps the progress | The number before the merge, in the page | **Last, or never.** It costs a second evaluation for each project, about 35 files and a new evaluator number, for a number that one more audit gives today |
+| Owner decisions, and 08 | The page marks what needs a decision. The Agent prepares and tests it, and the owner merges or closes it | An answer that holds for later runs, such as "never raise Node by yourself", and the page that reads it | **Next.** It is the only one of these that the owner cannot get in another way today |
+| 09, notes of the Agent | The state, the tests and one line of `note` for each planned pull request stand in the work file and on the page. Each session first reads the states from the host | A refresh without an Agent, from CI (Q11) | **Leave it** until somebody works without an Agent |
+| 10, the plan's pull request | The plan, its page and the progress are three files in the project, and a new audit updates them in place | Nothing that a second pull request would add. The overview of the Agent links its drafts | **Drop it.** Q7 is then only: does the team commit the folder? The guide says what speaks for it |
+| 11, a target that failed | `not_made` with its reason stays when a new audit plans the same change, so the Agent does not try it again | Audit offers the same version again and does not look for another | **Wait for a real case** |
+| 12, rounds with nobody attending | Runs on scratch copies of vuln-symfony and juice-shop, from "repair the dependencies" to drafts | The same after each larger change | **Keep it as a habit,** not as a slice |
+
 ### What changed against the outline
 
 | Change | Why |
@@ -451,7 +467,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 10 | `planner-10-plan-pr` | `stage` | 20 | 08, 09, the decisions that [block it](#the-list) | Two runs, one pull request | The plan's pull request |
 | 11 | `planner-11-failed-target` | `stage` | 25 | 07 | Equal bytes with the list | Checkpoint 6 |
 | 12 | `planner-12-rounds` | `stage` | 10 | All | The rounds | Checkpoint 7 |
-| Docs | `planner-docs-workflow` | `stage` | 10 | 04, the page in its new form | Every command in the guides was run; `mdlint`, `docguard` | The whole workflow is documented |
+| Docs | `docs-remediation-workflow` | `stage` | 7 | 04b-2, 00b, 05b | Every command and page in the guides exists; `mdlint`, `docguard` | The whole workflow is documented |
 
 - **Size.** No slice reaches `warn_files_per_pr` of [`.zazz/settings.yaml`](../../../settings.yaml), and no fixture count
   reaches its own warning. So none of the three specifications proposes a split. But the first estimates of these
@@ -571,7 +587,8 @@ the page and the Agent both use it. For the plan it exists: `remediation-plan.js
 
 ### User guide and workflow documentation
 
-The owner asked for this task on 2026-12-29. It is one pull request, after slice 04. The slices in the table above still
+The owner asked for this task on 2026-12-29. It is one pull request, after slice 04. **Written on 2027-01-01** by the lead, not yet seen by the owner.
+The guide for the owner was already rewritten with the page and its slices, so only the page on the whole way and the links were missing. The slices in the table above still
 correct each fact that they change. This task writes what goes across them: the way from an audit to a merge.
 
 | Page | Today | What the task writes |

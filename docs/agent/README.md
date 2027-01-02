@@ -31,6 +31,7 @@ The installed skill starts at `SKILL.md`, which routes an agent to one card per 
 
 ## Guides
 
+- [From audit to fixed dependencies](../dependency-remediation-flow.md): the whole way in one picture, and what you do in it.
 - [Install Remediation Skills](installing.md) in the application repository.
 - [Check runtime support](running-a-remediation.md#check-runtime-support-before-selecting-packages)
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning

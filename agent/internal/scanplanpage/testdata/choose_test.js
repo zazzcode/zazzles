@@ -529,6 +529,29 @@ const totalItemsInJSON = (s) => JSON.parse(s).phases.reduce((a, p) => a + p.item
   assert.equal(env.$('save').className, 'pulse');
   assert.equal(env.$('save-foot').hidden, false);
 
+  // 10b. Reconnecting after reload when the previously saved file was deleted resets cleanly without recreating it
+  const hDel = makeMockHandle('remediation-phases.json', '');
+  env.win.showSaveFilePicker = async () => hDel;
+  await env.$('save').click();
+  await flush();
+  assert.equal(env.$('saving').className, 'saved');
+  const writesBeforeDelReconnect = hDel.writes;
+  hDel.getFileMissing = true;
+  hDel.permission = 'prompt';
+  env = bootPage({ storageMap, idbMap, canWrite: true });
+  await flush();
+  assert.ok(env.$('save').textContent.includes('Reconnect'));
+  hDel.permission = 'granted';
+  await env.$('save').click();
+  await flush();
+  assert.equal(hDel.writes, writesBeforeDelReconnect, 'reconnecting to a deleted file must not recreate it');
+  assert.equal(idbMap.size, 0, 'deleted handle must be cleared from IndexedDB');
+  assert.equal(env.$('saving').className, 'unsaved');
+  assert.equal(env.$('save').hidden, false);
+  assert.equal(env.$('save').className, 'pulse');
+  assert.equal(env.$('save').textContent, 'Initialize plan');
+  assert.equal(env.$('save-foot').hidden, false);
+
   // 11. Download-only fallback when direct file writing is unavailable
   const dlStorage = new Map();
   const dlIDB = new Map();

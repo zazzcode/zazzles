@@ -106,7 +106,9 @@ function keep(){
 async function wake(){
   asked=true;
   const h=asleep;
-  try{if(await h.requestPermission({mode:'readwrite'})==='granted'){await use(h);return}}catch{}
+  let perm='denied';
+  try{perm=await h.requestPermission({mode:'readwrite'})}catch{}
+  if(perm==='granted'){await use(h,false);return}
   if(asleep===h)note('Not saved — file permission declined','Click Reconnect '+h.name+' or Change file to save your plan choices.',false);
 }
 
@@ -160,8 +162,15 @@ function ask(h,old,f){
 function done(){asking=null;$('ask').hidden=true;label()}
 function take(h){handle=h;asleep=null;label()}
 
-async function mayWrite(h){
-  const old=await read(h,written!==h);
+function resetMissing(h){
+  handle=null;written=null;asleep=null;
+  shelf('readwrite',st=>st.delete(memory)).catch(()=>{});
+  note(h.name+' was moved or deleted','Click Initialize plan to choose a file again.',false);
+  label();
+}
+
+async function mayWrite(h,allowMissing){
+  const old=await read(h,allowMissing);
   if(!old.text.trim()||old.text===recall(lastFile))return true;
   const f=parse(old.text);
   if(f.bad){handle=null;asleep=null;label();note('File not changed',f.bad+' Choose another file.',false);return false}
@@ -169,25 +178,35 @@ async function mayWrite(h){
   if(!wave.size){store(lastFile,old.text);$('done').textContent=restore(old.text);return true}
   ask(h,old,f);return false;
 }
-async function use(h){done();if(await mayWrite(h)){take(h);await write()}}
+async function use(h,allowMissing){
+  done();
+  try{
+    if(await mayWrite(h,allowMissing)){take(h);await write(allowMissing)}
+  }catch(e){
+    if(e.name==='NotFoundError'){resetMissing(h);return}
+    throw e;
+  }
+}
 
-async function write(){
+async function write(allowMissingFirst){
   waiting=true;
   if(writing)return;
   writing=true;
   const h=handle;
+  let allowMissing=!!allowMissingFirst;
   try{
     while(waiting&&handle===h){
       waiting=false;
-      if(!await mayWrite(h))return;
+      if(!await mayWrite(h,allowMissing))return;
       const s=json();
-      if(s!==recall(lastFile)||s!==(await read(h,written!==h)).text){
+      if(s!==recall(lastFile)||s!==(await read(h,allowMissing)).text){
         const w=await h.createWritable();
         await w.write(s);
         await w.close();
         store(lastFile,s);
       }
       written=h;
+      allowMissing=false;
       shelf('readwrite',st=>st.put(h,memory)).catch(()=>{});
       label();
       note('Auto-saving to '+h.name+' · '+clock(),'Every change in every phase is saved automatically for the Agent.',true);
@@ -195,9 +214,8 @@ async function write(){
   }catch(e){
     const wasInit=written===h;
     if(e.name==='NotFoundError'){
-      handle=null;written=null;asleep=null;
-      shelf('readwrite',st=>st.delete(memory)).catch(()=>{});
-      note(h.name+' was moved or deleted','Click Initialize plan to choose a file again.',false);
+      resetMissing(h);
+      return;
     }else if(e.name==='NotAllowedError'){
       handle=null;
       if(wasInit){asleep=h;asked=false}else{asleep=null}
@@ -246,7 +264,7 @@ async function choose(){
       if(opts.startIn){delete opts.startIn;picked=await showSaveFilePicker(opts)}
       else throw e;
     }
-    await use(picked);
+    await use(picked,true);
   }catch(e){
     if(e.name!=='AbortError')note('Could not choose file','Try Initialize plan again.',false);
   }

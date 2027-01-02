@@ -102,6 +102,9 @@ const tagDeserialization Tag = "deserialization"
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 
+// tagExposure marks operations in the information exposure family.
+const tagExposure Tag = "exposure"
+
 // tagRedirect marks calls that specify a redirect destination.
 const tagRedirect Tag = "redirect"
 

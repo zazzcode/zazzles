@@ -203,6 +203,22 @@ func TestJSAxiosURLMethodLookup(t *testing.T) {
 	}
 }
 
+// TestNodeProcessStateLookup uses independent names to catch same-size substitutions.
+func TestNodeProcessStateLookup(t *testing.T) {
+	keys := []string{"cpuUsage", "memoryUsage", "resourceUsage"}
+	if got := NodeProcessStateCalls.Names(); !slices.Equal(got, keys) {
+		t.Errorf("process state methods %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "CpuUsage", "process.cpuUsage", "other", "metrics", "versions", "exit") {
+		if _, ok := NodeProcessStateCalls.Get(name); ok != slices.Contains(keys, name) {
+			t.Errorf("unexpected membership for %q: %t", name, ok)
+		}
+		if n := testing.AllocsPerRun(100, func() { NodeProcessStateCalls.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
 func TestJSExitLookup(t *testing.T) {
 	if NodeProcess != "process" || NextNavigation != "next/navigation" {
 		t.Errorf("unexpected bindings %q and %q", NodeProcess, NextNavigation)

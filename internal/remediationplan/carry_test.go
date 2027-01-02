@@ -110,7 +110,7 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		{WorkReady, "requests option_b ready", "earlier option_b ready replaced", "earlier option_b ready not_needed"},
 		{WorkMerged, "requests option_b merged", "earlier option_b merged done", "earlier option_b merged done"},
 		{WorkClosed, "requests option_b closed", "earlier option_b closed replaced", "earlier option_b closed not_needed"},
-		{WorkNotMade, "requests option_b not_made", "earlier option_b not_made replaced", "earlier option_b not_made not_needed"},
+		{WorkNotMade, "requests option_b not_made", "earlier option_b not_made done", "earlier option_b not_made done"},
 	} {
 		work := bakeryWork(became("option_b", c.state, 7))
 		for name, at := range map[string]struct {
@@ -202,14 +202,19 @@ func TestAnEntryComesBack(t *testing.T) {
 	if got := carried(t, failed, work, without("option_b")); standing(got) != "earlier option_b merged done" {
 		t.Errorf("with another plan %q", standing(got))
 	}
-	// It was merged, and a later plan did not ask for it. The one that asks again needs it again, also after a failure between.
-	work = bakeryWork(became("option_b", WorkMerged, 7))
+	// Its work ended, and a later plan did not ask for it. The one that asks again needs it again, also after a failure between.
+	// A closed one goes back: the owner decided.
 	clean := noPlan(NoPlanNothingAffected)
-	work.Projects = carried(t, bakery(), work, clean)
-	work.Projects = carried(t, clean, work, failed)
-	if got := carried(t, failed, work, bakery()); standing(got) != "earlier option_b merged done" {
-		t.Errorf("after it is needed again %q", standing(got))
+	for state, want := range map[string]string{WorkClosed: "requests option_b closed", WorkNotMade: "earlier option_b not_made done", WorkMerged: "earlier option_b merged done"} {
+		work = bakeryWork(became("option_b", state, 7))
+		work.Projects = carried(t, bakery(), work, clean)
+		work.Projects = carried(t, clean, work, failed)
+		if got := carried(t, failed, work, bakery()); standing(got) != want {
+			t.Errorf("%s, and needed again: %q", state, standing(got))
+		}
 	}
+	work = bakeryWork(became("option_b", WorkMerged, 7))
+	work.Projects = carried(t, bakery(), work, clean)
 	// Somebody corrects its state: it was never merged.
 	work.Projects[0].Earlier[0].State = WorkOpen
 	if got := carried(t, failed, work, bakery()); standing(got) != "requests option_b open" {
@@ -232,15 +237,15 @@ func TestAnEntryComesBack(t *testing.T) {
 	}
 }
 
-// Each merged one that the plan asks for is named with its project, and the tests are not.
+// Each one whose work ended and that the plan asks for is named with its project, and the tests are not.
 func TestStillAsked(t *testing.T) {
 	r := bakery()
 	second := without("option_b").Projects[0]
 	second.Dir = "cellar\x1b"
 	r.Projects = append(r.Projects, second)
 	work := bakeryWork(became("tests", WorkMerged, 1), became("common", WorkReady, 2), became("option_b", WorkMerged, 3))
-	work.Projects = append(work.Projects, WorkProject{Dir: second.Dir, Ecosystem: "bread", Requests: []Request{became("common", WorkMerged, 4)}})
-	want := []string{`project "." (bread), unit "option_b"`, `project "cellar\x1b" (bread), unit "common"`}
+	work.Projects = append(work.Projects, WorkProject{Dir: second.Dir, Ecosystem: "bread", Requests: []Request{became("common", WorkNotMade, 0)}})
+	want := []string{`project "." (bread), unit "option_b" (merged)`, `project "cellar\x1b" (bread), unit "common" (not_made)`}
 	if got := work.StillAsked(r); !slices.Equal(got, want) {
 		t.Errorf("it names %q, want %q", got, want)
 	}

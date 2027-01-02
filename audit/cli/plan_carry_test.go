@@ -100,13 +100,16 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}
 	})
 
-	// All is merged, a clean audit follows, and then the same fixes are needed again.
+	// The work has ended, one of them with nothing to do. A clean audit follows, and then the same fixes are needed again.
 	t.Run("needed again", func(t *testing.T) {
 		merged, was := work, work.Projects[0]
 		was.Requests = slices.Clone(requests)
 		for i := range was.Requests {
 			r := &was.Requests[i]
 			r.State, r.URL, r.Tests = remediationplan.WorkMerged, fmt.Sprintf("https://git.example/shop/pull/%d", 50+i), remediationplan.TestsPassed
+			if r.Unit == "removals" {
+				r.State, r.Number, r.URL, r.Tests, r.Note = remediationplan.WorkNotMade, 0, remediationplan.NoAddress, remediationplan.TestsNotRun, "Nothing to do: another one removes it."
+			}
 		}
 		merged.Projects, merged.PlanSHA256 = []remediationplan.WorkProject{was}, digest(plan)
 		folder := before(t, encodedWork(t, merged))
@@ -120,7 +123,7 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}
 		// Without the clean audit nobody knows whether the audit had the merges, so save names them.
 		folder = before(t, bytes.ReplaceAll(encodedWork(t, merged), []byte(digest(plan)), []byte(digest(old))))
-		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Merged, but the new plan still asks for it: project \".\" (npm), unit \"removals\". See whether the audited commit has that merge\n") {
+		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Work that ended, but the new plan still asks for it: project \".\" (npm), unit \"removals\" (not_made). See whether the audited commit has the merge, and whether the note still holds\n") {
 			t.Error(got.stderr)
 		}
 	})
@@ -136,6 +139,8 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}
 		torn := swapped(t, old, `"parent":"tests"`, `"parent":"nobody"`)
 		circle := swapped(t, old, `"parent":"tests"`, `"parent":"removals"`)
+		stepless := swapped(t, old, `"steps":[{`, `"steps":[],"left":[{`)
+		const back = "Put that plan back first, from Git or with audit plan save and the run that it came from. If somebody changed plan_sha256 in remediation-work.json, put the SHA-256 of that plan back before"
 		long := work
 		long.Projects = []remediationplan.WorkProject{work.Projects[0]}
 		for i := range 1400 { // without the spaces of the form in which Audit writes it, it is under the limit
@@ -154,10 +159,11 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}{
 			"no plan":                       {nil, encodedWork(t, work), "the plans folder has no " + planName + ". Put that plan back first"},
 			"an edited plan":                {swapped(t, old, `"target":"1.0.9"`, `"target":"1.0.8"`), encodedWork(t, work), "it is about plan " + digest(old)[:12]},
-			"a plan whose parts do not fit": {torn, encodedWork(t, about(torn)), "its parts do not fit together. Put back the plan that it was first, and its SHA-256 as plan_sha256"},
-			"a plan in a circle":            {circle, encodedWork(t, about(circle)), "its parts do not fit together. Put back the plan that it was first"},
+			"a plan whose parts do not fit": {torn, encodedWork(t, about(torn)), "its parts do not fit together. " + back},
+			"a plan in a circle":            {circle, encodedWork(t, about(circle)), "its parts do not fit together. " + back},
+			"a step that is gone":           {stepless, encodedWork(t, about(stepless)), "its parts do not fit together. " + back},
 			"too much written":              {old, compact.Bytes(), "would be over its limit of 1048576 bytes. Take entries of earlier plans out of it"},
-			"no JSON":                       {old[:len(old)/2], encodedWork(t, work), "Put that plan back first, from Git or with audit plan save and the run that it came from"},
+			"no JSON":                       {old[:len(old)/2], encodedWork(t, about(old[:len(old)/2])), "unexpected end of JSON input. " + back},
 			"an entry of no unit ":          {old, encodedWork(t, wrong), `unit "nobody": it is not in the plan. Correct it first`},
 		} {
 			folder := before(t, c.work)

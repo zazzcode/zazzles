@@ -77,8 +77,9 @@ fix, save that last audit too: the page then says so.
   the same change of a runtime. The name that the plan gives them does not count.
 - **The new plan does not have it:** the entry goes into the list `earlier` of the work file. The page shows it under "Pull requests of an earlier plan", with its link, its state and
   the reason. Audit closes and changes no pull request: closing one is your decision.
-- **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed. Only one that was merged and is listed as `done` stays there, apart from the tests: the new plan needs it again, so it begins without an entry.
-- **It is merged, and the new plan still asks for it:** the entry stays, and `save` names it. See whether the commit that Audit read has that merge. If not, audit one that has it. If it has, the change was lost again or did not help.
+- **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed. Only one that is listed as `done`, because it was merged or not made, stays there, apart from the tests: the new plan needs it again, so it begins without an entry.
+- **It is merged or not made, and the new plan still asks for it:** the entry stays, and `save` names it. See whether the commit that Audit read has the merge. If not, audit one that has it. If it has, the change was lost again or did not help.
+  For one that was not made, see whether its note still holds.
 
 An entry that somebody began is only left out when a newer entry names the same pull request, by its number and its address.
 For all this `save` needs the old plan. When it was changed or is missing, `save` changes nothing and exits 3: take the plan from Git or save its run again, and then save the new one.

@@ -153,20 +153,20 @@ func carryWork(folder string, work remediationplan.Work, now remediationplan.Rec
 	if err == nil {
 		err = json.Unmarshal(data, &old)
 	}
+	if err == nil {
+		if err := work.Check(old); err != nil {
+			return nil, fmt.Errorf("%s does not fit the plan that it is about: %w. Correct it first", planWorkName, err)
+		}
+		work, err = planpage.Titled(old, work)
+	}
 	if err != nil {
-		return nil, fmt.Errorf("work has begun, and Audit needs the plan that it is about to carry it over: %w. Put that plan back first, from Git or with audit plan save and the run that it came from", err)
+		return nil, fmt.Errorf("work has begun, and Audit needs the plan that it is about to carry it over: %w. Put that plan back first, from Git or with audit plan save and the run that it came from. "+
+			"If somebody changed plan_sha256 in %s, put the SHA-256 of that plan back before", err, planWorkName)
 	}
-	if err := work.Check(old); err != nil {
-		return nil, fmt.Errorf("%s does not fit the plan that it is about: %w. Correct it first", planWorkName, err)
-	}
-	titled, err := planpage.Titled(old, work)
-	if err != nil {
-		return nil, fmt.Errorf("%s was changed: %w. Put back the plan that it was first, and its SHA-256 as plan_sha256 into %s", planName, err, planWorkName)
-	}
-	return remediationplan.Carry(old, titled, now), nil
+	return remediationplan.Carry(old, work, now), nil
 }
 
-// carriedOver says in one line what became of the entries, and names each merged one that the new plan asks for all the same.
+// carriedOver says in one line what became of the entries, and names each one whose work ended and that the new plan asks for all the same.
 func carriedOver(work remediationplan.Work, now remediationplan.Record) string {
 	fit, earlier := 0, 0
 	for _, p := range work.Projects {
@@ -174,7 +174,7 @@ func carriedOver(work remediationplan.Work, now remediationplan.Record) string {
 	}
 	says := fmt.Sprintf("the work on an earlier plan was carried over. Entries that still fit: %d. Entries listed as earlier: %d", fit, earlier)
 	if again := work.StillAsked(now); len(again) > 0 {
-		says += ". Merged, but the new plan still asks for it: " + strings.Join(again, "; ") + ". See whether the audited commit has that merge"
+		says += ". Work that ended, but the new plan still asks for it: " + strings.Join(again, "; ") + ". See whether the audited commit has the merge, and whether the note still holds"
 	}
 	return says
 }

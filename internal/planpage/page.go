@@ -58,7 +58,7 @@ func WriteAgain(w io.Writer, r remediationplan.Record, old remediationplan.Work)
 }
 
 // Titled gives the work on a plan with the title of each pull request as the page of that plan has it. A word that the page does
-// not know leaves a hole in a title, and a later page shows no more of that plan than the titles. Another build can have made
+// not know leaves a hole in a title, and a later page shows no more of that plan than the titles. One without a title has its ID. Another build can have made
 // the plan, so Check cannot ask whether it holds. What the page stumbles over, such as a step that is gone, is damage.
 func Titled(r remediationplan.Record, work remediationplan.Work) (titled remediationplan.Work, err error) {
 	defer func() {
@@ -77,7 +77,7 @@ func Titled(r remediationplan.Record, work remediationplan.Work) (titled remedia
 			for _, named := range of.Requests {
 				for j := range requests {
 					if of.Dir == p.Dir && of.Ecosystem == p.Ecosystem && named.Unit == requests[j].Unit {
-						requests[j].Title = named.Title
+						requests[j].Title = cmp.Or(named.Title, named.Unit)
 					}
 				}
 			}

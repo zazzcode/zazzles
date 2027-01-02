@@ -69,7 +69,7 @@ var (
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
-// Why an entry of an earlier plan stands in Earlier: it is merged, the plan has other steps under its ID, the plan does not
+// Why an entry of an earlier plan stands in Earlier: its work ended, the plan has other steps under its ID, the plan does not
 // have it, or the project has no order now, so nobody knows.
 const (
 	EarlierDone      = "done"

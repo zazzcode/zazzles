@@ -196,7 +196,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "Why the plan does not have it. done: it is merged. replaced: the plan has other steps under its id. not_needed: the plan does not have it. no_order: Audit has no order for the project now, so nobody knows.",
+          "description": "Why the plan does not have it. done: it was merged or not made. replaced: the plan has other steps under its id. not_needed: the plan does not have it. no_order: Audit has no order for the project now, so nobody knows.",
           "type": "string",
           "enum": [
             "done",

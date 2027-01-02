@@ -13,8 +13,8 @@ import (
 // have the titles that the page of that plan gives them. Rule: an entry follows what its pull request does. When the new plan has
 // a pull request that does the same, the entry is about that one. Every other entry goes into Earlier with the reason, and one
 // that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan. Only one that was done
-// does not go back: a plan in between did not ask for it, so the plan that asks again needs it again. Every plan with a pull
-// request asks for the tests, so that says nothing about them.
+// does not go back: its work had ended, and a plan in between did not ask for it, so the plan that asks again needs it again.
+// Every plan with a pull request asks for the tests, so that says nothing about them.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
 	out := Work{Projects: []WorkProject{}}
@@ -64,17 +64,20 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 	return out.Once().Projects
 }
 
-// done tells an entry whose work a later plan did not ask for any more.
-func (e Earlier) done() bool { return e.Reason == EarlierDone && e.State == WorkMerged }
+// ended tells whether the remediation has nothing more to do for an entry. A closed one is left out: there the owner decided.
+func (r Request) ended() bool { return r.State == WorkMerged || r.State == WorkNotMade }
 
-// StillAsked names each planned pull request that is merged and that the plan asks for all the same, without the tests.
+// done tells an entry whose work had ended, and that a later plan did not ask for any more.
+func (e Earlier) done() bool { return e.Reason == EarlierDone && e.ended() }
+
+// StillAsked names each planned pull request whose work ended and that the plan asks for all the same, without the tests.
 func (w Work) StillAsked(r Record) []string {
 	var out []string
 	for _, p := range w.Projects {
 		for _, of := range r.Projects {
 			for _, e := range p.Requests {
-				if p.same(WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem}) && e.State == WorkMerged && of.unit(e.Unit).Kind != UnitTests {
-					out = append(out, fmt.Sprintf("project %q (%s), unit %q", p.Dir, p.Ecosystem, e.Unit))
+				if p.same(WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem}) && e.ended() && of.unit(e.Unit).Kind != UnitTests {
+					out = append(out, fmt.Sprintf("project %q (%s), unit %q (%s)", p.Dir, p.Ecosystem, e.Unit, e.State))
 				}
 			}
 		}
@@ -87,7 +90,7 @@ func (p Project) without(r Request) string {
 	switch {
 	case p.NoPlan != nil && p.NoPlan.Reason != NoPlanNothingAffected:
 		return EarlierNoOrder
-	case r.State == WorkMerged:
+	case r.ended():
 		return EarlierDone
 	case p.unit(r.Unit).ID != "":
 		return EarlierReplaced

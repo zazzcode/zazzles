@@ -216,7 +216,7 @@ saved plan was not changed.
 | `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
 | `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why: the work failed, it is held, or there was nothing to do |
 | `earlier[]` | Optional. What became of pull requests of earlier plans that this plan does not have, the newest first. `audit plan save` writes it. An entry has the fields of `requests[]`, and `title` is the one of the old page. When you write the pull request into `requests` again, the page leaves its entry here out, and the next `save` removes it |
-| `earlier[].reason` | `done`: it was merged, and the plan did not ask for it any more. `save` leaves it here also when a later plan asks for the same, apart from the tests. `replaced`: the plan has other steps under its `unit`. `not_needed`: the plan does not have it. `no_order`: Audit has no order for the project now, so nobody knows |
+| `earlier[].reason` | `done`: it was merged or not made, and the plan did not ask for it any more. `save` leaves it here also when a later plan asks for the same, apart from the tests. `replaced`: the plan has other steps under its `unit`. `not_needed`: the plan does not have it. `no_order`: Audit has no order for the project now, so nobody knows |
 | `earlier[].does` | The SHA-256 that names what the pull request does: its kind, its steps with package, files and target versions, and the change of a runtime. By it `save` finds a pull request that a later plan has again. Leave it as it is |
 | `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
 

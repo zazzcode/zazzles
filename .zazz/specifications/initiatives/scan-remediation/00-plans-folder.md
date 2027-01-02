@@ -84,8 +84,8 @@ An id has the place of the step in it, such as `option_b`. That place can change
 |---|---|---|---|
 | `planned`, without a note | Stays, or is left out | Gone. Nothing was done | Gone |
 | `open`, `ready` | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
-| `merged` | Stays | Into `earlier`, as `done` | The same |
-| `closed`, `not_made`, or `planned` with a note | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
+| `merged`, `not_made` | Stays | Into `earlier`, as `done` | The same |
+| `closed`, or `planned` with a note | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
 
 - **What somebody wrote is never lost.** It stands in `requests` or in `earlier`, with its state, number, address, tests and note. The one exception is a pull request that stands once, below. `name` and `title` are not kept in `requests`, because the new page has its own.
 - **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there. An entry of `requests` comes first.
@@ -94,10 +94,10 @@ An id has the place of the step in it, such as `option_b`. That place can change
   (`done`, `replaced`, `not_needed`, `no_order`) and `does`, the SHA-256 of what it does by the rule above. The reader takes v2 too, as a file without that list. Audit writes v3.
 - **A project that is clean now** (`nothing_affected`) is the last column. **A project without an order for any other reason, or one that the new plan does not have,** has all its begun entries in `earlier` with the reason `no_order`: nobody knows yet.
   The work file may therefore name a project that the plan does not have, when it has only `earlier`.
-- **An entry goes back** from `earlier` when the new plan has the same one again and no entry for it. **One with the reason `done` does not, apart from the tests** (review of the build, 2027-01-02). A plan in between did not ask for it, so a plan that asks again needs it again:
-  the merge was reverted, or an old lockfile came back. It keeps that reason, also when an audit in between fails. Otherwise the page would say that all is decided, and nobody would repair it.
+- **An entry goes back** from `earlier` when the new plan has the same one again and no entry for it. **One with the reason `done` does not, apart from the tests** (review of the build, 2027-01-02). Its work had ended, by a merge or because there was nothing to do, and a plan in between did not ask for it. So a plan that asks again needs it again:
+  the merge was reverted, or an old lockfile came back. A closed one goes back, because the owner decided. It keeps that reason, also when an audit in between fails. Otherwise the page would say that all is decided, and nobody would repair it.
   Every plan with a pull request asks for the tests, so a clean plan in between says nothing about them.
-- **A merged one that the very next plan still asks for stays,** because Audit cannot know why: the audited commit can lack the merge, or the change was lost again. `save` names each of them with its project, apart from the tests, and the Agent looks at the commit.
+- **One whose work ended and that the very next plan still asks for stays,** because Audit cannot know why: the audited commit can lack the merge, the change was lost again, or its note no longer holds. `save` names each of them with its project, apart from the tests, and the Agent looks at the commit and the note.
   **Limit:** it names them once, when it carries them over. The same `save` again does not.
 - **One real pull request stands once.** An entry of `earlier` with the number and address of one in `requests` is left out, on the page at once and in the file at the next `save`. So when the Agent brings its open pull request up to the new plan and writes the
   entry again, the old one goes. Two that go into `earlier` together both stay, because neither is newer and each can have its own note. So does one with the reason `no_order`: the project can come back, and a runtime that it shares with another project stands there too. It gets the state that

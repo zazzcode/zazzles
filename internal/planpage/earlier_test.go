@@ -2,6 +2,7 @@ package planpage
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestEarlierOnThePage(t *testing.T) {
 	text := plain(part(t, doc, "earlier"))
 	is(t, "the list", text, "Work on these began before the plan below was made. Audit closes and changes none of them. Closing one is your decision. "+
 		"Upgrade of glaze PR #1 open tests not run Root directory (npm) The plan below has other changes in its place. Held by the baker. "+
-		"Upgrade of salt PR #2 merged tests not run Root directory (npm) It is merged. If the plan below asks for the same, it is needed again. Held by the baker. "+
+		"Upgrade of salt PR #2 merged tests not run Root directory (npm) Its work ended with an earlier plan. If the plan below asks for the same, it is needed again. Held by the baker. "+
 		"Upgrade of rye not made Root directory (npm) The plan below does not need it. Held by the baker. "+
 		"Upgrade of oats planned Root directory (npm) The plan below does not need it. Held by the baker. "+
 		"Upgrade of ice PR #3 ready for your decision tests passed cellar directory (bread) Audit has no order for this project now, so whether it is still needed is not known. Held by the baker.")
@@ -118,5 +119,12 @@ func TestTitled(t *testing.T) {
 	}
 	if all := len(named.Projects[0].Requests) + len(named.Projects[1].Requests); n != all || n == 0 {
 		t.Errorf("%d of %d entries have the title of the page", n, all)
+	}
+	// The page of a damaged plan has none for a unit without steps.
+	at := slices.IndexFunc(r.Projects[0].Units, func(u plan.Unit) bool { return u.Kind == plan.UnitSteps })
+	r.Projects[0].Units[at].Steps = nil
+	w.Projects[0].Requests = []plan.Request{{Unit: r.Projects[0].Units[at].ID}}
+	if named, err = Titled(r, w); err != nil || named.Projects[0].Requests[0].Title != r.Projects[0].Units[at].ID {
+		t.Errorf("without steps the title is %+v, %v", named.Projects[0].Requests, err)
 	}
 }

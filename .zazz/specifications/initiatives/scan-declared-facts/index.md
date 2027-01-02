@@ -66,6 +66,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | --- | --- |
 | 2027-01-01 | [100 — JavaScript and TypeScript Axios URL methods](100-js-axios-url-methods.md) |
 | 2027-01-01 | [101 — PHP transfer names](101-php-transfer-names.md) |
+| 2027-01-01 | [102 — Python dependency markers](102-python-dependency-markers.md) |
 | 2027-01-01 | [83 — JavaScript and TypeScript logger options](83-js-log-options.md) |
 | 2027-01-01 | [84 — Morgan format names in JavaScript and TypeScript](84-morgan-formats.md) |
 | 2027-01-01 | [85 — Python decorators and base classes](85-python-class-names.md) |

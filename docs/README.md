@@ -50,8 +50,8 @@ The tools also work independently.
 - [Check runtime support](agent/running-a-remediation.md#check-runtime-support-before-selecting-packages)
   before selecting package changes. Follow the [remediation walkthrough](agent/running-a-remediation.md)
   for trials, comparison, verification, agent review and owner approval.
-- [From audit to fixed dependencies](dependency-remediation-flow.md) explains Audit, the
-  controller and the coding agent's responsibilities. [Workflow coverage](agent/how-it-works.md)
+- [From audit to fixed dependencies](dependency-remediation-flow.md) shows the whole way: audit, read the plan, let the
+  agent make each pull request, merge or close it, audit again. It also says who does what. [Workflow coverage](agent/how-it-works.md)
   explains evidence, qualification and recovery.
 - [Remediation philosophy](philosophy.md) describes repairs that preserve intended behavior
   and existing protection.

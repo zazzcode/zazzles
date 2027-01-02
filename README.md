@@ -75,7 +75,8 @@ audit run --target "$TARGET" --out "$AUDIT_RUN" --no-input --remediation-facts
 Open `$AUDIT_RUN/report.html` in your browser and start with the run conditions,
 coverage and runtime lifecycle. Keep the **complete run directory** as the
 baseline. It includes `findings.json`, `summary.md`, `digest.md`, `raw/` and any
-companion files, including `remediation.json` when available. Keep a separate
+companion files, including `remediation.json` when available. The plan of the repair is
+`remediation-plan.json`, and its page for you is `remediation-plan.html`. Keep a separate
 directory for each new audit. Retain the baseline revision and restrict access
 to raw evidence, which may contain private paths or registry data. CI can keep
 the full directory as an artifact even when a threshold is met or coverage is incomplete.
@@ -183,7 +184,7 @@ reviewed again. Once the review passes, the pull request waits for the owner, wh
 approves it and decides what to merge.
 [What the agent does, and why](docs/remediation/README.md) ·
 [From a fix to the owner's approval](docs/agent/running-a-remediation.md#from-a-fix-to-the-owners-approval) ·
-[From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
+[From audit to fixed dependencies, step by step](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 
 ## Code Scan
 

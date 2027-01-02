@@ -99,6 +99,25 @@ git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
 git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 ```
 
+## Install in a clone of the project
+
+A clone has the files that you committed, but not the programs in `.zazzles/bin/`. The installer also has no record there that the files
+are its own, so it stops with "ownership, content or mode conflict" ([issue 1113](https://github.com/zazzcode/zazzles/issues/1113)).
+Get Zazzles as in [Start here](#start-here), then remove the files that the installer owns, and install. In the clone, with the path of your
+Zazzles in the first line:
+
+```sh
+installer=/path/to/zazzles/agent/install/install.sh
+test -x "$installer" && chmod 644 .zazzles/.gitignore && rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder .zazzles/docs/remediation .zazzles/SETUP.md
+"$installer" install --target .
+git status --short
+```
+
+`chmod` is there because the installer asks for exactly this mode of the file, and on some computers a clone gives it another one. Use the
+version of Zazzles with which the project was installed. Then `git status` names none of these files. When it names some, you have another
+version, or somebody changed them in the project. Another version can also refuse the [saved plan](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project).
+If the project uses `--separate-setup`, use that option here too, and remove `.zazzles/REMEDIATION.md` in place of `.zazzles/SETUP.md`.
+
 ## AGENTS.md and CLAUDE.md
 
 Coding agents read `AGENTS.md` or `CLAUDE.md` in the root of the project when a session starts. The installer

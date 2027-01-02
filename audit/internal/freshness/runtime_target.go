@@ -60,13 +60,13 @@ func (s *Snapshot) supported(rt *RuntimeSchedule, at time.Time) []ScheduleLine {
 
 // TargetRule is what the rule for the end of life needs beside the schedule. Months is the limit.
 // Admit says whether the locked packages accept a line; nil accepts each one. Line is a line that a step
-// of the plan needs, in place of the smallest one. Named are the lines that the files of the project name already, so
-// no target is below them. One that is newer than each supported line is left out: no target can meet it.
+// of the plan needs, in place of the smallest one. Least is a line that the files of the project name already, so
+// no target is below it, unless there is no such line that the locked packages accept.
 type TargetRule struct {
 	Months int
 	Admit  func(line string) Admission
 	Line   string
-	Named  []string
+	Least  string
 }
 
 // Target applies the one rule for the end of life of every runtime. It compares the dates of the
@@ -99,10 +99,12 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 	above = slices.DeleteFunc(above, func(line ScheduleLine) bool {
 		return line.SecurityEnd == "" || key != "" && CompareLineKeys(line.Line, key) <= 0
 	})
-	for _, named := range rule.Named {
-		if len(above) > 0 && CompareLineKeys(named, above[0].Line) <= 0 {
-			above = slices.DeleteFunc(above, func(line ScheduleLine) bool { return CompareLineKeys(line.Line, named) < 0 })
-		}
+	refused := func(line ScheduleLine) bool {
+		return rule.Admit != nil && rule.Admit(line.Line) != Admission{}
+	}
+	tooLow := func(line ScheduleLine) bool { return CompareLineKeys(line.Line, rule.Least) < 0 }
+	if slices.ContainsFunc(above, func(line ScheduleLine) bool { return !tooLow(line) && !refused(line) }) {
+		above = slices.DeleteFunc(above, tooLow)
 	}
 	endsAfter := func(day time.Time) func(ScheduleLine) bool {
 		return func(line ScheduleLine) bool {
@@ -121,9 +123,6 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 		return choice
 	}
 	slices.Reverse(lines)
-	refused := func(line ScheduleLine) bool {
-		return rule.Admit != nil && rule.Admit(line.Line) != Admission{}
-	}
 	if !slices.ContainsFunc(lines, func(line ScheduleLine) bool { return !refused(line) }) {
 		newest := lines[len(lines)-1]
 		choice.Line, choice.End, choice.Reason = newest.Line, newest.SecurityEnd, reason

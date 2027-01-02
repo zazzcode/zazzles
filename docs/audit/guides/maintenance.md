@@ -35,10 +35,10 @@ the version was measured.
 
 - **A version that you measured comes first,** also when a file names an older one, because it is what really runs. Correct the files
   that name an older version. Else the next build brings it back.
-- **Files that name a newer version come before it,** when no version file or image still names the old one. You merged an upgrade then, and
-  did not deploy it yet. So Audit does not plan it again. Measure again after the deployment: Audit cannot see that a record is old. When
-  one file still names the old version, such as a `Dockerfile` with `node:18` beside a `.nvmrc` with 26, the next build brings it back. Then
-  the version that you measured counts, and the plan has the upgrade.
+- **Files that name a newer version come before it.** You merged an upgrade then, and did not deploy it yet. So Audit does not plan it
+  again. Measure again after the deployment: Audit cannot see that a record is old.
+  Look at the files that the page lists beside the version. A `Dockerfile` with `node:18` beside a `.nvmrc` with 26 brings Node 18 back with
+  the next build. Audit lists it, and plans no change of it.
 - **Did you measure on several machines?** Of one version line, such as 24.1.0 and 24.4.1, the lowest release counts. Different lines,
   such as Node 22 in production and 24 in staging, say nothing, and Audit goes on to your files.
 - **Composer obeys `config.platform.php`, whatever you measured.** When it names an older PHP than the one that runs, raise it first. Else
@@ -54,11 +54,9 @@ the version was measured.
   the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
   `node:18` beside a `Dockerfile.dev` with `node:24`. Another one is a `.python-version` with 3.11 beside a `Pipfile.lock` with 3.12. When version files
-  disagree, the lowest version that you support does not count either: your project uses one of the versions that the files name. When the
-  support of each of them has ended or ends soon, the plan has the upgrade, from the oldest one.
-- **No upgrade goes below a version that your project names** in a version file, in an image or as the lowest version that you support. With
-  Node 18 measured and `node:26` in a `Dockerfile.dev`, the plan goes to 26. CI does not count here, and neither
-  does a version that is newer than each supported one.
+  disagree, the lowest version that you support does not count either: your project uses one of the versions that the files name. No
+  upgrade goes below the newest of them, as far as your locked packages accept it. When the support of each of them has ended or ends
+  soon, the plan has the upgrade, from the oldest one.
 - **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support. The run

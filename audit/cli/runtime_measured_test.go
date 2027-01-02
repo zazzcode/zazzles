@@ -201,65 +201,35 @@ func TestNoTargetBelowAPin(t *testing.T) {
 	}
 }
 
-// TestNoTargetBelowTheProject: an upgrade never goes below a range, an image or a version file of the project, wherever it stands in
-// the order. A newer file does not hide the upgrade when another one still names the release that runs.
-func TestNoTargetBelowTheProject(t *testing.T) {
+// TestARangeAheadOfWhatRuns: the lowest version that the project allows can be newer than what runs too. Then the plan has no upgrade,
+// and never one to a line that the project does not allow.
+func TestARangeAheadOfWhatRuns(t *testing.T) {
 	parallel(t)
-	node := func(engines string, files map[string]string) func(*testing.T, string) string {
-		return func(t *testing.T, measured string) string {
+	const requires = "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.14\"\ndependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0\"]\n"
+	for name, run := range map[string]func(*testing.T) string{
+		"node": func(t *testing.T) string {
 			return nodeFixtureRun(t, "node-ordering", func(target string) {
-				withFiles(t, files)(target)
-				if engines != "" {
-					editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) { doc["engines"] = map[string]any{"node": engines} })
-				}
-			}, measuredFlags(t, "node", measured)...)
-		}
-	}
-	php := func(require, platform string, files map[string]string) func(*testing.T, string) string {
-		return func(t *testing.T, measured string) string {
+				withFiles(t, map[string]string{".nvmrc": ""})(target)
+				editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) { doc["engines"] = map[string]any{"node": ">=26"} })
+			}, measuredFlags(t, "node", "18.19.0")...)
+		},
+		"php": func(t *testing.T) string {
 			return phpFixtureRun(t, "php-conflict", func(target string) {
-				for name, content := range files {
-					put(t, filepath.Join(target, name), []byte(content))
-				}
 				editJSON(t, filepath.Join(target, "composer.json"), func(doc map[string]any) {
 					delete(doc, "config")
-					if platform != "" {
-						doc["config"] = map[string]any{"platform": map[string]any{"php": platform}}
-					}
-					if require != "" {
-						doc["require"].(map[string]any)["php"] = require
-					}
+					doc["require"].(map[string]any)["php"] = ">=8.5"
 				})
 				editJSON(t, filepath.Join(target, "composer.lock"), func(doc map[string]any) { delete(doc, "platform-overrides") })
-			}, measuredFlags(t, "php", measured)...)
-		}
-	}
-	python := func(files map[string]string) func(*testing.T, string) string {
-		return func(t *testing.T, measured string) string {
-			return measuredPythonRunOn(t, withPythonFiles(t, files), measured)
-		}
-	}
-	const requires = "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.14\"\ndependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0\"]\n"
-	for _, tc := range []struct {
-		name, measured, target string
-		run                    func(*testing.T, string) string
-	}{
-		{"node, a range", "18.19.0", "26.x", node(">=26", nil)},
-		{"node, an image", "18.19.0", "26.x", node("", map[string]string{".nvmrc": "18.19.0\n", "Dockerfile": "FROM node:26\n"})},
-		{"node, an old image beside a newer file", "18.19.0", "26.x", node("", map[string]string{".nvmrc": "26.1.0\n", "Dockerfile": "FROM node:18\n"})},
-		{"node, a file with an unknown line", "18.19.0", "26.x", node("", map[string]string{".nvmrc": "26.1.0\n", ".node-version": "99.0.0\n"})},
-		{"node, only an unknown line", "18.19.0", "24.x", node("", map[string]string{".nvmrc": "99.0.0\n", "Dockerfile": "FROM node:18\n"})},
-		{"php, a range", "8.1.27", "8.5.x", php(">=8.5", "", nil)},
-		{"php, an image", "8.1.27", "8.5.x", php("", "8.1.27", map[string]string{"Dockerfile": "FROM php:8.5\n"})},
-		{"php, a version file", "8.1.27", "8.5.x", php("", "8.1.27", map[string]string{".php-version": "8.5\n"})},
-		{"php, an old image beside a newer setting", "8.1.27", "8.5.x", php("", "8.5.1", map[string]string{"Dockerfile": "FROM php:8.1\n"})},
-		{"python, a range", "3.9.18", "3.14.x", python(map[string]string{".python-version": "", "pyproject.toml": requires})},
-		{"python, an old image beside a newer file", "3.9.18", "3.14.x", python(map[string]string{".python-version": "3.14.0\n", "Dockerfile": "FROM python:3.9\n"})},
+			}, measuredFlags(t, "php", "8.1.27")...)
+		},
+		"python": func(t *testing.T) string {
+			return measuredPythonRunOn(t, withPythonFiles(t, map[string]string{".python-version": "", "pyproject.toml": requires}), "3.9.18")
+		},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			parallel(t)
-			out := tc.run(t, tc.measured)
-			if rt := baselineOf(t, out); rt.Current != tc.measured || rt.Recommended != tc.target || rt.Upgrade == "" {
+			out := run(t)
+			if rt := baselineOf(t, out); rt.CurrentBasis != "floor" || rt.Upgrade != "" {
 				t.Errorf("%+v", rt)
 			}
 			replaysExactly(t, out)
@@ -268,19 +238,30 @@ func TestNoTargetBelowTheProject(t *testing.T) {
 }
 
 // TestVersionFilesThatAllEnded: version files name different lines, and each of them has ended. An upgrade is needed whichever file is
-// right, so the plan has it, from the oldest one. The page names both files.
+// right, so the plan has it, from the oldest one. The page names both files. Another file with a newer version changes nothing.
 func TestVersionFilesThatAllEnded(t *testing.T) {
 	parallel(t)
+	node := func(engines string, files map[string]string) func(*testing.T) string {
+		return func(t *testing.T) string {
+			return nodeFixtureRun(t, "node-ordering", func(target string) {
+				withFiles(t, files)(target)
+				if engines != "" {
+					editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) { doc["engines"] = map[string]any{"node": engines} })
+				}
+			})
+		}
+	}
 	for _, tc := range []struct {
 		name, current, target, other string
 		run                          func(*testing.T) string
 	}{
-		{"node", "16.20.0", "24.x", "18.19.0 in .node-version", func(t *testing.T) string {
-			return nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "16.20.0\n", ".node-version": "18.19.0\n"}))
-		}},
-		{"node, the other way round", "18.19.0", "24.x", "20.1.0 in .nvmrc", func(t *testing.T) string {
-			return nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "20.1.0\n", ".node-version": "18.19.0\n"}))
-		}},
+		{"node", "16.20.0", "24.x", "18.19.0 in .node-version", node("", map[string]string{".nvmrc": "16.20.0\n", ".node-version": "18.19.0\n"})},
+		{"node, the other way round", "18.19.0", "24.x", "20.1.0 in .nvmrc", node(">=24", map[string]string{".nvmrc": "20.1.0\n", ".node-version": "18.19.0\n"})},
+		{"node, a newer line ends before an older one", "18.19.0", "26.x", "25.1.0 in .node-version", node("", map[string]string{".nvmrc": "18.19.0\n", ".node-version": "25.1.0\n"})},
+		{"node, an image for development", "16.20.0", "24.x", "18.19.0 in .node-version", node("", map[string]string{".nvmrc": "16.20.0\n", ".node-version": "18.19.0\n",
+			"Dockerfile": "FROM node:18\n", "Dockerfile.dev": "FROM node:24\n"})},
+		{"node, an image that is not known", "16.20.0", "24.x", "18.19.0 in .node-version", node(">=27", map[string]string{".nvmrc": "16.20.0\n", ".node-version": "18.19.0\n",
+			"Dockerfile": "ARG B\nFROM $B\n"})},
 		{"python", "3.8.9", "3.13.x", "3.9.7 in Pipfile.lock", func(t *testing.T) string {
 			return pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil),
 				withPythonFiles(t, map[string]string{".python-version": "3.8.9\n", "Pipfile.lock": pipfileLockOn("3.9.7")}))

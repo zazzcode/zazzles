@@ -55,8 +55,9 @@ runtime, the target is the line of that release. Bring each `eol` pin and floor 
 hold when the support of that line has ended, or ends within the [months of the setting](../audit/guides/maintenance.md#when-audit-plans-an-upgrade-of-the-runtime):
 then an upgrade is needed.
 
-When the files name a newer version than the measured one, and no version file or image still names the old one, Audit goes by the files.
-The new version is then merged and not deployed yet, so there is nothing to upgrade. Measure again after the deployment.
+When the files name a newer version than the measured one, Audit goes by the files. The new version is then merged and not deployed yet,
+so the plan has no upgrade. Bring each `eol` pin and image of the project to the version that Audit goes by. Measure again after the
+deployment.
 
 Else use the Audit target by default. It is the smallest supported line with
 [enough support](../audit/reference/rules/runtime.md#runtime-target) that the locked packages accept.

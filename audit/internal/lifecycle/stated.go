@@ -85,11 +85,9 @@ type Statement struct {
 	// Closed is the place in which something was not read before a version was found. That place and
 	// the later ones state nothing. Only the floor is asked after it.
 	Closed string
-	// Lines are the lines that the pins, the images and the floor of the project name, the oldest first, whatever states the
-	// version. No target is below them. CI is not asked: it can be there for a tool only.
-	Lines []string
-	// Oldest is the pin with the oldest line when the pins name different ones and so state nothing. The floor is
-	// then not asked: the project uses one of those lines, and a floor is none of them.
+	// Split is the newest line that the pins name when they name different ones and so state nothing. The floor is
+	// then not asked: the project uses one of those lines, and a floor is none of them. Oldest is the pin with the oldest line.
+	Split  string
 	Oldest *Statement
 }
 
@@ -123,11 +121,9 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 		if s.runtime != runtime || s.place != PlaceMeasured {
 			continue
 		}
-		// Rule: files that state a newer version are ahead of what runs, when each pin and image does. It has to be
-		// deployed, not upgraded. When one still names the version that runs, the next build brings that one back.
-		if seen := s.ask(asked[i], limits, project); seen.Place != "" && (out.Place == "" || out.Place == PlaceFloor ||
-			!newer(out.Version, seen.Version) || stillNamed(order, asked, project, runtime, out.Version, seen.Version)) {
-			seen.Oldest = out.Oldest
+		// Rule: the newer one of what runs and of what the files state counts. Files that are ahead have to be deployed, not upgraded.
+		if seen := s.ask(asked[i], limits, project); seen.Place != "" && !newer(out.Version, seen.Version) {
+			seen.Split, seen.Oldest = out.Split, out.Oldest
 			out = seen
 		}
 	}
@@ -137,42 +133,15 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 	if out.Oldest != nil {
 		out.Oldest.Others = others(order, asked, *out.Oldest)
 	}
-	for i, s := range order {
-		if s.runtime == runtime && slices.Contains([]string{PlacePin, PlaceImage, PlaceFloor}, s.place) {
-			for _, d := range s.governing(asked[i], project) {
-				if lines := linesOf(d); len(lines) > 0 {
-					out.Lines = append(out.Lines, slices.MinFunc(lines, freshness.CompareLineKeys))
-				}
-			}
-		}
-	}
-	slices.SortFunc(out.Lines, freshness.CompareLineKeys)
-	out.Lines = slices.Compact(out.Lines)
 	return out
-}
-
-// stillNamed reports whether a pin or an image names the version that was measured, or an older one, beside a newer
-// one that the files state.
-func stillNamed(order []statedSource, asked [][]model.RuntimeDeclaration, project, runtime, stated, measured string) bool {
-	for i, s := range order {
-		if s.runtime == runtime && (s.place == PlacePin || s.place == PlaceImage) &&
-			slices.ContainsFunc(s.governing(asked[i], project), func(d model.RuntimeDeclaration) bool {
-				version, _ := namedVersion(d)
-				agrees := !newer(version, stated) && !newer(stated, version) // 24 and 24.11.1
-				return version != "" && !agrees && !newer(version, measured)
-			}) {
-			return true
-		}
-	}
-	return false
 }
 
 // inFiles asks each place but the measured one.
 func inFiles(order []statedSource, asked [][]model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
 	var out Statement
-	var oldest *Statement // of pins that name different lines
+	var split Statement // of pins that name different lines
 	for i, s := range order {
-		if s.runtime != runtime || s.place == PlaceMeasured || s.place == PlacePin && oldest != nil {
+		if s.runtime != runtime || s.place == PlaceMeasured || s.place == PlacePin && split.Split != "" {
 			continue
 		}
 		if out.Place == "" && slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
@@ -181,7 +150,7 @@ func inFiles(order []statedSource, asked [][]model.RuntimeDeclaration, limits []
 		switch {
 		case out.Place != "":
 		case s.place == PlaceFloor:
-			if floor != "" && oldest == nil {
+			if floor != "" && split.Split == "" {
 				out.Place, out.Version, out.Kind = s.place, floor, "floor"
 				if len(asked[i]) > 0 {
 					out.Declaration = asked[i][0]
@@ -192,10 +161,12 @@ func inFiles(order []statedSource, asked [][]model.RuntimeDeclaration, limits []
 			if out.Place == PlacePin && !s.obeyed {
 				out = withOtherPins(order, asked, i, out)
 			}
-			oldest = cmp.Or(oldest, out.Oldest)
+			if split.Split == "" {
+				split = out
+			}
 		}
 	}
-	out.Oldest = oldest
+	out.Split, out.Oldest = split.Split, split.Oldest
 	return out
 }
 
@@ -214,7 +185,14 @@ func withOtherPins(order []statedSource, asked [][]model.RuntimeDeclaration, i i
 	}) {
 		return answer
 	}
-	return Statement{Oldest: oldestNamed(answer.Place, rows)}
+	return disagreeing(answer.Place, rows)
+}
+
+func newestLine(a, b string) string {
+	if freshness.CompareLineKeys(a, b) < 0 {
+		return b
+	}
+	return a
 }
 
 // newer compares two versions as far as both go: 24.1.0 is not newer than 24, because 24 can be each of its releases.
@@ -236,7 +214,8 @@ func (s statedSource) has(d model.RuntimeDeclaration) bool {
 }
 
 // ask gives the answer of one question. A file that was not read can name any version, so the question
-// has no answer when it meets one before it has a version.
+// has no answer when it meets one before it has a version. A Dockerfile whose last stage is an image of the
+// runtime answers with that one, and its earlier stages are not asked.
 func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, project string) Statement {
 	if s.reach == everywhere {
 		if s.unread(limits, "") {
@@ -244,11 +223,20 @@ func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, proj
 		}
 		return s.answer(rows)
 	}
+	final := map[string]bool{}
+	for _, d := range rows {
+		final[d.File] = final[d.File] || d.StageRole == "final"
+	}
 	for _, dir := range selfAndAncestors(project) {
 		if s.unread(limits, dir) {
 			return Statement{Closed: s.place}
 		}
-		here := s.in(rows, dir)
+		var here []model.RuntimeDeclaration
+		for _, d := range rows {
+			if path.Dir(d.File) == dir && (d.StageRole != "build" || !final[d.File]) {
+				here = append(here, d)
+			}
+		}
 		if out := s.answer(here); out.Place != "" || len(here) > 0 && (s.reach == nearest || s.place == PlacePin) {
 			return out
 		}
@@ -268,32 +256,6 @@ func (s statedSource) unread(limits []string, dir string) bool {
 		return named && slices.Contains(s.files, cmp.Or(platform.FileKind(file), path.Base(file))) &&
 			(s.reach == everywhere || path.Dir(file) == dir)
 	})
-}
-
-// in has the declarations of one directory that a question asks. A Dockerfile whose last stage is an image of the
-// runtime answers with that one, and its earlier stages are not asked.
-func (s statedSource) in(rows []model.RuntimeDeclaration, dir string) []model.RuntimeDeclaration {
-	final := map[string]bool{}
-	for _, d := range rows {
-		final[d.File] = final[d.File] || d.StageRole == "final"
-	}
-	var out []model.RuntimeDeclaration
-	for _, d := range rows {
-		if path.Dir(d.File) == dir && (d.StageRole != "build" || !final[d.File]) {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// governing has the declarations of the nearest directory, from the project up, that has any.
-func (s statedSource) governing(rows []model.RuntimeDeclaration, project string) []model.RuntimeDeclaration {
-	for _, dir := range selfAndAncestors(project) {
-		if here := s.in(rows, dir); len(here) > 0 {
-			return here
-		}
-	}
-	return nil
 }
 
 // answer gives the version that the declarations name together. They have to name one line. The only
@@ -325,7 +287,7 @@ func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 		version, exact := namedVersion(d)
 		if line != "" && line != d.Normalized[0] {
 			if s.place == PlacePin {
-				return Statement{Oldest: oldestNamed(s.place, counted)}
+				return disagreeing(s.place, counted)
 			}
 			return Statement{}
 		}
@@ -384,7 +346,7 @@ func NamedIn(rows []model.RuntimeDeclaration, project string) []Named {
 			}
 			n := Named{Place: s.place, Lines: namedLines(d), Declaration: d}
 			if slices.Contains(rangeKinds, d.Kind) {
-				n.Range, n.Lines = d.Text(), linesOf(d)
+				n.Range, n.Lines = d.Text(), d.Normalized
 				if specifier, ok := PythonRequires(d); ok {
 					n.Range = specifier
 				}
@@ -397,28 +359,23 @@ func NamedIn(rows []model.RuntimeDeclaration, project string) []Named {
 	return out
 }
 
-// linesOf gives the lines that a declaration names or, for a range, those that it allows, where they are known.
-func linesOf(d model.RuntimeDeclaration) []string {
-	if slices.Contains(rangeKinds, d.Kind) {
-		return d.Normalized
-	}
-	return namedLines(d)
-}
-
-// oldestNamed gives the declaration of the oldest line among those that name one.
-func oldestNamed(place string, rows []model.RuntimeDeclaration) *Statement {
-	var oldest *Statement
+// disagreeing is what pins of different lines state: no version, the newest line and the pin with the oldest one.
+func disagreeing(place string, rows []model.RuntimeDeclaration) Statement {
+	var out Statement
 	for _, d := range rows {
 		version, exact := namedVersion(d)
-		if version == "" || oldest != nil && freshness.CompareLineKeys(d.Normalized[0], oldest.Declaration.Normalized[0]) >= 0 {
+		if version == "" {
 			continue
 		}
-		oldest = &Statement{Place: place, Version: version, Kind: "line", Declaration: d}
-		if exact {
-			oldest.Kind = "exact"
+		out.Split = newestLine(out.Split, d.Normalized[0])
+		if out.Oldest == nil || freshness.CompareLineKeys(d.Normalized[0], out.Oldest.Declaration.Normalized[0]) < 0 {
+			out.Oldest = &Statement{Place: place, Version: version, Kind: "line", Declaration: d}
+			if exact {
+				out.Oldest.Kind = "exact"
+			}
 		}
 	}
-	return oldest
+	return out
 }
 
 // versionStart is the version at the start of a text, after an operator or a v.

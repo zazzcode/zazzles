@@ -22,8 +22,9 @@ making changes, including both dependency scopes and their original advisory IDs
   the line of that release. Bring each `eol` pin and floor of the project to it, and no further. Measured releases of
   different lines state nothing. Then Audit goes by the files.
 - **Files can be ahead of what runs,** after a merge and before the next deployment. When the files name a newer version
-  than the measured one, and no version file or image still names the old one, Audit goes by the files. Change no runtime
-  file for the older release. Tell the owner that the new version is not deployed yet.
+  than the measured one, Audit goes by the files. Change no runtime file to the older release. Bring each `eol` pin and
+  image of the project to the version that Audit goes by, and no further. Tell the owner that the new version is not
+  deployed yet.
 - After the owner has deployed an upgrade, measure again and record it with `--runtime-evidence`. Audit cannot see that a record is old.
 - Composer obeys `config.platform.php`, whatever was measured. When its value does not allow a release that the plan
   names, set it to the measured release in the same draft.

@@ -10,7 +10,7 @@ import (
 
 // TestMeasuredComesFirst: one measured release wins over each other place alone, and that place stands beside it. Of two
 // of one line the lowest counts. Two of different lines state nothing, and the other place is asked as if nobody had measured.
-// One that is older than a file says that the file is not deployed yet, so the file counts. A floor is no such file.
+// One that is older than what a file states says that the file is not deployed yet, so the file counts.
 func TestMeasuredComesFirst(t *testing.T) {
 	const ci = ".github/workflows/ci.yml"
 	type place struct{ name, file, content, alone, text string }
@@ -138,9 +138,9 @@ func TestPinsThatDisagree(t *testing.T) {
 	}
 }
 
-// TestTheNewestLine: the newest line that a pin, an image or the floor names is kept, whatever states the version. Of pins that name
-// different lines the oldest is kept too. CI gives no such line, and neither does an earlier stage of a Dockerfile.
-func TestTheNewestLine(t *testing.T) {
+// TestPinsOfDifferentLines: when pins name different lines, the newest line and the oldest pin are kept, whatever states the
+// version then. Pins that agree, and the one that Composer obeys, keep none. Only the first line of a version file counts.
+func TestPinsOfDifferentLines(t *testing.T) {
 	lock := func(version string) string { return `{"_meta":{"requires":{"python_full_version":"` + version + `"}}}` }
 	for _, tc := range []struct {
 		name, runtime, measured string
@@ -152,15 +152,9 @@ func TestTheNewestLine(t *testing.T) {
 		{"and an older image", "node", "", map[string]string{".nvmrc": "24.1.0", ".node-version": "26.1.0", "Dockerfile": "FROM node:22"}, "image 22 line Dockerfile", "26", "pin 24.1.0 exact .nvmrc"},
 		{"and a measured release", "python", "3.9.1", map[string]string{".python-version": "3.14.1", "Pipfile.lock": lock("3.13.7")}, "measured 3.9.1 exact", "3.14", "pin 3.13.7 exact Pipfile.lock"},
 		{"the lock has the newest", "python", "", map[string]string{".python-version": "3.9.1", "Pipfile.lock": lock("3.13.7")}, "", "3.13", "pin 3.9.1 exact .python-version"},
-		{"they agree", "python", "", map[string]string{".python-version": "3.13", "Pipfile.lock": lock("3.13.7")}, "pin 3.13 line .python-version", "3.13", ""},
-		{"Composer obeys one", "php", "", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.1.2"}}}`, ".php-version": "8.3"}, "pin 8.1.2 exact composer.json", "8.3", ""},
-		{"a newer image", "php", "", map[string]string{".php-version": "8.1.2", "Dockerfile": "FROM php:8.5-fpm"}, "pin 8.1.2 exact .php-version", "8.5", ""},
-		{"an image for development", "node", "", map[string]string{".nvmrc": "18.1.0", "Dockerfile": "FROM node:18", "Dockerfile.dev": "FROM node:26"}, "pin 18.1.0 exact .nvmrc", "26", ""},
-		{"an earlier stage", "node", "", map[string]string{".nvmrc": "18.1.0", "Dockerfile": "FROM node:26 AS build\nFROM node:18\n"}, "pin 18.1.0 exact .nvmrc", "18", ""},
-		{"CI", "node", "", map[string]string{".nvmrc": "18.1.0", ".github/workflows/ci.yml": workflow("node", "26")}, "pin 18.1.0 exact .nvmrc", "18", ""},
-		{"a range of Node", "node", "18.19.0", map[string]string{"package.json": `{"engines":{"node":">=26"}}`}, "measured 18.19.0 exact", "26", ""},
-		{"a range of PHP", "php", "8.1.27", map[string]string{"composer.json": `{"require":{"php":"^8.2 || ^8.5"}}`}, "measured 8.1.27 exact", "8.2", ""},
-		{"a range of Python", "python", "3.9.18", map[string]string{"pyproject.toml": "[project]\nrequires-python = \">=3.14,<4\"\n"}, "measured 3.9.18 exact", "3.14", ""},
+		{"a second line in a version file", "python", "", map[string]string{".python-version": "3.8.9\n3.14.1\n", "Pipfile.lock": lock("3.9.7")}, "", "3.9", "pin 3.8.9 exact .python-version"},
+		{"they agree", "python", "", map[string]string{".python-version": "3.13", "Pipfile.lock": lock("3.13.7")}, "pin 3.13 line .python-version", "", ""},
+		{"Composer obeys one", "php", "", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.1.2"}}}`, ".php-version": "8.3"}, "pin 8.1.2 exact composer.json", "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var observed []model.RuntimeObservation
@@ -168,44 +162,12 @@ func TestTheNewestLine(t *testing.T) {
 				observed = []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: tc.runtime, Version: tc.measured, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
 			}
 			got := ask(captured(t, tc.tree, observed, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]}), ".", tc.runtime, "1.0.0")
-			oldest, newest := "", ""
-			if len(got.Lines) > 0 {
-				newest = got.Lines[len(got.Lines)-1]
-			}
+			oldest := ""
 			if got.Oldest != nil {
 				oldest = said(*got.Oldest)
 			}
-			if said(got) != tc.want || newest != tc.newest || oldest != tc.oldest {
-				t.Errorf("%q, newest %q, oldest %q, want %q, %q and %q", said(got), newest, oldest, tc.want, tc.newest, tc.oldest)
-			}
-		})
-	}
-}
-
-// TestFilesAreAheadOnlyTogether: a newer pin or image counts before the measured release only when no other one still names that
-// release, or an older one. CI and a floor can name an older line.
-func TestFilesAreAheadOnlyTogether(t *testing.T) {
-	for _, tc := range []struct {
-		name, runtime, measured string
-		tree                    map[string]string
-		want                    string
-	}{
-		{"an old image", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", "Dockerfile": "FROM node:18"}, "measured 18.19.0 exact"},
-		{"an older image", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", "Dockerfile": "FROM node:16.20.0"}, "measured 18.19.0 exact"},
-		{"one of two images", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", "Dockerfile": "FROM node:26", "Dockerfile.old": "FROM node:18"}, "measured 18.19.0 exact"},
-		{"an image on the way", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", "Dockerfile": "FROM node:24"}, "pin 26.1.0 exact .nvmrc"},
-		{"an image that names the line", "node", "24.5.0", map[string]string{".nvmrc": "24.11.1", "Dockerfile": "FROM node:24"}, "pin 24.11.1 exact .nvmrc"},
-		{"an old image of the same line", "node", "24.5.0", map[string]string{".nvmrc": "24.11.1", "Dockerfile": "FROM node:24.5.0"}, "measured 24.5.0 exact"},
-		{"an old CI", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", ".github/workflows/ci.yml": workflow("node", "18")}, "pin 26.1.0 exact .nvmrc"},
-		{"an old floor", "node", "18.19.0", map[string]string{".nvmrc": "26.1.0", "package.json": `{"engines":{"node":">=18"}}`}, "pin 26.1.0 exact .nvmrc"},
-		{"PHP", "php", "8.1.27", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.5.1"}}}`, "Dockerfile": "FROM php:8.1"}, "measured 8.1.27 exact"},
-		{"PHP, a version file beside Composer's", "php", "8.1.27", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.5.1"}}}`, ".php-version": "8.1"}, "measured 8.1.27 exact"},
-		{"Python", "python", "3.9.18", map[string]string{".python-version": "3.14.0", "Dockerfile": "FROM python:3.9"}, "measured 3.9.18 exact"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			observed := []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: tc.runtime, Version: tc.measured, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
-			if got := said(ask(captured(t, tc.tree, observed, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]}), ".", tc.runtime, "1.0.0")); got != tc.want {
-				t.Errorf("%q, want %q", got, tc.want)
+			if said(got) != tc.want || got.Split != tc.newest || oldest != tc.oldest {
+				t.Errorf("%q, newest %q, oldest %q, want %q, %q and %q", said(got), got.Split, oldest, tc.want, tc.newest, tc.oldest)
 			}
 		})
 	}

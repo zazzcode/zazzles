@@ -2365,14 +2365,14 @@
           }
         },
         "observed": {
-          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. When they name one line, the lowest is the bound value, unless the files state a newer version and none names the old one; stated_by then has the place measured.",
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. When they name one line, the lowest is the bound value, unless a file states a newer version; stated_by then has the place measured.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeObserved"
           }
         },
         "limits": {
-          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), no_maintained_line (the schedule has no supported line, so there is no target), no_line_with_longer_support (the current line has ended or is due, and no supported line above it ends later, so there is no target), no_compatible_maintained_line (locked packages refuse each line that has enough support, so the target is the newest of them), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (Audit projects at most three Python lines, and larger ones are left), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound, unless both lines are due).",
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), no_maintained_line (the schedule has no supported line, so there is no target), no_line_with_longer_support (the current line has ended or is due, and no supported line above it ends later, so there is no target), no_compatible_maintained_line (locked packages refuse each line that has enough support, so the target is the newest of them), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (Audit projects at most three Python lines, and larger ones are left), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
           "type": "array",
           "items": {
             "type": "string"

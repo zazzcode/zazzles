@@ -125,8 +125,8 @@ func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline, rows []json.
 	}
 	moved := base.Evaluated != "" && base.Evaluated != base.Current ||
 		plan != nil && slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" })
-	// Audit takes a file beside a measured release only when it is ahead of it, or when nobody knows which release counts.
-	filesCount := !moved && slices.Contains([]string{"pin", "image", "ci"}, base.StatedBy.Place)
+	// Audit goes by the files beside a measured release only when they are ahead of it, or when nobody knows which release counts.
+	filesCount := !moved && base.StatedBy.Place != "" && base.StatedBy.Place != "measured"
 	switch {
 	case slices.Contains(statuses, "eol") && !filesCount:
 		layer.State = runtimeRequired

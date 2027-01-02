@@ -96,7 +96,7 @@ func workflow(runtime, version string) string {
 
 // TestStatedOrder adds one place after the other, from the last of the order to the first. The
 // project is a folder below the root, so that the files above it are asked too. The
-// measured release is older than each file, so it counts only beside the floor.
+// measured release is older than what each file states, so none of them gives way to it.
 func TestStatedOrder(t *testing.T) {
 	type step struct {
 		file, content string
@@ -146,11 +146,8 @@ func TestStatedOrder(t *testing.T) {
 				t.Errorf("measured: %q, want %q", got, want)
 			}
 			tree[tc.floorFile] = tc.floorText
-			if got := said(ask(captured(t, tree, nil, project), "app", runtime, tc.floor)); got != tc.floorWant {
+			if got := said(ask(captured(t, tree, observed, project), "app", runtime, tc.floor)); got != tc.floorWant {
 				t.Errorf("floor: %q, want %q", got, tc.floorWant)
-			}
-			if got, want := said(ask(captured(t, tree, observed, project), "app", runtime, tc.floor)), "measured "+tc.measured+" exact"; got != want {
-				t.Errorf("floor, and measured: %q, want %q", got, want)
 			}
 			for _, s := range tc.steps {
 				tree[s.file] = s.content

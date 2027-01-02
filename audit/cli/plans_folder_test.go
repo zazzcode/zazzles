@@ -354,7 +354,6 @@ func TestInterruptedSave(t *testing.T) {
 	}
 }
 
-// The Agent reads the plan where the run is not, such as in a fresh clone.
 // Both tools can be set to one folder, and their plans have the same name. The plan of the other one stays, in the folder
 // of the settings and in that of --plans, and no command gives the advice to replace it.
 func TestPlanOfAnotherTool(t *testing.T) {
@@ -392,6 +391,7 @@ func TestPlanOfAnotherTool(t *testing.T) {
 	}
 }
 
+// The Agent reads the plan where the run is not, such as in a fresh clone.
 func TestQueryFromThePlansFolder(t *testing.T) {
 	parallel(t)
 	target, run, env := plannedRun(t)

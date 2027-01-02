@@ -12,9 +12,14 @@ the other alone. Move only the seven existing Axios method keys
 to the JavaScript declarations. Preserve every reader decision
 and output byte.
 
-Michael owns the project and this T1-9 change. Submit one independent
-PR from `scan-declared-facts-100-js-axios-url-methods` to `stage`
-at `c51d0d39d`. No separate issue or milestone.
+Michael owns the project and this T1-9 change. Compare
+[`scan-declared-facts-100-js-axios-url-methods`](https://github.com/zazzcode/zazzles/pull/1099)
+with `fix-agent-sample-folder-readers` at `a61f413ad`.
+Both full suites failed on `stage` at `c51d0d39d` because the test
+selector lacked two reviewed Agent readers. The immediate parent
+[#1102](https://github.com/zazzcode/zazzles/pull/1102) registers them
+and leaves the reader inventory below unchanged. No separate issue
+or milestone.
 
 Read the [working protocol](../../../docs/zazzles-agent-orientation.md#working-protocol),
 [design principles](../../../standards/design-principles.md),

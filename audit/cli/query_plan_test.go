@@ -201,7 +201,7 @@ func TestPlanStates(t *testing.T) {
 		{"another build, other bytes: only modified", edit(`"vcs_modified":false`, `"vcs_modified":true`, target, moved), otherField("dev", mineShown), 0, ""},
 		{"another build, other bytes: only not said whether modified", edit(`,"vcs_modified":false`, "", target, moved), otherField("dev", mineShown), 0, ""},
 		{"another build, other bytes: other facts", both(edit(mine, other), newFacts), otherBuild, 0, othersFacts},
-		{"future version", edit(`remediation-plan/v1`, `remediation-plan/v2`, algorithmIs(remediationplan.Algorithm), `"algorithm":7,"new":true`),
+		{"future version", edit(`remediation-plan/v1`, `remediation-plan/v2`, algorithmIs(remediationplan.Algorithm), `"algorithm":8,"new":true`),
 			planInvalid("plan_version_unsupported", "remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"), 3, ""},
 		{"another algorithm", edit(algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1), `"shape":"one_stack"`, `"shape":"spiral"`), planNotice("plan_algorithm_differs"), 0, ""},
 		{"stale", edit(companion, zeros), planNotice("plan_stale"), 0, ""},

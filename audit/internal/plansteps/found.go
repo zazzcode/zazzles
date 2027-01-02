@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -21,6 +22,11 @@ type Found struct {
 	ExploitedRead bool `json:"exploited_read"`
 	// RuntimeFiles are the files of the repository that name a runtime.
 	RuntimeFiles []RuntimeFile `json:"runtime_files"`
+	// NoLine are those of them that name no version line. It is left out when there is none.
+	NoLine []RuntimeText `json:"no_line,omitempty"`
+	// Named are the files that name version lines or a range of a runtime, in the order in which Audit asks them. It is
+	// left out when there is none.
+	Named []RuntimeNamed `json:"named,omitempty"`
 	// FailedInPart says that the project failed, so that its findings can be those of a part. It is left
 	// out for every other project.
 	FailedInPart bool `json:"failed_in_part,omitempty"`
@@ -37,6 +43,9 @@ type Found struct {
 	// RuntimeDue says why the runtime needs an upgrade that Audit saved without an order. With a set it has
 	// one. It is a reason of facts.RuntimeBaseline.Upgrade, and is left out without such an upgrade.
 	RuntimeDue string `json:"runtime_due,omitempty"`
+	// UpgradeMonths is how many months before the end of support Audit adds the upgrade of the runtime. It is left out
+	// where UpgradeWaits does not hold.
+	UpgradeMonths int `json:"upgrade_months,omitempty"`
 	// Undecided are the advisories whose text does not settle whether they name an installed version.
 	Undecided []model.PublisherUndecided `json:"undecided,omitempty"`
 }
@@ -71,6 +80,27 @@ type RuntimeFile struct {
 	Runtime string `json:"runtime"`
 	File    string `json:"file"`
 }
+
+// RuntimeText is the text by which a file names a runtime.
+type RuntimeText struct {
+	RuntimeFile
+	Text string `json:"text"`
+}
+
+// RuntimeNamed is what a file says for certain about the version of a runtime. File is left out for a measured release.
+type RuntimeNamed struct {
+	RuntimeText
+	// Lines are the version lines that it names. For a range it is the lowest one that the range allows.
+	Lines []string `json:"lines,omitempty"`
+	// Range is the text by which a range is compared.
+	Range string `json:"range,omitempty"`
+	// Pin says that the file is there to say which version the project uses.
+	Pin bool `json:"pin,omitempty"`
+}
+
+// noLineKinds are the kinds of a declaration that Audit read and that leave the version line open. The text
+// of every other kind without a line was not read, so it can name one.
+var noLineKinds = []string{"floating", "missing_minimum"}
 
 // FoundIn reads what the findings say of one of their projects.
 func FoundIn(f model.Findings, p model.Project) Found {
@@ -120,6 +150,20 @@ func FoundIn(f model.Findings, p model.Project) Found {
 			if d.Project == p.Dir && d.File != "" && !slices.Contains(out.RuntimeFiles, file) {
 				out.RuntimeFiles = append(out.RuntimeFiles, file)
 			}
+			text := RuntimeText{file, model.CleanTextUnbounded(d.Text())}
+			if d.Project == p.Dir && remediationplan.InProject(file.File) && len(d.Normalized) == 0 && slices.Contains(noLineKinds, d.Kind) &&
+				!slices.Contains(out.NoLine, text) {
+				out.NoLine = append(out.NoLine, text)
+			}
+		}
+		for _, n := range lifecycle.NamedIn(f.Runtimes.Declarations, p.Dir) {
+			d := n.Declaration
+			text := d.Text()
+			if n.Range == "" && len(n.Lines) > 1 { // the text of a matrix is only its name
+				text = strings.Join(n.Lines, ", ")
+			}
+			out.Named = append(out.Named, RuntimeNamed{RuntimeText{RuntimeFile{d.Runtime, model.CleanTextUnbounded(d.File)}, model.CleanTextUnbounded(text)},
+				n.Lines, n.Range, n.Place == lifecycle.PlacePin})
 		}
 	}
 	return out

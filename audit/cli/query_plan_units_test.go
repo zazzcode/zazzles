@@ -70,7 +70,7 @@ func planFiles(t *testing.T) map[string][]byte {
 	}
 	out := map[string][]byte{planFork: madePlan(t, planFork), planWithoutOrder: madePlan(t, planWithoutOrder)}
 	for _, name := range files {
-		out[name] = get(t, name)
+		out[name] = publishedPlan(t, filepath.Base(filepath.Dir(name)))
 	}
 	return out
 }
@@ -88,10 +88,19 @@ func madePlan(t *testing.T, name string) []byte {
 	return swapped(t, compact.Bytes(), algorithmIs(1), algorithmIs(remediationplan.Algorithm))
 }
 
+// publishedPlan is the plan of a published sample as one of today's. The file keeps the number of the rules that made it,
+// because only the saved run, which is not published, can make it again. The reader checks everything else in it.
 func publishedPlan(t *testing.T, name string) []byte {
 	t.Helper()
-	return get(t, filepath.Join("../../docs/samples/dependency-audit", name, planName))
+	data := get(t, filepath.Join("../../docs/samples/dependency-audit", name, planName))
+	if bytes.Contains(data, []byte(algorithmIs(remediationplan.Algorithm))) {
+		return data
+	}
+	return swapped(t, data, algorithmIs(publishedAlgorithm), algorithmIs(remediationplan.Algorithm))
 }
+
+// publishedAlgorithm is the number in the published plans.
+const publishedAlgorithm = 6
 
 // The list has every project of the file, its units in their order and each entry that stays open. The
 // hash is that of the file. Every value has the bytes that it has in the file.

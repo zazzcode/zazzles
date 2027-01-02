@@ -1,6 +1,6 @@
 {
  "schema": "zazzles.remediation.plan-work/v2",
- "plan_sha256": "1ad44bbf2c0ceaf7fea04fe9e1ef455f024f51ae3e2a53ada9e2771d43dfc4ba",
+ "plan_sha256": "e24923e561dd26d190053ed26c59fe3602c2ea821ad7b834fcdf7a1940979087",
  "read_at": "2026-12-29T10:59:00Z",
  "projects": [
   {

@@ -32,7 +32,7 @@ func lowerNo(text string) string { return regexp.MustCompile(`^N`).ReplaceAllStr
 
 // ---- the path ----
 
-func pathText(p plan.Project, id string) string {
+func pathText(p plan.Project, id, looked string) string {
 	names, stretches := boxNames(p), pathOf(p)
 	today := "how many are affected today was not worked out"
 	if p.Affected.Value != nil {
@@ -41,7 +41,7 @@ func pathText(p plan.Project, id string) string {
 	text := " {ol} {path} {dot} Today: " + today
 	draw := func(steps []*toldStep, class string) {
 		for _, s := range steps {
-			text += pathStepText(p, s, id, class, names)
+			text += pathStepText(p, s, id, class, looked, names)
 		}
 	}
 	reached := func(place string) string {
@@ -81,9 +81,16 @@ func pathText(p plan.Project, id string) string {
 	return text
 }
 
-func pathStepText(p plan.Project, s *toldStep, id, class string, names map[string]string) string {
+func pathStepText(p plan.Project, s *toldStep, id, class, looked string, names map[string]string) string {
 	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + "} {no} " + fmt.Sprintf("Step %d ", s.number) + titleText(p, s)
-	for _, note := range notesOf(p, s) {
+	if s.kind() == plan.UnitRuntime {
+		if r := runtimeOf(p, s.units[0].Runtime); onlyAllowed(p, r) {
+			text += " {sub} First find out which " + titled(r.Name) + " version runs. Name it in a version file, or measure it and pass it with --runtime-evidence. Then run Audit again."
+		} else if dueOf(p, r) != "" {
+			text += " {tag tests} recommended"
+		}
+	}
+	for _, note := range notesOf(p, s, looked) {
 		text += " {sub} " + note
 	}
 	if asks(s) {
@@ -403,7 +410,7 @@ func closedAlone(p plan.Project, s *toldStep) []string {
 }
 
 // notesOf says how much a step fixes, on what it stands and why, and what stands on it.
-func notesOf(p plan.Project, s *toldStep) []string {
+func notesOf(p plan.Project, s *toldStep, looked string) []string {
 	var out []string
 	if fixesAddUp(p) && len(s.units[0].Steps) > 0 && !leftOutLater(p, s.place()) {
 		n, _ := creditOf(unitSteps(p, s.units...))
@@ -411,7 +418,13 @@ func notesOf(p plan.Project, s *toldStep) []string {
 	}
 	switch u := s.units[0]; {
 	case s.kind() == plan.UnitRuntime:
-		if p.Beside != nil && !carries(p, u.ID) {
+		if due := dueOf(p, runtimeOf(p, u.Runtime)); due != "" {
+			n := 0
+			if end := due[strings.LastIndex(due, " ")+1:]; strings.Contains(due, " ends on ") {
+				n = monthsUntil(looked, end)
+			}
+			out = append(out, upper(due)+when(n > 0, ", in "+many(n, "month", "months"))+".")
+		} else if p.Beside != nil && !carries(p, u.ID) {
 			for _, line := range p.Beside.Support {
 				if line.Runtime != nil && *line.Runtime == u.Runtime && line.Today != nil && line.Today.End != nil {
 					ends := map[bool]string{true: "ended", false: "ends"}[line.Today.Status == plan.StatusEOL]
@@ -429,6 +442,56 @@ func notesOf(p plan.Project, s *toldStep) []string {
 		out = append(out, onlyInA)
 	}
 	return out
+}
+
+// dueOf says until when the line of today is supported, where that is why the runtime changes.
+func dueOf(p plan.Project, r plan.Runtime) string {
+	if p.Beside == nil || r.Change == plan.ChangeBuild || !slices.Contains([]string{plan.UpgradeEnded, plan.UpgradeWithinLimit}, r.Upgrade) {
+		return ""
+	}
+	for _, line := range p.Beside.Support {
+		if line.Runtime != nil && *line.Runtime == r.ID && line.Today != nil && line.Today.End != nil {
+			return "support of " + titled(line.Name) + " " + line.Today.Line + map[bool]string{true: " ended", false: " ends"}[line.Today.Status == plan.StatusEOL] + " on " + *line.Today.End
+		}
+	}
+	return ""
+}
+
+// onlyAllowed says that nobody knows the version which a raise replaces, only the lowest that the project allows.
+func onlyAllowed(p plan.Project, r plan.Runtime) bool {
+	return r.Change != plan.ChangeBuild && p.Beside != nil && slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool { return s.LowerBound && deref(s.Runtime, "") == r.ID })
+}
+
+// allowedOf begins the reason of such a raise.
+func allowedOf(p plan.Project, r plan.Runtime) string {
+	for _, s := range p.Beside.Support {
+		if onlyAllowed(p, r) && deref(s.Runtime, "") == r.ID {
+			return "the project allows " + titled(s.Name) + " " + s.Today.Line + ", and "
+		}
+	}
+	return ""
+}
+
+// monthsUntil walks from the day on which Audit looked, month by month, as long as the end is not passed.
+func monthsUntil(looked, end string) int {
+	at, err := time.Parse(time.RFC3339, looked)
+	if len(end) == len("2006-01") {
+		end += "-01"
+	}
+	if err != nil {
+		return 0
+	}
+	at = at.UTC()
+	for n := 1; ; n++ {
+		first := time.Date(at.Year(), at.Month()+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
+		day := first.AddDate(0, 0, at.Day()-1)
+		if day.Month() != first.Month() { // a shorter month
+			day = first.AddDate(0, 1, -1)
+		}
+		if day.Format(time.DateOnly) > end {
+			return n - 1
+		}
+	}
 }
 
 // tradeOf gives the three sentences of a decision.
@@ -503,11 +566,14 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 	merge = "the application runs on " + newText(r) + "."
 	if end != "" {
 		merge = newText(r) + " gets security fixes until " + end + "."
+		if r.Newest != nil {
+			merge += " " + titled(r.Name) + " " + r.Newest.Line + " gets them until " + r.Newest.End + "."
+		}
 	}
 	switch {
 	case r.Change == plan.ChangeBuild:
 		closed = "you stay on the " + name + " build of today."
-	case r.Line == "":
+	case r.Line == "" || onlyAllowed(p, r):
 		closed = "you stay on the " + name + " version of today."
 	default:
 		closed = "you stay on " + name + " " + r.Line + when(ended != "", ", without security fixes after "+ended) + "."
@@ -645,12 +711,19 @@ func cutLooks(p plan.Project) []string {
 	return looks
 }
 
-// waitText names what is listed as open although a step of the plan moves it: Audit judged on the runtime of today,
-// and that step waits for the new one.
+// waitText names what is listed as open although a step of the plan moves it: Audit judged on the runtime of today, or on
+// the lowest allowed one, and that step waits for the new one.
 func waitText(p plan.Project) string {
 	on := p.Beside.JudgedOn
-	if on == nil || on.Line == nil || on.IsToday != plan.IsTodayYes {
+	if on == nil || on.Line == nil {
 		return ""
+	}
+	judged := ", the version of today."
+	if on.IsToday != plan.IsTodayYes {
+		judged = ", the lowest version that the project allows."
+		if !slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool { return s.LowerBound && s.Name == on.Name && s.Today.Line == *on.Line }) {
+			return ""
+		}
 	}
 	waits := where(p.Steps, func(s plan.Step) bool {
 		return s.Runtime.State == plan.RuntimeNeeded && runtimeOf(p, s.Runtime.Runtime).Name == on.Name
@@ -677,7 +750,7 @@ func waitText(p plan.Project) string {
 	if said == "" {
 		return ""
 	}
-	return " What stays open was worked out for " + titled(on.Name) + " " + *on.Line + ", the version of today." + said
+	return " What stays open was worked out for " + titled(on.Name) + " " + *on.Line + judged + said
 }
 
 // judgedText says for which runtime the numbers hold, when that is not known to be the one of today.
@@ -1050,7 +1123,7 @@ func supportedText(s plan.Support, raised bool) string {
 		}
 		return " " + name + ": " + l.Line + ", " + statusSaid[l.Status] + " (end of support: " + deref(l.End, "not known") + ")."
 	}
-	text := line("Today", s.Today)
+	text := line(map[bool]string{true: "Lowest allowed", false: "Today"}[s.LowerBound], s.Today)
 	switch at := s.Suggested; {
 	case raised:
 		text += line("Suggested", at)
@@ -1072,7 +1145,58 @@ func supportedText(s plan.Support, raised bool) string {
 	if n := len(s.DeclaredIn); n > 0 {
 		text += " " + many(n, "file names", "files name") + " " + titled(s.Name) + ": " + listText(s.DeclaredIn, "file", "files")
 	}
-	return flat(text)
+	return flat(text + " " + strings.Join(sourceOf(s), " ") + othersOf(s))
+}
+
+// sourceOf says from what the version of today comes, or what each file names instead.
+func sourceOf(s plan.Support) []string {
+	var out []string
+	by := s.StatedBy
+	if s.LowerBound {
+		version, file := s.Today.Line, "the project"
+		if by != nil {
+			version, file = cmp.Or(by.Version, version), cmp.Or(by.File, file)
+		}
+		out = append(out, titled(s.Name)+" "+version+" is the lowest version that "+file+" allows. Which one runs is not known.")
+	}
+	if len(s.VersionFiles) > 0 {
+		out = append(out, "These files name different versions, and Audit takes none of them: "+andText(namedIn(s.VersionFiles))+".")
+	}
+	for _, one := range s.NotUsable {
+		out = append(out, one.File+" names "+one.Text+", which is no exact version line.")
+	}
+	if by != nil && !s.LowerBound {
+		out = append(out, titled(s.Name)+" "+cmp.Or(by.Version, s.Today.Line)+", from "+cmp.Or(by.File, "a measured release")+".")
+	}
+	return out
+}
+
+// namedIn says once what each file names.
+func namedIn(files []plan.InFile) []string {
+	var out []string
+	for _, one := range files {
+		text := one.Text + " in " + one.File
+		if one.File == "" {
+			text = one.Text + " (measured)"
+		}
+		if !slices.Contains(out, text) {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
+// othersOf lists once what else names a version.
+func othersOf(s plan.Support) string {
+	if s.StatedBy == nil || len(s.StatedBy.Others) == 0 {
+		return ""
+	}
+	out := namedIn(s.StatedBy.Others)
+	list := andText(out)
+	if n := s.StatedBy.OthersMore; n > 0 {
+		list = strings.Join(out, ", ") + fmt.Sprintf(" and %d more", n)
+	}
+	return " Not used, and different: " + list + "."
 }
 
 // TestACardLeadsToItsDecision reads only the page: "Decision required" on a card leads to the first step of its own

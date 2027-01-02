@@ -156,7 +156,7 @@ Each phase or option has a card:
 | Row | What it tells you |
 |---|---|
 | Rework | Whether code changes are likely. This is a hint from the version numbers. A new runtime version can need code changes too, and then the row says so |
-| Runtime | Whether Node, Python or PHP must change, and which package needs it |
+| Runtime | Whether Node, Python or PHP must change, and why: its support ends, or a package needs it. Then the version of today and the file that states it |
 | To review | How many pull requests you look at |
 | Decision required | The forced versions and runtime changes. The link goes to the first one on the path |
 | If you stop | On Phase 1: what is missing without Phase 2 |
@@ -164,6 +164,18 @@ Each phase or option has a card:
 
 The Runtime row can end with "For 5 of 21 steps it is not known whether today's runtime is enough." Audit saved
 no answer for those steps. [Every pull request](#the-details) names them and the releases to look at.
+
+The row also says from where the version of today comes:
+
+| You see | What it means, and what to do |
+|---|---|
+| "Node 18.5.0, from `frontend/dockerfile`." | The plan is based on this version. Is it not the one that you run? Then correct the file, or name the version in [a place that counts more](maintenance.md#where-audit-looks-for-the-runtime-version), and run Audit again |
+| "Node 18.0.0 is the lowest version that `package.json` allows. Which one runs is not known." | No file says which version you run, and the plan is made for the lowest one. Name the running version in a version file such as `.nvmrc`, or measure it and pass it with `--runtime-evidence`. Then run Audit again. The range in `package.json` can stay as it is |
+| "These files name different versions, and Audit takes none of them: `3.11` in `.python-version` and `3.12` in `Pipfile.lock`." | The version is not known. Write the version that you run in both, and run Audit again |
+| "`Dockerfile` names `php:8-apache`, which is no exact version line." | The file says too little. Write the version there, such as `php:8.3-apache` |
+
+The [warnings](#the-details) also list each file that does not fit the version of today: it names another version, or a range that does
+not allow this one.
 
 ## The path, step by step
 
@@ -220,8 +232,16 @@ tested first, so your answer is to merge it or to close it without merging.
   that. The box names the library and what it asks for, such as "`hbs` asks for `4.7.9`." If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
   stands on it, the page says which one to close too.
 - **A new runtime version.** Your builds and servers run on it after the merge. All tests of the application run on it first, and
-  you do not merge when they fail. When you close it, you stay on the version of today. The page says until when that one gets security
-  fixes, and which pull requests to close too because they need the new version.
+  you do not merge when they fail. The page says until when the new version gets security fixes, and the newest one when that is another.
+  When you close it, you stay on the version of today. The page says until when that one gets security fixes, and which pull requests to
+  close too because they need the new version.
+
+A step with the mark **recommended** is a new runtime version that is due: the support of today's version has ended, or ends within
+[the months that you set](maintenance.md#when-audit-plans-an-upgrade-of-the-runtime). When the support ends within a year but not yet within
+those months, the plan has no upgrade. The [warnings](#the-details) then say when Audit adds it.
+
+The mark is missing when Audit knows only the lowest version that you allow. The step then says what to do first: find out which version
+runs. Perhaps you need no upgrade.
 
 A major upgrade needs no separate answer. You decide by merging or closing it. Look at its code changes first.
 
@@ -270,7 +290,7 @@ At the end of each part, folded:
 |---|---|
 | Every pull request | Its version changes, the values it writes and the commands |
 | What Option A and Option B write differently | Only when two options, or two phases, write one value in different versions |
-| Warnings requiring attention | What the plan cannot see, the runtime and its end of support, releases that are too young |
+| Warnings requiring attention | What the plan cannot see, the runtime with its end of support and the files that do not fit its version, releases that are too young |
 | What was checked | What Audit compared, and what nobody tried |
 | References | The releases that the steps write, and the schedule of support of each runtime |
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -31,6 +32,7 @@ type pathItem struct {
 type pathStep struct {
 	Number string // "Step 3"
 	Title  string
+	Tag    string // that the step is recommended
 	Notes  []string
 	Ask    *askView
 	Boxes  []box
@@ -117,6 +119,13 @@ func (p *project) stretch(class string, places []string) []pathItem {
 
 func (p *project) pathStep(g *group) *pathStep {
 	s := &pathStep{Number: fmt.Sprintf(stepNumber, g.number), Title: g.title, Notes: p.notes(g), Ask: p.askOf(g)}
+	if u := g.first(); u.Kind == plan.UnitRuntime && !p.decided(g.units) {
+		if r := p.runtime(u.Runtime); p.lowerBound(r) {
+			s.Notes = append([]string{fmt.Sprintf(runtimeFindFirst, runtimeName(r.Name), code(evidenceOption))}, s.Notes...)
+		} else if p.dueEnd(r) != "" {
+			s.Tag = stepRecommended
+		}
+	}
 	for _, u := range g.units {
 		s.Boxes = append(s.Boxes, p.box(u))
 	}
@@ -131,7 +140,9 @@ func (p *project) notes(g *group) []string {
 	}
 	switch u := g.first(); {
 	case u.Kind == plan.UnitRuntime:
-		if end := p.supportEnd(u.Runtime); end != "" && len(p.stackedOn(u)) == 0 {
+		if due := p.dueNote(p.runtime(u.Runtime)); due != "" {
+			out = append(out, due)
+		} else if end := p.supportEnd(u.Runtime); end != "" && len(p.stackedOn(u)) == 0 {
 			out = append(out, fmt.Sprintf(supportSaid, capital(end)))
 		}
 		if p.set() == nil || len(p.stackedOn(u)) > 0 { // Else the set comes first.
@@ -179,22 +190,80 @@ func (p *project) stepFixes(steps []plan.Step) *int {
 	return added(steps).Value
 }
 
-// supportEnd says until when the runtime of today is supported.
-func (p *project) supportEnd(id string) string {
+// supportToday gives the support of a runtime that the plan changes, nil when the end of its line of today is not known.
+func (p *project) supportToday(id string) *plan.Support {
 	if p.Beside == nil {
-		return ""
+		return nil
 	}
 	for _, s := range p.Beside.Support {
-		if s.Runtime == nil || *s.Runtime != id || s.Today == nil || s.Today.End == nil {
-			continue
+		if s.Runtime != nil && *s.Runtime == id && s.Today != nil && s.Today.End != nil {
+			return &s
 		}
-		statement := supportEndsOn
-		if s.Today.Status == plan.StatusEOL {
-			statement = supportEndedOn
-		}
-		return fmt.Sprintf(statement, runtimeName(s.Name), code(s.Today.Line), *s.Today.End)
 	}
-	return ""
+	return nil
+}
+
+// lowerBound says that the version which a change of a runtime replaces is only the lowest that the project allows.
+func (p *project) lowerBound(r plan.Runtime) bool {
+	return p.Beside != nil && r.Change == plan.ChangeRaise && slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool {
+		return s.Runtime != nil && *s.Runtime == r.ID && s.LowerBound
+	})
+}
+
+// supportEnd says until when the runtime of today is supported.
+func (p *project) supportEnd(id string) string {
+	s := p.supportToday(id)
+	if s == nil {
+		return ""
+	}
+	statement := supportEndsOn
+	if s.Today.Status == plan.StatusEOL {
+		statement = supportEndedOn
+	}
+	return fmt.Sprintf(statement, runtimeName(s.Name), code(s.Today.Line), *s.Today.End)
+}
+
+// dueEnd says until when the runtime of today is supported, when that is why the plan changes it, and else "". A record
+// of an older build does not say why.
+func (p *project) dueEnd(r plan.Runtime) string {
+	if r.Change == plan.ChangeBuild || r.Upgrade != plan.UpgradeEnded && r.Upgrade != plan.UpgradeWithinLimit {
+		return ""
+	}
+	return p.supportEnd(r.ID)
+}
+
+// dueNote is the sentence of dueEnd. For a line that is still supported it says how many months are left.
+func (p *project) dueNote(r plan.Runtime) string {
+	end := p.dueEnd(r)
+	if end == "" {
+		return ""
+	}
+	if today := p.supportToday(r.ID).Today; today.Status != plan.StatusEOL {
+		if n := p.monthsTo(*today.End); n > 0 {
+			return supportEndsIn.of(n, capital(end), n)
+		}
+	}
+	return fmt.Sprintf(supportSaid, capital(end))
+}
+
+// monthsTo counts the whole months from the day on which Audit looked to an end of support, as the rule for the upgrade
+// does: an end that is known by its month is the first day, and a shorter month ends with its last day. It gives 0 for
+// less than a month, and when a day is not known.
+func (p *project) monthsTo(end string) int {
+	from, err := time.Parse(time.RFC3339, p.looked)
+	to, wrong := time.Parse(time.DateOnly, end)
+	if wrong != nil {
+		to, wrong = time.Parse("2006-01", end)
+	}
+	if err != nil || wrong != nil {
+		return 0
+	}
+	from = from.UTC()
+	months := (to.Year()-from.Year())*12 + int(to.Month()-from.Month())
+	if last := time.Date(to.Year(), to.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day(); to.Day() < min(from.Day(), last) {
+		months--
+	}
+	return max(0, months)
 }
 
 func (p *project) box(u plan.Unit) box {
@@ -358,6 +427,9 @@ func (p *project) askRuntime(g *group) *askView {
 	a := &askView{Trade: fmt.Sprintf(tradeOfRuntime, to), Merge: fmt.Sprintf(mergeRuntime, to)}
 	if end := p.supportOf(r); end != "" {
 		a.Merge = fmt.Sprintf(mergeSupported, to, end)
+		if r.Newest != nil {
+			a.Merge = sentences(a.Merge, fmt.Sprintf(mergeNewest, fmt.Sprintf(runtimeLine, runtimeName(r.Name), code(r.Newest.Line)), r.Newest.End))
+		}
 	}
 	falls := p.closing(g.first())
 	closed := slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return !falls[u.ID].close })
@@ -396,7 +468,7 @@ func (p *project) stayOn(r plan.Runtime) string {
 	if r.Change == plan.ChangeBuild {
 		return fmt.Sprintf(stayOnBuild, name)
 	}
-	if r.Line == "" {
+	if r.Line == "" || p.lowerBound(r) {
 		return fmt.Sprintf(stayOnToday, name)
 	}
 	if p.Beside != nil {

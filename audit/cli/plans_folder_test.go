@@ -476,7 +476,7 @@ func TestQueryFromThePlansFolder(t *testing.T) {
 		{"work that the plan does not have", "is not in the plan", plan,
 			swapped(t, work, `"projects": []`, `"projects": [{"dir":"elsewhere","ecosystem":"npm","requests":[]}]`)},
 		{"a unit on one that the plan does not have", "are not those that its steps give", swapped(t, plan, `"parent":"tests"`, `"parent":"nowhere"`), nil},
-		{"a plan of other rules", "algorithm", swapped(t, plan, algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1)), nil},
+		{"a plan of other rules", "Run Audit again and save the new plan: the progress stays", swapped(t, plan, algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1)), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			mine := t.TempDir()
@@ -488,6 +488,9 @@ func TestQueryFromThePlansFolder(t *testing.T) {
 			var said struct{ Error, Message, Fix string }
 			if err := json.Unmarshal([]byte(got.stderr), &said); err != nil || said.Error != "plan_not_usable" || !strings.Contains(said.Message, tc.want) || said.Fix == "" || got.stdout != "" {
 				t.Errorf("%s%s, want %s", got.stdout, got.stderr, tc.want)
+			}
+			if other := tc.name == "a plan of other rules"; strings.HasPrefix(said.Fix, "audit run, and audit plan save with that new run") != other || other && !strings.HasSuffix(said.Message, "the version that saved it") {
+				t.Errorf("the way on: %s", got.stderr)
 			}
 			if got := expect(t, exitNotClean, env, "plan", "draw", "--plans", mine); !strings.Contains(got.stderr, tc.want) || fileExists(filepath.Join(mine, planPageName)) {
 				t.Errorf("draw: %s", got.stderr)

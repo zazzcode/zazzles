@@ -12,6 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/plansteps"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -47,14 +48,7 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		entry := &candidates[at]
 		// These releases are next steps of the plan, not fixes that the findings record.
 		say(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)), "")
-		base := entry.Runtime
-		if base != nil && p.PinSet != nil && p.PinSet.Status == model.PinSetFound {
-			// The set gives the order that the older plan did not have.
-			beside := *base
-			beside.Upgrade = cmp.Or(base.Upgrade, upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()))
-			beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == limitUpgradeWithoutOrder })
-			base = &beside
-		}
+		base := plansteps.BesideSet(p.PinSet, entry.Runtime, upgradeBesideSet(p.PinSet, entry.Runtime, b.assessedTime(), b.upgradeMonths()))
 		ends, planned := endOfLifeNote(base, b.upgradeMonths())
 		say("Runtime support", ends+planned, ends)
 		switch {
@@ -94,8 +88,8 @@ func endOfLifeNote(base *facts.RuntimeBaseline, months int) (ends, planned strin
 		return fixes, " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
 	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
 		return fixes, " " + remediationplan.NoLongerSupport
-	case base.CurrentStatus == "ending":
-		return fixes, " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
+	case plansteps.UpgradeWaits(base):
+		return fixes, " " + remediationplan.NoUpgradeYet(months, base.CurrentEOL)
 	}
 	return "", ""
 }

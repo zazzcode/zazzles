@@ -241,15 +241,59 @@ func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 	return out
 }
 
+// namedLines gives the version lines that a declaration names, one or those of a matrix. It is empty when the
+// declaration is a range, or when it can name another line too.
+func namedLines(d model.RuntimeDeclaration) []string {
+	if d.Kind != "exact" && d.Kind != "line" || slices.ContainsFunc(d.Limits, func(limit string) bool {
+		return limit != "platform_check_disabled" // it says nothing about the version
+	}) {
+		return nil
+	}
+	return d.Normalized
+}
+
+// Named is what a declaration says for certain about the version of a runtime: the lines that it names, or the range
+// that it allows. For a range, Lines has the lowest line that it allows, where that is known.
+type Named struct {
+	Place, Range string
+	Lines        []string
+	Declaration  model.RuntimeDeclaration
+}
+
+// rangeKinds are the kinds of a declaration that is a range of versions.
+var rangeKinds = []string{"range", "floor", "missing_minimum"}
+
+// NamedIn lists the declarations of a project that name version lines or a range, in the order in which Stated asks for
+// them. One that names nothing for certain is left out.
+func NamedIn(rows []model.RuntimeDeclaration, project string) []Named {
+	var out []Named
+	for _, s := range statedOrder {
+		for _, d := range rows {
+			if d.Project != project || d.Runtime != s.runtime || !s.has(d) {
+				continue
+			}
+			n := Named{Place: s.place, Lines: namedLines(d), Declaration: d}
+			if slices.Contains(rangeKinds, d.Kind) {
+				n.Range, n.Lines = d.Text(), d.Normalized
+				if specifier, ok := PythonRequires(d); ok {
+					n.Range = specifier
+				}
+			}
+			if n.Range != "" || len(n.Lines) > 0 {
+				out = append(out, n)
+			}
+		}
+	}
+	return out
+}
+
 // versionStart is the version at the start of a text, after an operator or a v.
 var versionStart = regexp.MustCompile(`^[=v\s]*([0-9]+(?:\.[0-9]+){0,2})([A-Za-z0-9]*)`)
 
 // namedVersion gives the one version that a declaration names, and whether it is one release. It is
 // "" when the declaration names several lines, a range or something that was not read.
 func namedVersion(d model.RuntimeDeclaration) (version string, exact bool) {
-	if d.Kind != "exact" && d.Kind != "line" || len(d.Normalized) != 1 || slices.ContainsFunc(d.Limits, func(limit string) bool {
-		return limit != "platform_check_disabled" // it says nothing about the version
-	}) {
+	if len(namedLines(d)) != 1 {
 		return "", false
 	}
 	text := d.Text()

@@ -60,6 +60,7 @@ The owner, 2026-12-29: "this can't have statements and words scattered throughou
   decisions, and what stays open.
 - **Rework** is "None expected", "Likely" or "Not known". When the versions do not say whether a step
   is a major upgrade, it is "Not known".
+- **Runtime** gives the reason for a change: the end of support when that is why the plan has it, and then the packages that need it too.
 - **Runtime** says for how many steps it is not known whether the runtime of today is enough. "No change needed" stands
   only when it is known for every step.
 - **Counts are exact** (owner, 2026-12-29: "we need to be more definitive"). No "about". A phase or a step has a share
@@ -88,6 +89,10 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
 - A box has its name, its state and what it changes. Before the work the name is "Pull request 3 of 16"
   and the state is "planned". A box with one step also shows its versions, such as "2.3.1 → 4.2.1".
 - A change of the runtime that no step needs has a box and a number too.
+- A change of the runtime that is due because of its end of support is marked "recommended" until it is decided. Its step has the end of
+  support and the whole months until then, counted from the day on which Audit looked and never from the day of reading.
+- The lowest version that a project allows is not its version of today. When the record has only that one, the page MUST say that it is
+  not known which version runs. The upgrade has no mark "recommended", and its step says what to do first.
 - "You can stop here" stands after a phase that can be merged alone.
 
 ## Independent or stacked
@@ -127,7 +132,7 @@ trade by merging the pull request or by closing it without a merge. The page MUS
 change of the runtime. It MUST open and show:
 
 1. The trade, in plain words and at most three short sentences. A term such as "forced version" is explained by them.
-2. What follows from a merge.
+2. What follows from a merge. For a runtime: until when the new line gets security fixes, and the newest line with its date when that is another one.
 3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
 
 **New tests go where the risk is** (owner, 2026-12-29). The tests of the application run on every pull request, before and

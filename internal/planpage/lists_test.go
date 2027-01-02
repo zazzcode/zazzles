@@ -248,6 +248,9 @@ func whyNoUpgrade(p plan.Project, s plan.Support) string {
 		return "Whether an upgrade is needed is not known, so none is planned."
 	case s.Today.Status == plan.StatusSupported:
 		return "No change of " + titled(s.Name) + " is planned."
+	case s.Today.Status == plan.StatusEnding && s.UpgradeMonths > 0 && s.Today.End != nil:
+		return titled(s.Name) + " " + s.Today.Line + " gets security fixes until " + *s.Today.End + ". The plan has no upgrade yet. Audit adds it " +
+			many(s.UpgradeMonths, "month", "months") + " before that " + map[bool]string{true: "day", false: "month"}[strings.Count(*s.Today.End, "-") == 2] + "."
 	case s.Suggested == nil:
 		return "No supported version line has longer support, so the plan has no upgrade."
 	case s.Today.Status == plan.StatusEnding:

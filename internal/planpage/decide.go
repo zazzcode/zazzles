@@ -503,8 +503,75 @@ func runtimeMove(r plan.Runtime) string {
 	return fmt.Sprintf(moveNewer, name)
 }
 
-// runtimeRow says what happens to the runtime, and for how many steps nobody knows whether that of today is enough.
+// runtimeRow says what happens to the runtime, and where the version of today comes from. Phase 2 begins where Phase 1
+// ends, so only the first card of the two says that.
 func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
+	row := p.runtimeWork(places, steps)
+	if p.Beside != nil && places[0] != plan.PlaceOptionB {
+		for _, s := range p.Beside.Support {
+			if said := statedText(s); len(said) > 0 {
+				row.Text = sentences(row.Text, said[0])
+			}
+		}
+	}
+	return row
+}
+
+// statedText says what states the version of a runtime, and then what names another one. When it is not known which one
+// the project uses, it says so, and names the files that differ and each file that says too little.
+func statedText(s plan.Support) []string {
+	var out []string
+	if s.LowerBound {
+		version, by := s.Today.Line, runtimeTheProject
+		if s.StatedBy != nil {
+			version = cmp.Or(s.StatedBy.Version, version)
+			by = cmp.Or(code(s.StatedBy.File), by)
+		}
+		out = append(out, fmt.Sprintf(runtimeLowest, runtimeName(s.Name), code(version), by))
+	}
+	if len(s.VersionFiles) > 0 {
+		out = append(out, fmt.Sprintf(runtimeFilesDiffer, listed(inFiles(s.VersionFiles))))
+	}
+	for _, named := range s.NotUsable {
+		out = append(out, fmt.Sprintf(runtimeNotUsable, code(named.File), code(named.Text)))
+	}
+	by := s.StatedBy
+	if by == nil {
+		return out
+	}
+	name, version := runtimeName(s.Name), code(cmp.Or(by.Version, s.Today.Line))
+	switch {
+	case s.LowerBound:
+	case by.File == "":
+		out = append(out, fmt.Sprintf(runtimeMeasured, name, version))
+	default:
+		out = append(out, fmt.Sprintf(runtimeFrom, name, version, code(by.File)))
+	}
+	if others := inFiles(by.Others); len(others) > 0 {
+		text := listed(others)
+		if by.OthersMore > 0 {
+			text = fmt.Sprintf(andMore, inRow(others), by.OthersMore)
+		}
+		out = append(out, fmt.Sprintf(runtimeOthers, text))
+	}
+	return out
+}
+
+// inFiles says what each file names, each once.
+func inFiles(files []plan.InFile) []string {
+	var out []string
+	for _, f := range files {
+		if f.File == "" {
+			out = append(out, fmt.Sprintf(runtimeOtherSeen, code(f.Text)))
+		} else {
+			out = append(out, fmt.Sprintf(runtimeOther, code(f.Text), code(f.File)))
+		}
+	}
+	return distinct(out)
+}
+
+// runtimeWork says what happens to the runtime, and for how many steps nobody knows whether that of today is enough.
+func (p *project) runtimeWork(places []string, steps []plan.Step) words2 {
 	open := len(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNotVerified }))
 	if open == 0 {
 		return p.runtimeChange(places, steps, runtimeNoChange)
@@ -522,14 +589,28 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 	return row
 }
 
+// changeSaid names the change of a runtime, with the end of support when that is its reason.
+func (p *project) changeSaid(r plan.Runtime) words2 {
+	if end := p.dueEnd(r); end != "" {
+		because := fmt.Sprintf(runtimeBecause, end)
+		if s := p.supportToday(r.ID); s.LowerBound {
+			because = fmt.Sprintf(runtimeAllowed, fmt.Sprintf(runtimeLine, runtimeName(s.Name), code(s.Today.Line)), end)
+		}
+		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), because}
+	}
+	return words2{Strong: fmt.Sprintf(decisionMove, runtimeMove(r))}
+}
+
 // runtimeChange gives the changes that are planned, first the one that steps wait for, or else what stays. Without
 // either it says none.
 func (p *project) runtimeChange(places []string, steps []plan.Step, none string) words2 {
 	waiting := slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })
+	var changes []words2
 	moves := ""
 	for _, g := range p.groupsIn(places...) {
 		if u := g.first(); u.Kind == plan.UnitRuntime && (len(waiting) == 0 || u.Runtime != waiting[0].Runtime.Runtime) {
-			moves = sentences(moves, fmt.Sprintf(decisionMove, runtimeMove(p.runtime(u.Runtime))))
+			change := p.changeSaid(p.runtime(u.Runtime))
+			changes, moves = append(changes, change), sentences(moves, change.Strong, change.Text)
 		}
 	}
 	if len(waiting) > 0 { // a plan has one runtime that steps wait for
@@ -537,9 +618,17 @@ func (p *project) runtimeChange(places []string, steps []plan.Step, none string)
 		if !slices.ContainsFunc(p.groupsIn(places...), func(g *group) bool { return g.first().Runtime == r.ID }) {
 			return words2{Text: sentences(fmt.Sprintf(runtimeFromFirst, runtimeTo(r), firstNames(waiting)), moves)}
 		}
+		if change := p.changeSaid(r); change.Text != "" {
+			needed := runtimeNeededToo.of(len(distinct(stepNames(waiting).Items)), firstNames(waiting))
+			return words2{change.Strong, sentences(change.Text, needed, moves)}
+		}
 		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), sentences(fmt.Sprintf(runtimeNeededBy, firstNames(waiting)), moves)}
 	}
-	if moves != "" {
+	switch len(changes) {
+	case 0:
+	case 1:
+		return changes[0]
+	default:
 		return words2{Strong: moves}
 	}
 	if places[0] == plan.PlaceOptionB {
@@ -553,6 +642,10 @@ func (p *project) runtimeChange(places []string, steps []plan.Step, none string)
 				if r := p.runtime(*s.Runtime); r.Line != "" {
 					today = &plan.SupportLine{Line: r.Line, Status: r.LineStatus}
 				}
+			}
+			if s.LowerBound {
+				out = append(out, fmt.Sprintf(runtimeStaysToday, runtimeName(s.Name)))
+				continue
 			}
 			out = append(out, supportText(s.Name, today))
 		}
@@ -704,7 +797,8 @@ func (p *project) tradeOfPhases() string {
 }
 
 // maintenance says that a phase or an option makes later work easier, only where the record shows it: it leaves a line
-// of a runtime whose support ended or ends soon, for one that is supported.
+// of a runtime whose support ended or ends soon, for one that is supported. The lowest version that the project allows
+// does not show that.
 func (p *project) maintenance(place string) string {
 	if p.Beside == nil {
 		return ""
@@ -712,7 +806,7 @@ func (p *project) maintenance(place string) string {
 	for _, g := range p.raised(place) {
 		r := p.runtime(g.first().Runtime)
 		for _, s := range p.Beside.Support {
-			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||
+			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.LowerBound || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||
 				s.Suggested.Status != plan.StatusSupported || s.Today.Status != plan.StatusEOL && s.Today.Status != plan.StatusEnding {
 				continue
 			}

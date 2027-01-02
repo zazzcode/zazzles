@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // AtToday is the row of Severity before any pull request. Every other row stands at the place of an end.
@@ -264,7 +266,8 @@ type JudgedOn struct {
 }
 
 // Support is until when the lines of a runtime are supported. Runtime is the ID of its planned
-// change, and nil when none is planned.
+// change, and nil when none is planned. StatedBy is left out when nothing states the version of today, and for
+// a saved run that does not say what does.
 type Support struct {
 	Runtime      *string      `json:"runtime"`
 	Name         string       `json:"name"`
@@ -274,7 +277,38 @@ type Support struct {
 	DeclaredIn   []string     `json:"declared_in"`
 	ScheduleURL  *string      `json:"schedule_url"`
 	ScheduleRead *string      `json:"schedule_read"`
+	// LowerBound says that Today is only the lowest version that the project allows. Which one runs is then not known.
+	LowerBound bool      `json:"lower_bound,omitempty"`
+	StatedBy   *StatedBy `json:"stated_by,omitempty"`
+	// VersionFiles are the files that are there to say the version and name different lines. It is left out when the line
+	// of today is known.
+	VersionFiles []InFile `json:"version_files,omitempty"`
+	// NotUsable are the files that name the runtime without a version line. It is left out when it is known which version
+	// the project uses.
+	NotUsable []InFile `json:"not_usable,omitempty"`
+	// UpgradeMonths says that the plan has no upgrade yet, and that Audit adds it this many months before the end of
+	// today's line. It is left out in every other case.
+	UpgradeMonths int `json:"upgrade_months,omitempty"`
 }
+
+// StatedBy is what states the runtime version of today. Version is left out when it says no more than the
+// line of today. File is left out for a release that was measured. Others name another line, or a range that does not
+// allow the version of today.
+type StatedBy struct {
+	Version    string   `json:"version,omitempty"`
+	File       string   `json:"file,omitempty"`
+	Others     []InFile `json:"others"`
+	OthersMore int      `json:"others_more,omitempty"`
+}
+
+// InFile is what a file names as the version of a runtime. Text is the declared text, or the lines of a matrix. File is left out for a release that was measured.
+type InFile struct {
+	File string `json:"file,omitempty"`
+	Text string `json:"text"`
+}
+
+// MaxOthers bounds StatedBy.Others.
+const MaxOthers = 10
 
 // SupportLine is a line of a runtime. End is a day or a month.
 type SupportLine struct {
@@ -539,6 +573,9 @@ func (b Beside) problem() string {
 				return fmt.Sprintf("the end of %s %s is %q", s.Name, line.Line, *line.End)
 			}
 		}
+		if problem := s.statedProblem(); problem != "" {
+			return problem
+		}
 	}
 	return outside(b.words()...)
 }
@@ -549,6 +586,12 @@ func (b Beside) numbers() []number {
 	for _, r := range b.Severity {
 		for _, severity := range Severities {
 			out = append(out, number{"severity: " + severity + " at " + r.At, *r.Of(severity), 0})
+		}
+	}
+	for _, s := range b.Support {
+		out = append(out, number{"upgrade_months of " + s.Name, s.UpgradeMonths, 0})
+		if s.StatedBy != nil {
+			out = append(out, number{"stated_by.others_more of " + s.Name, s.StatedBy.OthersMore, 0})
 		}
 	}
 	for _, e := range b.StaysOpen {
@@ -606,6 +649,45 @@ func (b Beside) words() []word {
 		out = append(out, word{"the place of " + t.Package + " " + t.Version, t.Place, planPlaces})
 	}
 	return out
+}
+
+// statedProblem asks what holds for the files that name the version of a runtime.
+func (s Support) statedProblem() string {
+	files := slices.Concat(s.VersionFiles, s.NotUsable)
+	if by := s.StatedBy; by != nil {
+		if s.Today == nil {
+			return s.Name + " has stated_by and no line of today"
+		}
+		if n := len(by.Others); n > MaxOthers {
+			return fmt.Sprintf("stated_by of %s has %d others, above %d", s.Name, n, MaxOthers)
+		}
+		for _, named := range append([]InFile{{File: by.File}}, by.Others...) {
+			if named.File != "" { // a measured release has no file
+				files = append(files, named)
+			}
+		}
+	}
+	switch {
+	case s.LowerBound && s.Today == nil:
+		return s.Name + " has lower_bound and no line of today"
+	case len(s.NotUsable) > 0 && s.Today != nil && !s.LowerBound:
+		return s.Name + " has not_usable and a line of today"
+	case len(s.VersionFiles) > 0 && s.Today != nil:
+		return s.Name + " has version_files and a line of today"
+	case len(s.VersionFiles) == 1:
+		return s.Name + " has one version file, which cannot differ from itself"
+	}
+	for _, named := range files {
+		if !InProject(named.File) {
+			return fmt.Sprintf("%s names the file %q", s.Name, named.File)
+		}
+	}
+	return ""
+}
+
+// InProject says whether a path names a file of the audited folder, and no place outside it.
+func InProject(file string) bool {
+	return file != "." && fs.ValidPath(file) && !strings.ContainsAny(file, `\:`)
 }
 
 // lines are the lines that are known.

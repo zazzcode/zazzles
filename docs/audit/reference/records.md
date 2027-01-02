@@ -155,7 +155,7 @@ Composer or Python project has none. Use the page or the record. `audit report -
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 6 |
+| `algorithm` | The number of the rules that made the record. It is now 7 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
@@ -262,6 +262,11 @@ A record can have these two optional objects. When the saved data does not have 
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
 | `support` | For each runtime: today's line and the target or, without a planned change, the line for later (`suggested`), with the end of support, the files that name it and the schedule that was read |
+| `support[].stated_by` | What states the version of today, taken from `stated_by` in `remediation.json`: the `file`, and the `version` when it says more than the line. `others` has up to ten other declarations that do not fit that version, each with `file` and `text`: they name other lines, or a range that does not allow it. `others_more` counts the rest. Without a `file`, the release was measured. Left out when nothing states a version, and in records of an older build |
+| `support[].lower_bound` | `true` when `today` is only the lowest line that the project allows, so it is not known which version runs. Left out otherwise |
+| `support[].version_files` | When the version of today is not known because version files name different lines: each `file` with its `text`. Left out otherwise |
+| `support[].not_usable` | When it is not known which version the project uses: each `file` whose `text` names no version line, such as `php:8-apache` or `latest`. Left out when there is none |
+| `support[].upgrade_months` | The support of today's line ends within a year, and the plan has no upgrade yet: how many months before the end Audit adds it. Left out in every other case |
 | `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked. For a set of versions it is the minimum that the search used. It holds for the packages that the files list. `passed_over` is empty, also when the search passed over a release as too young |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |

@@ -66,7 +66,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 			completeSampleVersions(t, in, built.Records)
 			displayCandidates(&f, in.Candidates)
 			// The page of the plan is drawn from its public record alone, and the report leaves the steps to it.
-			record, err := os.ReadFile(filepath.Join(dir, planName))
+			_, err = os.Stat(filepath.Join(dir, planName))
 			if sample.auditOnly != errors.Is(err, fs.ErrNotExist) {
 				t.Fatal("record of the plan", err)
 			}
@@ -75,11 +75,16 @@ func TestAuditPlanningGallery(t *testing.T) {
 			}
 			if !sample.auditOnly {
 				var plan bytes.Buffer
+				stage := t.TempDir()
+				record := publishedPlan(t, sample.name)
+				put(t, filepath.Join(stage, planName), record)
 				if err := planPageOf(record, &plan); err != nil {
 					t.Fatal(err)
 				}
-				sampleFile(t, filepath.Join(dir, planPageName), plan.Bytes())
-				if f.PlanPage = planPageBeside(f, dir, dir); f.PlanPage == nil {
+				// The page names the published plan by its hash, not the copy that this test reads.
+				drawn := bytes.ReplaceAll(plan.Bytes(), sha256Text(record), sha256Text(get(t, filepath.Join(dir, planName))))
+				sampleFile(t, filepath.Join(dir, planPageName), drawn)
+				if f.PlanPage = planPageBeside(f, stage, dir); f.PlanPage == nil {
 					t.Fatal("the plan is not of these findings")
 				}
 			}

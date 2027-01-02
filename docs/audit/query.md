@@ -298,7 +298,7 @@ plan that somebody changed is refused, with exit 3. A plan without a pull reques
 | `error` | What to do |
 |---|---|
 | `plan_absent` | Run `audit plan save --bundle <run folder> --target <project>` |
-| `plan_not_usable` | `message` says which file is wrong and why. Correct `remediation-work.json`, or take the plan from Git or from `audit plan save` again. A plan that cannot be read, such as a file without permission, also stops `save`: move it away first |
+| `plan_not_usable` | `message` says which file is wrong and why. Correct `remediation-work.json`, or take the plan from Git or from `audit plan save` again. When another version of Zazzles saved it, run Audit again and save the new plan, or use that version. A plan that cannot be read, such as a file without permission, also stops `save`: move it away first |
 | `plans_folder`, with exit 2 | The settings or `--plans` name a folder that cannot be used |
 
 ### `schema <kind>`

@@ -290,7 +290,7 @@ from the saved run: the share of a phase or a step, such as "4 of the plan's 51 
 up to the plan's total. What Audit does not know, the page says in words.
 
 **5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
-without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
+without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer. "Recommended" marks a new runtime version when the support of today's ended or ends soon.
 
 **6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
 says what to do. `audit report` leaves it as it is once the work began; `enrich` and a new audit make a new plan. `remediation-work.json` says what became of each planned pull request: its state, its address and

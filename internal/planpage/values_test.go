@@ -381,6 +381,11 @@ func TestAnExploitedPackageUnderAnotherName(t *testing.T) {
 func TestWhatStaysOpenBeforeARuntime(t *testing.T) {
 	has(t, "python-eol-plan", firstPart(t, saved(t, "python-eol-plan"), "-open"), "What stays open was worked out for Python 3.9.x, the version of today. "+
 		"For these the plan also has a step that waits for the change of Python: zz-tool 1.0.0, zz-web 1.0.0")
+	lowest := changed(t, saved(t, "python-eol-plan"), func(b *plan.Beside) {
+		b.JudgedOn.IsToday, b.Support[0].LowerBound = plan.IsTodayNotKnown, true
+	})
+	has(t, "only a lowest version", firstPart(t, lowest, "-open"), "What stays open was worked out for Python 3.9.x, the lowest version that the project allows. "+
+		"For these the plan also has a step that waits for the change of Python: zz-tool 1.0.0, zz-web 1.0.0")
 
 	// In a fork a package that is open after Option B only is not that of a step of Option A. Another
 	// version and another runtime are not those of the step either.

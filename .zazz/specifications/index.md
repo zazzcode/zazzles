@@ -406,7 +406,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2027-01-01 · [Declared facts 95 — JavaScript and TypeScript page globals](initiatives/scan-declared-facts/95-js-page-globals.md) · In review ([#1089](https://github.com/zazzcode/zazzles/pull/1089))
 - 2027-01-01 · [Declared facts 96 — Python language roots](initiatives/scan-declared-facts/96-python-language-roots.md) · In review ([#1093](https://github.com/zazzcode/zazzles/pull/1093))
 - 2027-01-01 · [Declared facts 97 — JavaScript and TypeScript path operations](initiatives/scan-declared-facts/97-js-path-operations.md) · In review ([#1096](https://github.com/zazzcode/zazzles/pull/1096))
-- 2027-01-01 · [Declared facts 98 — PHP account sources](initiatives/scan-declared-facts/98-php-account-sources.md)
+- 2027-01-01 · [Declared facts 98 — PHP account sources](initiatives/scan-declared-facts/98-php-account-sources.md) · In review ([#1097](https://github.com/zazzcode/zazzles/pull/1097))
 - 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
 - 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
 - 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))

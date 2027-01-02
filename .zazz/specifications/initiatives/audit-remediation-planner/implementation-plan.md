@@ -394,7 +394,7 @@ Nothing of it is built.
 
 | # | What is done already | What is left | Recommendation |
 |---|---|---|---|
-| 06, two options | The Agent takes the order from the plan, and the page can show two options | The Agent cannot prepare two stacks | **Wait for a real case.** [None of eight measured projects](#what-a-e-and-f-do-together) has two options as the rules stand. This is decision T, the owner's |
+| 06, two options | The Agent takes the order from the plan, and the page can show two options | The cards say how to prepare two stacks. The stack check does not know the options, and nobody tried it on a real project | **Wait for a real case.** [None of eight measured projects](#what-a-e-and-f-do-together) has two options as the rules stand. This is decision T, the owner's |
 | 07, Option A evaluated | The page says to run Audit again after a part to get its exact number, and a new audit keeps the progress | The number before the merge, in the page | **Last, or never.** It costs a second evaluation for each project, about 35 files and a new evaluator number, for a number that one more audit gives today |
 | Owner decisions, and 08 | The page marks what needs a decision. The Agent prepares and tests it, and the owner merges or closes it | An answer that holds for later runs, such as "never raise Node by yourself", and the page that reads it | **Next.** It is the only one of these that the owner cannot get in another way today |
 | 09, notes of the Agent | The state, the tests and one line of `note` for each planned pull request stand in the work file and on the page. Each session first reads the states from the host | A refresh without an Agent, from CI (Q11) | **Leave it** until somebody works without an Agent |
@@ -467,7 +467,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 10 | `planner-10-plan-pr` | `stage` | 20 | 08, 09, the decisions that [block it](#the-list) | Two runs, one pull request | The plan's pull request |
 | 11 | `planner-11-failed-target` | `stage` | 25 | 07 | Equal bytes with the list | Checkpoint 6 |
 | 12 | `planner-12-rounds` | `stage` | 10 | All | The rounds | Checkpoint 7 |
-| Docs | `docs-remediation-workflow` | `stage` | 7 | 04b-2, 00b, 05b | Every command and page in the guides exists; `mdlint`, `docguard` | The whole workflow is documented |
+| Docs | `docs-remediation-workflow` | `stage` | 7 | 04b-2, 00b, 05b | Every command in the guides was run; `mdlint`, `docguard` | The whole workflow is documented |
 
 - **Size.** No slice reaches `warn_files_per_pr` of [`.zazz/settings.yaml`](../../../settings.yaml), and no fixture count
   reaches its own warning. So none of the three specifications proposes a split. But the first estimates of these
@@ -602,8 +602,8 @@ correct each fact that they change. This task writes what goes across them: the 
   request of 03c MUST bring [How Audit works](../../../../docs/audit/how-it-works.md#the-dependency-remediation-plan) and the owner's
   guide up to date: the two labels, why some must be stacked, how to merge a stack on GitHub with `gh-stack` and by hand on a host
   without stacks, such as Azure DevOps, and what to do when one in the middle is closed.
-- The guides MUST describe only what is built. That the page links to the real pull requests is built in 09a; that the Agent
-  writes their record waits for slice 09.
+- The guides MUST describe only what is built. That the page links to the real pull requests was built in 09a, and that the Agent
+  writes their record in 04b.
 - Screenshots and examples come from a sample application, never from a private project.
 
 ## Tests and evidence

@@ -33,7 +33,8 @@ The plan is three files in `.zazzles/plans/audit/` of your project:
 | `remediation-work.json` | The agent | Audit, for the page. It says what became of each pull request |
 | `remediation-plan.html` | Audit, from the other two | You |
 
-Commit them, and everybody with a clone sees the same plan and the same progress.
+Commit and push them, again after each change, and everybody with a clone sees the same plan and the same progress. The agent leaves them
+out of its pull requests.
 [More on these files](audit/guides/remediation-plan.md#keep-the-plan-in-your-project)
 
 ## What you do
@@ -45,10 +46,12 @@ Commit them, and everybody with a clone sees the same plan and the same progress
 3. **Read the page.** It says which pull requests are planned, in which order, which need a decision and what stays open.
    [Read the remediation plan](audit/guides/remediation-plan.md)
 4. **Decide on each pull request,** from the top of the page. It opens as a draft. When its tests and its review have passed, the page says
-   "ready for your decision". Merge it, or close it. The agent merges nothing.
+   "ready for your decision". Mark it as ready and merge it, or close it. The agent merges nothing.
    [Independent or stacked](audit/guides/remediation-plan.md#independent-or-stacked) says how to merge those that stand on each other.
 5. **Say "go on with the plan"** in a later session, also with another agent or on another computer. The agent first asks your host what you merged
    and closed, writes it down, and takes the next planned pull request. It does not make a decided one again.
+   On another computer, first [install the framework in the clone](agent/installing.md#install-in-a-clone-of-the-project), because its programs are not
+   in Git, and get the newest three files of the plan.
 6. **Audit again** when all are decided. New advisories appear every day, so the new plan can have new steps. The progress moves to it
    ([how](audit/guides/remediation-plan.md#when-work-on-an-earlier-plan-has-begun)).
 
@@ -61,7 +64,7 @@ Commit them, and everybody with a clone sees the same plan and the same progress
 | The change needs the repair of your own code | It writes that change into the same pull request, or into one before it | Review it as any change of code |
 | One pull request has to hold two planned ones | It gives both the same link | Decide once for both |
 | A new audit no longer plans a pull request that is open | When the new plan has other steps for it, it changes the draft to them. Else it leaves it as it is, and the page lists it under "Pull requests of an earlier plan" | Decide on the ones in that list |
-| Audit cannot give an order, as for [pinned Python packages without a lockfile](audit/guides/remediation-plan.md#pinned-python-packages) in some cases | It works from Audit's recommendations, and the page says that there is no plan | Nothing else changes |
+| Audit cannot give an order, as for [pinned Python packages without a lockfile](audit/guides/remediation-plan.md#pinned-python-packages) in some cases | It works from Audit's recommendations. When no directory of your project has an order, no plan is saved, and there is no page to follow | Follow the work in the pull requests. The last one covers the whole run |
 
 Dependency work comes before the repair of your own code, because an upgrade can change the code that a finding is in.
 [Both kinds of work](remediation/README.md#from-start-to-end)

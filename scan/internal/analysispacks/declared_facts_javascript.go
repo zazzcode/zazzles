@@ -615,6 +615,16 @@ var NodeProcessExits = declare(lang.JavaScript, tagControlFlow, map[string]NodeP
 	"exit": {},
 })
 
+// NodeProcessStateCall is a method that returns runtime state from the Node process.
+type NodeProcessStateCall struct{}
+
+// NodeProcessStateCalls uses the member name. The reader verifies the global receiver.
+var NodeProcessStateCalls = declare(lang.JavaScript, tagExposure, map[string]NodeProcessStateCall{
+	"memoryUsage":   {},
+	"cpuUsage":      {},
+	"resourceUsage": {},
+})
+
 // NextNavigation is the module from which the reader resolves navigation imports.
 const NextNavigation = "next/navigation"
 

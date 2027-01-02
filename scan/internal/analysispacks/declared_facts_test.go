@@ -66,6 +66,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/ssrf/JSAxiosURLMethod": 7,
 
+		"javascript/exposure/NodeProcessStateCall": 3,
+
 		"javascript/receiver_write/JSReceiverWrite": 11,
 
 		"javascript/receiver_read/JSReceiverRead": 18,

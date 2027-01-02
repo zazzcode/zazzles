@@ -26,7 +26,6 @@ import (
 // as a guard. Guards are evidence, never a filter.
 
 var exposureResponseMethods = map[string]bool{"send": true, "end": true, "json": true, "jsonp": true, "write": true}
-var processStateCalls = map[string]bool{"memoryUsage": true, "cpuUsage": true, "resourceUsage": true}
 
 type exposureOp struct {
 	operation, subject string
@@ -103,10 +102,11 @@ func (s *moduleSet) stateOperand(m *sourceModule, at, arg *sitter.Node) (exposur
 		if obj == nil || prop == nil {
 			return exposureOp{}, false
 		}
-		switch method := prop.Utf8Text(m.src); {
-		case method == "metrics" && promRegister(m, obj, 0):
+		method := prop.Utf8Text(m.src)
+		if method == "metrics" && promRegister(m, obj, 0) {
 			return exposureOp{operation: "prom-client.metrics", subject: analysis.ExposureRuntimeState}, true
-		case processStateCalls[method] && processObject(m, at, obj):
+		}
+		if _, ok := analysispacks.NodeProcessStateCalls.Get(method); ok && processObject(m, at, obj) {
 			return exposureOp{operation: analysispacks.NodeProcess + "." + method, subject: analysis.ExposureRuntimeState}, true
 		}
 	case "member_expression":

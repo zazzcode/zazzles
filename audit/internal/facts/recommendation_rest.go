@@ -8,6 +8,12 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
+// Waiting is the step for a package that an action moves, and that cannot be done yet for a reason.
+func (a PlanAction) Waiting(reason string) RecommendationStep {
+	return RecommendationStep{Action: "upgrade-blocked", Package: a.Package, Location: a.Location, Target: a.Target, Reason: reason,
+		Current: a.Current, ChangeSize: a.ChangeSize, RefactorRequired: refactorChange(a.ChangeSize, a.Current)}
+}
+
 // NameTheRest adds to a plan the vulnerable packages of one input that the plan neither clears nor names. So the
 // plan says what becomes of every package, however the evaluation missed it. c is the evaluation of the input, and
 // unassessed gives the reason for a location that it does not have, "" when nothing more is known.

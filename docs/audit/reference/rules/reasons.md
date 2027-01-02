@@ -271,6 +271,7 @@ plan leaves. See [plan and next steps](planning.md#plan-and-next-steps).
 | `release_not_listed:<time>` | `upgrade-blocked`: an advisory names `target` as its fix, no advisory names it as affected, and the list of releases that was read at that time does not have it. | Run Audit again. When the list still lacks it, the release may never have been published. |
 | `set_search_limit:<package>` | `upgrade-blocked`: as `conflicting_dependency`, and the search for a set that fits stopped at its limit. | Look for versions that fit by hand, or preview the change. |
 | `set_ends_worse:<package>` | `upgrade-blocked`: versions that fit `target` exist, but with them the project would end with a conflict with, or an affected version of, the package named. | Update that package first, or decide by hand. |
+| `not_installed_on:<runtime>`, `not_assessed_for:<runtime>`, `not_assessed` | `upgrade-blocked`: Audit did not judge the package on the Python of today, and the plan moves it to `target` on the one that it changes to. | Do the plan's upgrade of Python first. |
 | `no_clearing_release` | `replace`: the copy's own advisories name every newer stable release for certain, or there is none. `release` names the best one when it removes some of them. | Replace the package or accept the risk with a recorded reason. |
 | `no_clearing_release_deprecated` | `replace`: only deprecated releases clear the copy, or the newest release is deprecated. | Replace the package. |
 

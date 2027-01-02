@@ -303,7 +303,8 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 - **What was not assessed stays open and has its name.** A lockfile has packages that today's Python does not install. Each vulnerable one that the plan neither covers nor names
   gets an entry in `plan.remaining`, with a reason. "Not installed on Python 3.12" stands there only when the lockfile and the project file prove it. Otherwise the plan says what
   is known: "Audit did not assess it for Python 3.12". PHP projects follow the same rule.
-  When the plan changes Python and the new one installs the package, the entry says so: "Not installed on Python 3.9, but on Python 3.11". If a step of the plan moves the package
+  When the plan changes Python and the new one installs the package, the entry says so: "Not installed on Python 3.9, but on Python 3.11", or "Audit did not assess it for Python 3.9, and
+  Python 3.11 installs it". If a step of the plan moves the package
   there, the entry names that step as the way, and says that it is blocked until Python is changed.
 - **Numbers that do not add up are not printed.** When the severity, the open list and the count of fixes disagree, the record has no count of fixes at all. Before, only the
   severity and the open list went away, and the headline kept its number. This is for every project with a plan.
@@ -449,7 +450,7 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-2, the plan and the page | `planner-python-set-page` | 38 counted, 15 fixtures, 2 mirrors | 13-1, 03c, 03d-1 | One planned pull request for each found set |
 | 13-4, files that are not installed together | `planner-python-entry-files` | 29 counted, 1 fixture, 2 mirrors | 13-2, issue 988 | The new run of `vuln-django-play-plus` has a set; one file gives the answer of before |
 | 13-5, a file that another one names with `-c` | `planner-python-constraint-files` | 14 counted | 13-4 | The example above gives the advisories of both files; no saved run changes |
-| 13-3, one evaluation | `python-lockfile-counts` | 30 counted, 49 fixtures, 1 mirror | 13-2, the lead's go of 2027-01-01 for the tests and for evaluator 16 | Rows 13a and 13b |
+| 13-3, one evaluation | `python-lockfile-counts` | 31 counted, 49 fixtures, 1 mirror | 13-2, the lead's go of 2027-01-01 for the tests and for evaluator 16 | Rows 13a and 13b |
 
 | Slice | Files |
 |---|---|

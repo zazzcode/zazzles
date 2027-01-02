@@ -54,13 +54,14 @@ func (pass pythonPass) unassessed(others bool, later string, installs map[string
 	}
 	elsewhere := pass.graph.NotOnPython()
 	return func(location string) string {
-		if elsewhere[location] && installs[location] {
-			return model.ReasonNotInstalledOn + where + ", but on Python " + later
-		}
+		reason, there := model.ReasonNotAssessedFor+where, ", and Python "+later+" installs it"
 		if elsewhere[location] {
-			return model.ReasonNotInstalledOn + where
+			reason, there = model.ReasonNotInstalledOn+where, ", but on Python "+later
 		}
-		return model.ReasonNotAssessedFor + where
+		if installs[location] {
+			reason += there
+		}
+		return reason
 	}
 }
 
@@ -140,14 +141,19 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	if projected.Upgrade != "" {
 		plan.Actions = append(plan.Actions, upgradeAction(&projected))
 	}
+	unnamed := map[string]bool{}
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
+		named := len(plan.Remaining)
 		var later string
 		var installs map[string]bool
 		if chosen != nil {
 			later, installs = chosen.projection.Line, chosen.installs
 		}
 		plan.NameTheRest(pass.source, pass.assessment, pass.graph.Graph, pass.project.Libraries, pass.unassessed(len(passes) > 1, later, installs))
+		for _, c := range plan.Remaining[named:] {
+			unnamed[c.Location] = true
+		}
 	}
 	if chosen != nil {
 		for _, a := range chosen.appended {
@@ -158,10 +164,10 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 				a.PrerequisiteReason = reasonRuntimeUnknown
 			}
 			plan.Actions = append(plan.Actions, a)
-			// A package that only the new line installs has no step of today. Its step waits for that line, like the others.
+			// A package that the plan did not know on the line of today has no step there. The one on the new line waits for it.
 			for i, left := range plan.Remaining {
-				if left.Location == a.Location && len(left.NextSteps) == 0 && strings.HasPrefix(left.Reason, model.ReasonNotInstalledOn) {
-					plan.Remaining[i].NextSteps = []facts.RecommendationStep{{Action: "upgrade-blocked", Package: a.Package, Location: a.Location, Target: a.Target, Reason: left.Reason}}
+				if left.Location == a.Location && unnamed[a.Location] {
+					plan.Remaining[i].NextSteps = []facts.RecommendationStep{a.Waiting(left.Reason)}
 				}
 			}
 		}

@@ -574,6 +574,11 @@ role in T1-10. Both callers keep their own transfer rules.
 upload fields in T1-10. The callback walks share an order.
 The reader keeps the separate sort for recorded dependencies.
 
+[Contract 102](102-python-dependency-markers.md) uses `input` for four
+qualified Python dependency markers in T1-10. The reader keeps the
+parameter walk and decides when a dependency can replace a path or
+query value.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1346,6 +1351,7 @@ the chosen base contains all separately delivered prerequisites.
 | 87 | T1-10 · JS/TS request collection methods | [87](87-js-web-collection-methods.md) | `scan-declared-facts-87-js-web-collection-methods` | `scan-declared-facts-86-python-regex-flags` | 10 and a scoped fixture | Inventory in [#1075](https://github.com/zazzcode/zazzles/pull/1075) | Keep receiver, field and source decisions |
 | 88 | T1-10 · JS/TS awaited request reads | [88](88-js-web-awaitables.md) | `scan-declared-facts-88-js-web-awaitables` | `scan-declared-facts-87-js-web-collection-methods` | 10 | Inventory in [#1076](https://github.com/zazzcode/zazzles/pull/1076) | Preserve earlier receiver handling and both await paths |
 | 89 | T1-10 · JS/TS upload field names | [89](89-js-upload-fields.md) | `scan-declared-facts-89-js-upload-fields` | `scan-declared-facts-88-js-web-awaitables` | 12 | Inventory in [#1077](https://github.com/zazzcode/zazzles/pull/1077) | Preserve field visits, origins and dependency order |
+| 102 | T1-10 · Python dependency markers | [102](102-python-dependency-markers.md) | `scan-declared-facts-102-python-dependency-markers` | `scan-declared-facts-101-php-transfer-names` | 10 | [Python framework calls](53-python-framework-calls.md) and dated indexes after [101](101-php-transfer-names.md) in #1114 | Preserve qualification, parameter order and the origin of each input |
 | 90 | T1-10 · Python HTTP client module roots | [90](90-python-client-modules.md) | `scan-declared-facts-90-python-client-modules` | `stage` | 12 | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) | Preserve route exclusions, assigned objects and qualified names |
 | 91 | T1-7 · JS/TS collection writes | [91](91-js-receiver-writes.md) | `scan-declared-facts-91-js-receiver-writes` | `scan-declared-facts-90-python-client-modules` | 15 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) | Keep both collection checks, seven narrower array spellings and all other roles separate |
 | 92 | T1-5 · Python collection writes | [92](92-python-receiver-writes.md) | `scan-declared-facts-92-python-receiver-writes` | `scan-declared-facts-91-js-receiver-writes` | 16 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) and added in [#1081](https://github.com/zazzcode/zazzles/pull/1081) | Keep the ten methods and three stored argument positions independent |

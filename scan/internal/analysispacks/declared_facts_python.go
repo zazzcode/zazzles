@@ -395,6 +395,17 @@ var pythonFrameworkInputs = declare(lang.Python, tagInput, map[string]PythonFram
 	PythonFlaskRequestJSON: {},
 })
 
+// PythonDependencyMarker identifies a parameter call that can supply a dependency result.
+type PythonDependencyMarker struct{}
+
+// PythonDependencyMarkers lists qualified calls that can replace a request parameter.
+var PythonDependencyMarkers = declare(lang.Python, tagInput, map[string]PythonDependencyMarker{
+	"fastapi.Depends":         {},
+	"fastapi.Security":        {},
+	"fastapi.params.Depends":  {},
+	"fastapi.params.Security": {},
+})
+
 // PythonConnectionCall identifies a constructor that supplies a database driver.
 type PythonConnectionCall struct{}
 

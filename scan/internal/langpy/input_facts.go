@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -48,8 +49,8 @@ func (f *pythonFlow) pythonDependencyBinding(n *sitter.Node) bool {
 		return false
 	}
 	if n.Kind() == "call" {
-		switch f.qualified(pyText(f.module, n.ChildByFieldName("function"))) {
-		case "fastapi.Depends", "fastapi.Security", "fastapi.params.Depends", "fastapi.params.Security":
+		name := f.qualified(pyText(f.module, n.ChildByFieldName("function")))
+		if _, ok := analysispacks.PythonDependencyMarkers.Get(name); ok {
 			return true
 		}
 	}

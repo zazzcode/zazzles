@@ -205,7 +205,7 @@ func writeChecks(b *strings.Builder, h Header, views []view) {
 		if !v.onPage {
 			continue
 		}
-		for _, r := range v.rows {
+		for _, r := range v.warned() {
 			text := sentences(installScriptText(r), undatedText(r))
 			if text == "" {
 				continue
@@ -224,6 +224,26 @@ func writeChecks(b *strings.Builder, h Header, views []view) {
 		lines = append(lines[:maxChecks], fmt.Sprintf("- and %d more: `audit query deps --bundle <this folder>`", extra))
 	}
 	fmt.Fprintf(b, "## Check before you follow the page\n\n%s\n\n", strings.Join(lines, "\n"))
+}
+
+// warned are the rows with each set in the form of its packages that have a warning, because a set is no name that a reader of
+// the page knows. A set stays when none of its packages has the warning.
+func (v view) warned() []Record {
+	var out []Record
+	for _, r := range v.rows {
+		var of []Record
+		for _, id := range slices.Sorted(maps.Keys(v.packages)) {
+			if p := v.packages[id]; r.Kind == KindSet && p.Package != nil && p.Package.SetID == r.ID && undatedText(p) != "" {
+				p.Name = p.Package.Name
+				of = append(of, p)
+			}
+		}
+		if len(of) == 0 {
+			of = append(of, r)
+		}
+		out = append(out, of...)
+	}
+	return out
 }
 
 // writeFound is the verdict for a reader of the findings alone: without the lines on the plan.

@@ -83,6 +83,16 @@ func TestWarningsOfRowsOnThePage(t *testing.T) {
 		addUndated(&r, &row{undated: []string{"zz-new 1.0.0"}})
 		return r
 	}
+	set := func(own ...string) Record {
+		r := Record{Kind: KindSet, ID: "set:refresh", Project: ProjectRef{Dir: "a", Ecosystem: "npm"}, Set: &SetInfo{Packages: 3}}
+		addUndated(&r, &row{undated: own})
+		return r
+	}
+	member := func(name, of string, undated ...string) Record {
+		r := Record{Kind: KindPackage, ID: "package:" + name, Project: ProjectRef{Dir: "a", Ecosystem: "npm"}, Package: &PackageMove{Name: name, SetID: of}}
+		addUndated(&r, &row{undated: undated})
+		return r
+	}
 	both := removal("a", "zz-both")
 	addUndated(&both, &row{undated: []string{"zz-new 1.0.0"}})
 	var many []Record
@@ -102,6 +112,12 @@ func TestWarningsOfRowsOnThePage(t *testing.T) {
 			[]string{"- `zz-both`: " + script + " " + undated, "- `zz-a`: " + script, "- `zz-b`: " + undated}},
 		{"one project on the page and one with a table", []ProjectHeader{npm("a"), npm("b")}, pageFor(page("a")),
 			[]Record{removal("a", "zz-a"), removal("b", "zz-c"), installs("b", "zz-d")}, []string{"- `zz-a`, `a` (npm): " + script}},
+		{"a set names its packages with the warning", []ProjectHeader{npm("a")}, pageFor(page("a")),
+			[]Record{set("zz-new 1.0.0"), removal("a", "zz-a"), member("zz-d", "set:refresh", "zz-new 1.0.0"), member("zz-c", "set:refresh"),
+				member("zz-b", "set:refresh", "zz-new 1.0.0"), member("zz-e", "set:override", "zz-new 1.0.0")},
+			[]string{"- `zz-b`: " + undated, "- `zz-d`: " + undated, "- `zz-a`: " + script}},
+		{"a set whose packages do not have it", []ProjectHeader{npm("a")}, pageFor(page("a")), []Record{set("zz-new 1.0.0"), member("zz-c", "set:refresh")},
+			[]string{"- refresh set: " + undated}},
 		{"more than five", []ProjectHeader{npm("a")}, pageFor(page("a")), many,
 			[]string{"- `zz-0`: " + script, "- `zz-1`: " + script, "- `zz-2`: " + script, "- `zz-3`: " + script, "- `zz-4`: " + script,
 				"- and 2 more: `audit query deps --bundle <this folder>`"}},

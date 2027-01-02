@@ -154,7 +154,7 @@ that it is information.
 ### D-6 — The two warnings of a row stay
 
 The page does not say that a package to remove can have an install script, or that a step installs a package of unknown age. Without the entries of the rows, no file for a person said it. So `digest.md` and
-`summary.md` have a section **Check before you follow the page**, after the verdict: one line for each such row of a project on the page, with the package, the project when there are several, and the sentence of the
+`summary.md` have a section **Check before you follow the page**, after the verdict: one line for each such row of a project on the page, with the package, for a set each of its packages that has the warning, the project when there are several, and the sentence of the
 entry. It names five rows and counts the rest (`audit query deps --bundle <this folder>`). Without such a row there is no section. A project with a table has them in its entries, not here. *Rejected for this slice:*
 bring them to the page. It changes the record and its `algorithm`. Found by review pass 1, decided by the lead on 2027-01-02, not yet seen by the owner.
 

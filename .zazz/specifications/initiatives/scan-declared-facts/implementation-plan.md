@@ -422,6 +422,12 @@ that catalog keep their existing behavior and owner.
 
 ### Adding roles across languages
 
+[Contract 99](99-python-qualified-decoders.md) uses the existing
+`content_effect` category for five qualified Python decoder calls.
+All five transfer argument content. The query checks use narrower
+sets, and only `unquote` and `unquote_plus` also appear in the
+[Python path table](32-python-path-tables.md).
+
 Michael chose `entry` for names that register or expose a handler.
 [Contract 61](61-java-http.md) uses the category for Java class and
 method annotations and servlet handler names. The request fields
@@ -1354,6 +1360,7 @@ the chosen base contains all separately delivered prerequisites.
 | 95 | T1-9 · JS/TS page globals | [95](95-js-page-globals.md) | `scan-declared-facts-95-js-page-globals` | `scan-declared-facts-94-js-summary-globals` | 47 | Second global table after [#1087](https://github.com/zazzcode/zazzles/pull/1087) | Keep the summary, page and builtin receiver roles separate |
 | 96 | T1-10 · Python language roots | [96](96-python-language-roots.md) | `scan-declared-facts-96-python-language-roots` | `stage` | 27 and a scoped fixture | Category approved in [#1091](https://github.com/zazzcode/zazzles/pull/1091) | Preserve both root checks, the separate client cache and every qualified spelling |
 | 97 | T1-9 · JS/TS path operations | [97](97-js-path-operations.md) | `scan-declared-facts-97-js-path-operations` | `scan-declared-facts-96-python-language-roots` | 16 and a scoped fixture | Path family and shared resolve spelling in [32](32-python-path-tables.md) | Keep module, binding and operation checks in order |
+| 99 | T1-5 and T1-9 · Qualified Python decoder names | [99](99-python-qualified-decoders.md) | `scan-declared-facts-99-python-qualified-decoders` | `scan-declared-facts-98-php-account-sources` | 14 | Reviewed parent [#1097](https://github.com/zazzcode/zazzles/pull/1097) | Keep the decoder, gap, fallback and WSGI roles separate |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

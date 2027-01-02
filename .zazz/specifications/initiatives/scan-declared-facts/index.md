@@ -80,6 +80,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2027-01-01 | [96 — Python language roots](96-python-language-roots.md) |
 | 2027-01-01 | [97 — JavaScript and TypeScript path operations](97-js-path-operations.md) |
 | 2027-01-01 | [98 — PHP account sources](98-php-account-sources.md) |
+| 2027-01-01 | [99 — Qualified Python decoder names](99-python-qualified-decoders.md) |
 | 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
 | 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |

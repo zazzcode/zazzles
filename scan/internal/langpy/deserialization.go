@@ -305,7 +305,7 @@ func (f *pythonFlow) isDeserializationTransfer(m *pythonModule, fn *sitter.Node)
 	switch q {
 	case analysispacks.PythonIO + ".BytesIO", analysispacks.PythonIO + ".StringIO", "base64.b64decode", "base64.urlsafe_b64decode", "base64.b32decode", "base64.b16decode",
 		"binascii.unhexlify", "binascii.a2b_base64", "zlib.decompress", "gzip.decompress", "bz2.decompress", "lzma.decompress",
-		analysispacks.PythonUnquote, analysispacks.PythonUnquotePlus, "urllib.parse.unquote_to_bytes", "urllib.parse.parse_qs", "urllib.parse.parse_qsl":
+		analysispacks.PythonUnquote, analysispacks.PythonUnquotePlus, analysispacks.PythonUnquoteToBytes, analysispacks.PythonParseQS, analysispacks.PythonParseQSL:
 		return true
 	}
 	name := pyText(m, fn)

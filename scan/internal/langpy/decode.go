@@ -7,13 +7,14 @@ import (
 
 // pyDecodeCalls are percent-decoders (and query-string parsers, which decode): the result keeps the argument's content and
 // provenance. Like str.lower or parse_qs they neither validate nor sanitize.
-var pyDecodeCalls = map[string]bool{
-	analysispacks.PythonUnquote:     true,
-	analysispacks.PythonUnquotePlus: true,
-	"urllib.parse.unquote_to_bytes": true,
-	"urllib.parse.parse_qs":         true,
-	"urllib.parse.parse_qsl":        true,
-}
+var pyDecodeCalls = func() map[string]bool {
+	names := analysispacks.PythonDecodeCalls.Names()
+	calls := make(map[string]bool, len(names))
+	for _, name := range names {
+		calls[name] = true
+	}
+	return calls
+}()
 
 // decodeCall models a percent-decoding call as a transfer of its argument.
 // A raw (unprotected) dependency stays raw. A dependency that already carried a

@@ -711,12 +711,19 @@ func cutLooks(p plan.Project) []string {
 	return looks
 }
 
-// waitText names what is listed as open although a step of the plan moves it: Audit judged on the runtime of today,
-// and that step waits for the new one.
+// waitText names what is listed as open although a step of the plan moves it: Audit judged on the runtime of today, or on
+// the lowest allowed one, and that step waits for the new one.
 func waitText(p plan.Project) string {
 	on := p.Beside.JudgedOn
-	if on == nil || on.Line == nil || on.IsToday != plan.IsTodayYes {
+	if on == nil || on.Line == nil {
 		return ""
+	}
+	judged := ", the version of today."
+	if on.IsToday != plan.IsTodayYes {
+		judged = ", the lowest version that the project allows."
+		if !slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool { return s.LowerBound && s.Name == on.Name && s.Today.Line == *on.Line }) {
+			return ""
+		}
 	}
 	waits := where(p.Steps, func(s plan.Step) bool {
 		return s.Runtime.State == plan.RuntimeNeeded && runtimeOf(p, s.Runtime.Runtime).Name == on.Name
@@ -743,7 +750,7 @@ func waitText(p plan.Project) string {
 	if said == "" {
 		return ""
 	}
-	return " What stays open was worked out for " + titled(on.Name) + " " + *on.Line + ", the version of today." + said
+	return " What stays open was worked out for " + titled(on.Name) + " " + *on.Line + judged + said
 }
 
 // judgedText says for which runtime the numbers hold, when that is not known to be the one of today.

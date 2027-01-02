@@ -335,9 +335,13 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
   runs, it stands there with `runtimeNotUsable`, because a version written there helps.
 - **A lower bound is no version of today.** `support[].lower_bound` says so. The page then has `runtimeLowest` in place of `runtimeFrom`, and
   "the project allows" in the reason. It does not say "recommended", "Stays on Node 18.x" or "easier maintenance". The step says what to do first. The planned upgrade stays.
-- **Version files that disagree are named,** in `support[].version_files`, when no version of today is known. In this slice only Python has that case:
-  Node and PHP fall back to the lower bound until 03f-3.
+- **Version files that disagree are named,** in `support[].version_files`, when no version of today is known. In this slice Python always has that case, and
+  Node only without a range: with one, Node and PHP fall back to the lower bound until 03f-3.
 - **Until 03f-3 a measured release does not win over the lowest allowed version.** The advice to measure helps only with that slice, so the two belong into one release.
+- **After review pass 2:** `judged_on.is_today` is `not_known` when only the lowest allowed version is known, and the page calls that line
+  "the lowest version that the project allows". A release with two numbers, such as `20.11`, is no whole line: `>=20.19.0` does not allow it.
+- **Until 03f-3 a range without a lowest version,** such as `*` or `<8.3`, gives PHP and Python the oldest version that Audit knows. 03f-3 repairs it
+  where the version is chosen, because it changes the result and not only the page.
 
 **Measured** on the seven saved records, the five written by hand, verademo and the ten published samples: 22 of 23 pages are the same byte
 for byte, apart from the hash of the record. `python-eol-plan` is written again from its bundle and now names `.python-version`.

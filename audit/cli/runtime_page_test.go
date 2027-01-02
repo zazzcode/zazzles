@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // pageSays checks the page of the plan: it has each of wanted and none of unwanted.
@@ -112,7 +114,10 @@ func TestThePageOfALowerBound(t *testing.T) {
 				", because the project allows " + tc.runtime + " " + tc.lowest, ", and support of " + tc.runtime + " " + tc.lowest, " ended on " + tc.end + ".",
 				"First find out which " + tc.runtime + " version runs. Name it in a version file, or measure it and pass it with --runtime-evidence. Then run Audit again.",
 				"you stay on the " + tc.runtime + " version of today.",
-			}, []string{"recommended", tc.runtime + " " + tc.lowest + ".0, from", "Stays on " + tc.runtime, "names , which"})
+			}, []string{"recommended", tc.runtime + " " + tc.lowest + ".0, from", "Stays on " + tc.runtime, "names , which", ", the version of today"})
+			if judged := onlyProject(t, out).Beside.JudgedOn; judged == nil || judged.IsToday == remediationplan.IsTodayYes {
+				t.Errorf("worked out for %+v", judged)
+			}
 		})
 	}
 }

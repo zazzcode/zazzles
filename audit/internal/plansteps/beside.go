@@ -517,7 +517,7 @@ func (b *shown) judgedOn() *remediationplan.JudgedOn {
 	line := lineLike(evaluated, lineForm(base))
 	out := remediationplan.JudgedOn{Name: model.CleanTextUnbounded(base.Runtime), Line: known(model.CleanTextUnbounded(line)), IsToday: remediationplan.IsTodayNo}
 	switch {
-	case evaluated == "" || base.Current == "":
+	case evaluated == "" || base.Current == "" || onlyLowest(base): // the lowest allowed version is no version of today
 		out.IsToday = remediationplan.IsTodayNotKnown
 	case lineLike(base.Current, lineForm(base)) == line:
 		out.IsToday = remediationplan.IsTodayYes
@@ -549,7 +549,7 @@ func (b *shown) support() []remediationplan.Support {
 	if UpgradeWaits(BesideSet(b.PinSet, base, b.RuntimeDue)) {
 		s.UpgradeMonths = b.UpgradeMonths
 	}
-	s.StatedBy, s.LowerBound = b.statedBy(base), base.Current != "" && base.CurrentBasis == "floor"
+	s.StatedBy, s.LowerBound = b.statedBy(base), onlyLowest(base)
 	if s.Today == nil {
 		s.VersionFiles = b.disagreeing(base.Runtime)
 	}
@@ -559,6 +559,11 @@ func (b *shown) support() []remediationplan.Support {
 		}
 	}
 	return []remediationplan.Support{s}
+}
+
+// onlyLowest says that a baseline has no version of today, and only the lowest one that the project allows.
+func onlyLowest(base *facts.RuntimeBaseline) bool {
+	return base.Current != "" && base.CurrentBasis == "floor"
 }
 
 // BesideSet is the baseline of a project as its plan has it. A set of versions for the pins gives the order that the
@@ -614,14 +619,14 @@ func (b *shown) statedBy(base *facts.RuntimeBaseline) *remediationplan.StatedBy 
 }
 
 // differs says whether a file leaves no room for the version of today: it names other lines, or a range that does not
-// allow it. A range that Audit cannot compare proves nothing. A line of today counts with its first and its newest
-// release, and when it is the lowest line that the range allows, the range allows a release of it.
+// allow it. A range that Audit cannot compare proves nothing. A version of today that lacks its last number counts with
+// its first and its newest release. A whole line that is the lowest one of the range has a release that the range allows.
 func (b *shown) differs(named RuntimeNamed, base *facts.RuntimeBaseline) bool {
 	line, first := freshness.LineKey(base.Runtime, base.Current), base.Current
 	for strings.Count(first, ".") < 2 {
 		first += ".0"
 	}
-	if onLine := slices.Contains(named.Lines, line); named.Range == "" || onLine && first != base.Current {
+	if onLine := slices.Contains(named.Lines, line); named.Range == "" || onLine && base.Current == line {
 		return !onLine
 	}
 	for _, release := range []string{first, facts.NewestOfLine(base.Current)} {

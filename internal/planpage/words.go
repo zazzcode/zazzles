@@ -618,6 +618,7 @@ const (
 	staysOnlyAfter     = "Open only after %s"
 	staysCopies        = "%s, %s"
 	staysJudgedToday   = "What stays open was worked out for %s %s, the version of today."
+	staysJudgedLowest  = "What stays open was worked out for %s %s, the lowest version that the project allows."
 	staysWaitsRuntime  = "%sFor these the plan also has a step that waits for the change of %s:"
 	countedLineMissing = "Audit worked these numbers out for %s, " + judgedLineMissing
 	countedOtherLine   = "Audit worked these numbers out for %s %s, and not for the version that the project states today."

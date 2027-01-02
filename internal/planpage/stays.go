@@ -153,11 +153,18 @@ func (p *project) staysOpenAs(name, version string) bool {
 }
 
 // judgedBeforeRuntime names what stays open although a step moves it, because the step waits for a
-// runtime and the plan was worked out on the one of today.
+// runtime and the plan was worked out on the one of today, or on the lowest one that the project allows.
 func (p *project) judgedBeforeRuntime() []line {
 	on := p.Beside.JudgedOn
-	if on == nil || on.Line == nil || on.IsToday != plan.IsTodayYes {
+	if on == nil || on.Line == nil {
 		return nil
+	}
+	judged := staysJudgedToday
+	if on.IsToday != plan.IsTodayYes {
+		if !slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool { return s.Name == on.Name && s.LowerBound && s.Today.Line == *on.Line }) {
+			return nil
+		}
+		judged = staysJudgedLowest
 	}
 	var out []line
 	waits := func(s plan.Step) bool {
@@ -185,7 +192,7 @@ func (p *project) judgedBeforeRuntime() []line {
 	if len(out) == 0 {
 		return nil
 	}
-	return append([]line{{Text: fmt.Sprintf(staysJudgedToday, runtimeName(on.Name), code(*on.Line))}}, out...)
+	return append([]line{{Text: fmt.Sprintf(judged, runtimeName(on.Name), code(*on.Line))}}, out...)
 }
 
 // staysTables puts what is open at every end first, and then what is open at one end only.

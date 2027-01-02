@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -34,7 +35,9 @@ var (
 		stageName + " and run that command again")
 	errOtherTool = errors.New(planName + " in the plans folder is the plan of another tool, so Audit leaves it as it is. Give Audit a folder of its own in " +
 		"plans.audit_folder of " + projectsettings.File + ", or with --plans")
-	errNoSavedWork = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
+	errUnreadablePlan   = errors.New(planName + " in the plans folder cannot be read")
+	errUnreadableFolder = errors.New("the plans folder cannot be read")
+	errNoSavedWork      = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
 )
 
 // plansFolderFor is the plans folder that a command works in. option is its --plans: it wins and is used as it is.
@@ -107,6 +110,9 @@ type followedPlan struct {
 // workable says why no command may work in folder: a save there was stopped, or the plan there is that of another tool. A plan
 // that names no schema is not known to be one: it can be a plan of Audit that somebody edited, and save puts that back.
 func workable(folder string) error {
+	if _, err := os.ReadDir(folder); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%w: %w", errUnreadableFolder, err)
+	}
 	if !absent(folder, stageName) {
 		return errInterrupted
 	}
@@ -115,7 +121,7 @@ func workable(folder string) error {
 	}
 	data, err := savedPlanFile(folder, planName, remediationplan.FileLimit)
 	if err != nil {
-		return errors.New(planName + " in the plans folder cannot be read: " + err.Error())
+		return fmt.Errorf("%w: %w", errUnreadablePlan, err)
 	}
 	var plan struct{ Schema string }
 	ours, _, _ := strings.Cut(remediationplan.Schema, "/")
@@ -140,7 +146,9 @@ func readPlansFolder(folder string) (*followedPlan, error) {
 	if absent(folder, planWorkName) {
 		data, err = savedPlanFile(folder, planName, remediationplan.FileLimit)
 	} else {
-		data, work, err = readWorkAndPlan(folder)
+		if data, work, err = readWorkAndPlan(folder); err != nil {
+			err = fmt.Errorf("%s: %w", planWorkName, err)
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -166,6 +174,7 @@ func readPlansFolder(folder string) (*followedPlan, error) {
 	return out, nil
 }
 
+// absent takes only a file that is not there as absent: one that cannot be seen can be one that must not be replaced.
 func absent(folder, name string) bool {
 	_, err := os.Lstat(filepath.Join(folder, name))
 	return errors.Is(err, fs.ErrNotExist)

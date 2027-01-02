@@ -57,9 +57,9 @@
 <p data-word="no-pull-request">In this state there is no pull request, so it has no number, the url has to stay “not created yet” and tests has to stay not_run.</p>
 <p data-word="ready">It can only be ready when its tests passed. Write passed into tests, or use the state open.</p>
 <p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number, a whole number from 1 to 999999999.</p>
-<p data-word="number-twice">Two pull requests have this number.</p>
+<p data-word="number-twice">Two pull requests have this number. When it is one for several planned ones, give each entry the same url, state and tests.</p>
 <p data-word="address">The url has to be a plain https address: only ASCII characters without a space (write %20), and no user, query or fragment.</p>
-<p data-word="address-twice">Two pull requests have this address.</p>
+<p data-word="address-twice">Two pull requests have this address. When it is one for several planned ones, give each entry the same url, state and tests.</p>
 <p data-word="note">The note has to be one line of at most 500 characters. In the state not_made it has to say why.</p>
 <p data-word="record">This page is drawn from remediation-work.json. Change that file and draw the page again, not this list.</p>
 </template>
@@ -154,7 +154,7 @@
 {{define "made"}}{{with .Request}}{{if .URL}}<a class="tag pr" href="{{.URL}}">{{.Text}}</a> {{else if .Text}}<span class="tag pr">{{.Text}}</span> {{end}}{{end}}<span class="tag {{.State}}{{if .Told}} when-none{{end}}">{{.Says}}</span>{{range .Told}}<span class="tag {{if .Merge}}go{{else if .Close}}stop{{else}}ready{{end}} when-{{.When}}">{{.Says}}</span>{{end}}{{if .Tests}} <span class="tag tests{{with .Result}} {{.}}{{end}}">{{.Tests}}</span>{{end}}{{end -}}
 
 {{define "choice"}}<p class="dot no-choice">{{.Mark}}</p><fieldset class="choose"><legend>Which option do you choose?</legend><label><input class="pick-none" type="radio" name="{{.ID}}-option" autocomplete="off"{{if .Open}} checked{{end}}> Not decided yet</label>{{range .Options}}<label class="{{.Class}}"><input class="pick-{{.Class}}" type="radio" name="{{$.ID}}-option" autocomplete="off"{{if .First}} checked{{end}}> {{.Title}}</label>{{end}}
-{{range .Options}}<div class="when-{{.Class}}"><p><strong>{{.Made}}</strong></p><ol>{{with .Review}}<li><strong>Review and merge</strong>, in this order:{{template "requests" .}}</li>{{end}}{{with .Check}}<li><strong>Check first</strong>, because one below was closed or not made:{{template "requests" .}}</li>{{end}}{{with .Close}}<li><strong>Close</strong> without merging:{{template "requests" .}}</li>{{end}}<li>Run Audit again to confirm.</li></ol>{{with .Still}}<p class="sub">{{.}}</p>{{end}}</div>
+{{range .Options}}<div class="when-{{.Class}}"><p><strong>{{.Made}}</strong></p><ol>{{with .Review}}<li><strong>Review and merge</strong>, in this order:{{template "requests" .}}</li>{{end}}{{with .Check}}<li><strong>Check first</strong>, because one below was closed:{{template "requests" .}}</li>{{end}}{{with .Close}}<li><strong>Close</strong> without merging:{{template "requests" .}}</li>{{end}}<li>Run Audit again to confirm.</li></ol>{{with .Still}}<p class="sub">{{.}}</p>{{end}}</div>
 {{end}}<p class="sub">Your choice only changes what this page shows. It is not saved, and it changes no pull request: you merge and close them yourself.</p></fieldset>{{end -}}
 
 {{define "many"}}{{if le (len .Items) 30}}{{range $i, $name := .Items}}{{if $i}}, {{end}}{{template "text" $name}}{{end}}{{else}}{{template "names" .}}{{end}}{{end -}}

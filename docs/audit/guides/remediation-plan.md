@@ -323,7 +323,9 @@ has a change. Before that it writes the plan again, and another build of Audit c
 SHA-256 when you write the work file for the first time, and not earlier. `enrich` and `--replace` make a new plan at any time, also after the work
 began. The work file then belongs to the old plan, and `report` refuses it: put a new audit into a new folder.
 
-**Today you or your own tool write the entries of the work file.** The remediation Agent reads the plan, and does not write the work file yet.
+**The remediation Agent writes the entries of the work file,** in [your project](#keep-the-plan-in-your-project), and draws the page again after each change.
+Without the Agent, you or your own tool write them. When you merge or close a pull request while no Agent works, the page shows it only after the next
+run of the Agent, or after you change the entry.
 [The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.
 
 There are two ways to say what became of a pull request:
@@ -410,7 +412,7 @@ Each box then has the number of its pull request as a link, its tests ("tests pa
 | "open" | The work on it goes on |
 | "ready for your decision" | It is finished and its tests passed. Merge it or close it |
 | "merged", "closed" | It is decided |
-| "not made" | The work failed, and the box says why |
+| "not made" | There is no pull request, and the box says why: the work failed, the Agent holds it, or there was nothing to do |
 | "planned" | Nobody began it |
 
 **With two options, choose one on the page.** The choice stands directly above the two options when the work of that

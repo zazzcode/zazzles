@@ -1,6 +1,6 @@
 ---
 name: remediate
-description: "Load this before you run an audit or a scan with Zazzles, and before you plan or repair anything. It always begins with step 0, which prepares the project's text, also when the request does not mention it. Use it to plan, review, verify and resume work on Audit findings, dependency upgrades, library substitutions, runtime changes, caller refactors, Code Scan repairs or mixed work."
+description: "Load this before you run an audit or a scan with Zazzles, and before you plan or repair anything. It always begins with step 0, which prepares the project's text, also when the request does not mention it. Use it when someone says \"repair the dependencies\" or \"go on with the plan\", and to plan, review, verify and resume work on Audit findings, dependency upgrades, library substitutions, runtime changes, caller refactors, Code Scan repairs or mixed work."
 ---
 
 # Lead a remediation
@@ -59,7 +59,8 @@ The lead sees only the file list and that lockfiles did not change.
    the list [before your final message](#before-your-final-message).
 2. Read the project's rules and choose the objective, as below.
 3. [Run Audit](references/dependencies.md#run-audit) on the commit of step 0 with the
-   command there, keep its output folder, and save its plan in the project.
+   command there, keep its output folder, and save its plan in the project. If work on a saved plan
+   has begun, [go on with that plan](references/recovery.md#go-on-with-a-saved-plan).
 4. Make the [tests work](references/tests.md).
 5. Remove [packages that nothing uses](references/dependencies.md#find-out-whether-anything-uses-a-package).
 6. Upgrade an [end-of-life runtime](references/runtimes.md). Upgrades that do not depend on
@@ -74,7 +75,9 @@ Write each difficulty, and each decision you make without the team, in the
 [log of the run](references/stack.md#keep-a-log-of-the-run) when it happens.
 
 Publish each draft [as soon as its unit is done](references/stack.md#publish-and-maintain),
-not all at the end. Every draft gets its reviews there and starts with the
+not all at the end. Then [write down what became of it](references/dependencies.md#write-down-what-became-of-each-pull-request), so that the
+owner's page shows it.
+Every draft gets its reviews there and starts with the
 [overview](references/behavior.md#start-with-the-overview). Each time you start the
 application, do it [safely](references/behavior.md#run-the-application-safely).
 
@@ -93,6 +96,8 @@ or the audit folder.
 4. No [published](references/stack.md#publish-and-maintain) branch was rewritten or force-pushed.
    Proof: the commits that you pushed are still in it.
 5. The last pull request shows the [final state of the whole run](references/behavior.md#start-with-the-overview).
+6. Every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch, and the page
+   is drawn after the last change. Proof: the path that `audit plan draw` printed. Name this page in your final message.
 
 If something is missing, do it without asking, within the limits of the cards. If you cannot, for
 example after the [last review round](references/stack.md#publish-and-maintain) or a forced push,
@@ -234,6 +239,7 @@ This is the index of all cards. The [strategy index](references/strategies/index
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
 | Before the first upgrade: check, repair or add the tests | [Working tests first](references/tests.md) |
 | Applying Audit's plan: its steps, planned pull requests and their order, commands, steps with no command, forced versions, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
+| A plan is saved in the project, or someone says "go on with the plan" | [Go on with a saved plan](references/recovery.md#go-on-with-a-saved-plan) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Advisories that Audit's sources do not have yet, at the baseline, for each target and on the final head | [Publishers' advisories](references/publisher-advisories.md) |
 | A package or line that Audit does not audit, or a package from a Git branch | [Look it up](references/dependencies.md#look-up-a-package-that-audit-does-not-check), [pin it](references/dependencies.md#pin-a-package-from-git-to-a-commit) |

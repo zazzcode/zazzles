@@ -196,10 +196,10 @@ func (p *project) planned(mark, place string) string {
 	return mark
 }
 
-// goneBelow says whether a pull request below another one was closed or not made.
-func (p *project) goneBelow(u plan.Unit) bool {
+// closedBelow says whether a pull request below another one was closed.
+func (p *project) closedBelow(u plan.Unit) bool {
 	for u.Parent != "" {
-		if u = p.unit(u.Parent); p.requests[u.ID].Gone() {
+		if u = p.unit(u.Parent); p.stateOf(u) == plan.WorkClosed {
 			return true
 		}
 	}
@@ -255,7 +255,7 @@ func (p *project) made(b *box, u plan.Unit) {
 		switch {
 		case u.Place != plan.PlaceCommon && u.Place != option:
 			told.Says, told.Close = boxClose, true
-		case !p.goneBelow(u):
+		case !p.closedBelow(u):
 			told.Says, told.Merge = boxMerge, true
 		}
 		b.Made.Told = append(b.Made.Told, told)
@@ -306,7 +306,9 @@ func (p *project) ready(places ...string) []plan.Unit {
 func (p *project) links(units []plan.Unit) []ref {
 	var out []ref
 	for _, u := range units {
-		out = append(out, p.link(u, requestShort))
+		if link := p.link(u, requestShort); !slices.Contains(out, link) { // one can stand for two planned ones
+			out = append(out, link)
+		}
 	}
 	return out
 }
@@ -321,8 +323,8 @@ func (p *project) choice() *choiceView {
 		other, units := options[1-i], p.ready(plan.PlaceCommon, option)
 		o := choiceOption{Class: placeClass(option), Title: p.heading(option, plan.PlaceCommon, option), First: merged(option) && !merged(other),
 			Made: fmt.Sprintf(choiceMade, p.stopName(option)), Still: p.stillToDecide(units), Close: p.links(p.ready(other))}
-		o.Review = p.links(slices.DeleteFunc(slices.Clone(units), p.goneBelow))
-		o.Check = p.links(slices.DeleteFunc(units, func(u plan.Unit) bool { return !p.goneBelow(u) }))
+		o.Review = p.links(slices.DeleteFunc(slices.Clone(units), p.closedBelow))
+		o.Check = p.links(slices.DeleteFunc(units, func(u plan.Unit) bool { return !p.closedBelow(u) }))
 		v.Options = append(v.Options, o)
 	}
 	v.Open = !v.Options[0].First && !v.Options[1].First

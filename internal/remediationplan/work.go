@@ -202,7 +202,7 @@ func (w Work) Check(r Record) error {
 func (w Work) fits(planned Work) error {
 	type name struct{ dir, ecosystem string }
 	seen := map[name]bool{}
-	taken := map[string]bool{}
+	taken := map[string]Request{}
 	for _, p := range w.Projects {
 		i := slices.IndexFunc(planned.Projects, func(of WorkProject) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
 		where := fmt.Sprintf("project %q (%s)", p.Dir, p.Ecosystem)
@@ -225,10 +225,11 @@ func (w Work) fits(planned Work) error {
 			}
 			units[request.Unit] = true
 			for _, name := range request.names() {
-				if problem == "" && taken[name] {
-					problem = "another unit has its " + name
+				other, found := taken[name]
+				if problem == "" && found && !request.sameAs(other) {
+					problem = fmt.Sprintf("another unit has its %s, and not the same url, state and tests: %q", name, other.Unit)
 				}
-				taken[name] = true
+				taken[name] = request
 			}
 			if problem != "" {
 				return fmt.Errorf("%s, unit %q: %s", where, request.Unit, problem)
@@ -248,6 +249,11 @@ func (r Request) names() []string {
 		out = append(out, "address "+strings.ToLower(strings.TrimSuffix(r.URL, "/")))
 	}
 	return out
+}
+
+// sameAs says whether two entries are about one real pull request: one can stand for several planned ones.
+func (r Request) sameAs(other Request) bool {
+	return r.PR() == other.PR() && r.URL == other.URL && r.State == other.State && r.Tests == other.Tests
 }
 
 func (r Request) problem() string {

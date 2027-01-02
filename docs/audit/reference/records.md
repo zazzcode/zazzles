@@ -189,7 +189,7 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 `remediation-work.json` (schema `zazzles.remediation.plan-work/v2`, [file](../schema/zazzles.remediation.plan-work.v2.schema.json),
 [example](../../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json)) says what became of each planned pull request. It
 stands beside `remediation-plan.json`. [`audit plan save`](../guides/remediation-plan.md#keep-the-plan-in-your-project) begins one without entries in the project.
-Nothing in Zazzles writes the entries yet, and Audit never checks them against the pull requests. `audit plan draw`, and `audit report`
+The remediation Agent writes the entries there. So can you or your own tool. Audit never checks them against the pull requests. `audit plan draw`, and `audit report`
 in a run folder, draw [the page after the work](../guides/remediation-plan.md#after-the-work) from it. `audit query plan` uses it to see that the
 saved plan was not changed.
 
@@ -213,14 +213,15 @@ saved plan was not changed.
 | `requests[].url` | The address of the real pull request: plain HTTPS: only ASCII characters without a space (write `%20`), and no user, query or fragment. Empty when it has a `number` and you do not want a link. `not created yet` with `planned` and `not_made` |
 | `requests[].number` | Optional. The number of the real pull request, from 1 to 999999999. It wins over the address. Without it, Audit takes the number at the end of `url` |
 | `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
-| `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why |
+| `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why: the work failed, it is held, or there was nothing to do |
 | `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
 
 **The list in the page is this record**, with an entry for each planned pull request. Audit fills it from the plan, or from
 `remediation-work.json` when that file is there.
 
 Audit refuses a file over 1 MiB, an unknown or repeated key, a project or unit that the plan does not have, two entries for
-one unit, and one number or address for two units. Two addresses are the same when only capitals or a slash at the end differ.
+one unit. Two units can have one real pull request, such as the runtime that two projects share. Then their `url`, `state`, `tests` and number
+are exactly the same, and Audit refuses anything else. Two addresses are also one when only capitals or a slash at the end differ.
 The message names a wrong key by its place: `projects/0/requests/3/note` is the note of the fourth entry of the first project.
 
 #### Write it by hand

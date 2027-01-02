@@ -246,7 +246,7 @@ func TestInstallPlanRules(t *testing.T) {
 				"only when you had to audit again before the first repair, such as after a failed project or a missing lockfile, save that new audit",
 			},
 			"references/stack.md": {
-				"**a unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`",
+				"**a unit without a draft,** because there was nothing to do, its work failed or it is held: what stood on it stands on its `parent`",
 				"**removals that you found** go into the unit `removals`",
 				"**a change that also needs another draft** stands on that one, such as an update that runs only on the new runtime",
 				"everything that they need must still be below them: move that too",
@@ -256,7 +256,7 @@ func TestInstallPlanRules(t *testing.T) {
 				"**work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a runtime that the plan does not name, stands on the last of the tests and removals drafts",
 				"of a python project** stands on the last draft of that project",
 				"**nothing stands on a draft that may not be merged as it is:**",
-				"what needs a held unit is held with it. for a held runtime, that is each step whose `runtime.state` is `needed`",
+				"what needs a unit that failed or is held, is held with it. for a held runtime, that is each step whose `runtime.state` is `needed`",
 				"their draft comes right after the tests, and what stood on the tests stands on it",
 				"then the removals come below that draft, where the old tool still tests them, and what stood on the removals stands on that draft",
 				"the tests of the second project stand on the common updates of the first, and the runtime stands on those of the last",

@@ -94,7 +94,8 @@ func drawPlanWork(out string, page io.Writer) error {
 	return planpage.WriteWork(page, record, *work)
 }
 
-// readWorkAndPlan reads the record of the work and the bytes of the plan that it is about.
+// readWorkAndPlan reads the record of the work and the bytes of the plan that it is about. An error about the record does not
+// name its file: each caller does.
 func readWorkAndPlan(folder string) (plan []byte, work *remediationplan.Work, err error) {
 	data, err := savedPlanFile(folder, planWorkName, remediationplan.WorkLimit)
 	if err != nil {

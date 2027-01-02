@@ -490,12 +490,13 @@ const (
 	labelStacked     = "Stacked on" // before the link to that one
 
 	// What the work changed below a pull request that is still open.
-	belowMerged = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
-	thatPull    = "That one"
-	isClosed    = "%s was closed."
-	isNotMade   = "%s was not made."
-	closeThis   = "Close this one too: it needs that one."
-	buildThis   = "This one cannot be merged as it is: it must be built again without that one."
+	belowMerged  = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	belowNotMade = "%s below it was not made."
+	neededByPlan = "The plan says that this one needs it, so read there why."
+	thatPull     = "That one"
+	isClosed     = "%s was closed."
+	mustClose    = "%s has to be closed."
+	closeThis    = "Close this one too: it needs that one."
 
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	upgradeOfRuntime = "the %s upgrade"
@@ -525,7 +526,7 @@ const (
 	stackedAll = "These are stacked branches and stacked pull requests."
 	mergeThen  = "Then %s."
 	mergeNow   = "Now %s."
-	buildAll   = "Those stacked on it must be built again without it."
+	buildAbove = "What is stacked on a closed one must be built again without it, before you merge it."
 
 	mergeOption          = "merge those of the option you choose, each after the one that it names"
 	mergeCommonAndOption = "merge the others of both options and those of the option you choose, each after the one that it names"
@@ -533,7 +534,7 @@ const (
 
 var (
 	closeNeedy  = plural{"Close %s too: it needs that one.", "Close %s too: they need that one."}
-	buildOthers = plural{"The other one stacked on it must be built again without it.", "The others stacked on it must be built again without it."}
+	buildThis   = plural{"Merge this one only after it was built again without that one.", "Merge this one only after it was built again without those."}
 	mergeTrunk  = plural{"Merge pull request %s.", "Merge pull requests %s, in this order."}
 	mergeFirst  = plural{"Merge pull request %s first.", "Merge pull requests %s first, in this order."}
 	mergeOthers = plural{"merge the other one", "merge the others in any order, each after the one that it names"}

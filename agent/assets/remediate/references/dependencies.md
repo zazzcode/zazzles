@@ -381,6 +381,44 @@ in the PR's [overview](behavior.md#start-with-the-overview) (`major` rows and
 specifics stay in the [manager's card](ecosystems/index.md), such as the
 [Yarn steps](ecosystems/yarn.md#apply-and-verify-yarn-work).
 
+## Write down what became of each pull request
+
+The owner follows your work on the page, so keep it true. `remediation-work.json` beside the plan has one
+entry for each planned pull request that was begun. Write or change an entry each time something happens to it:
+its draft opens, its tests or its review end, you hold it, or the owner merges or closes it. Then draw the page again:
+
+```sh
+./.zazzles/bin/audit plan draw
+```
+
+Only the lead writes this file, in the checkout that has the plan. An entry stands in `requests` of its project:
+
+```json
+{"dir": ".", "ecosystem": "npm", "requests": [
+  {"unit": "option_b", "state": "open", "url": "https://github.com/OWNER/REPO/pull/12", "tests": "passed", "note": ""}]}
+```
+
+`dir`, `ecosystem` and `unit` are those of the plan. Each time, set `read_at` to the time now in UTC, such as
+`2027-01-01T12:00:00Z`, and read the states of your other pull requests from the host too. Change nothing else.
+
+| `state` | When |
+|---|---|
+| `open` | The draft exists, and its tests or its review are not finished, or you hold it. For a held one, `note` begins with "Held:" and says why |
+| `ready` | Its tests passed and its latest version passed the review. It stays a draft on the host: only the owner marks it ready there |
+| `merged`, `closed` | The owner did it |
+| `not_made` | There is no pull request. `note` says why in one line: what failed, "Held:" with the reason, or "Nothing to do:" with the reason. `url` is `not created yet` and `tests` is `not_run` |
+
+- **`tests`** is `passed`, `failed` or `not_run`, for the latest version.
+- **`note`** is one line of at most 500 characters for the owner. Use plain words and no secret.
+- **One pull request for two planned ones:** give both entries the same `url`, `state` and `tests`.
+- **Two pull requests for one planned one:** the entry has the last of them, and `note` names the others. It is `ready` or
+  `merged` only when all of them are.
+- **Drafts only as local branches:** leave the entry out. Name the branches in your final message,
+  and say that the page does not show them.
+- **Work that the plan does not have,** such as a removal that you found, has no entry. Name it in the overview.
+
+If the command refuses, the page stays as it was. Correct the entry that the message names, and run it again.
+
 ## Prove an override
 
 An override forces a version that the parent did not ask for. It is the exception:

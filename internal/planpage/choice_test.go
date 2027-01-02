@@ -94,7 +94,7 @@ func TestChoice(t *testing.T) {
 							switch {
 							case u.Place != plan.PlaceCommon && u.Place != option:
 								closing, says[names[u.ID]] = append(closing, number), "close this one"
-							case goneUnder(p, at.work, i, u) != "":
+							case closedUnder(p, at.work, i, u) != "":
 								first = append(first, number)
 							default:
 								if u.Parent != "" && entryOf(at.work, i, u.Parent).State == plan.WorkReady && !slices.Contains(review, fmt.Sprintf("#%d", entryOf(at.work, i, u.Parent).Number)) {
@@ -106,7 +106,7 @@ func TestChoice(t *testing.T) {
 					}
 				}
 				check += len(first)
-				for begin, want := range map[string][]string{"Review and merge, in this order:": review, "Check first, because one below was closed or not made:": first, "Close without merging:": closing} {
+				for begin, want := range map[string][]string{"Review and merge, in this order:": review, "Check first, because one below was closed:": first, "Close without merging:": closing} {
 					line := lineWith(lists, begin)
 					if (line == "") != (len(want) == 0) || !slices.Equal(numbersIn(line), want) {
 						t.Errorf("%s, %s: %q, want %q", at.name, option, line, want)
@@ -403,5 +403,30 @@ func TestChoiceIsOfOneProject(t *testing.T) {
 	outside := regexp.MustCompile(`(?s)<div class="choice">.*?\n<h3 id="p\d-details">`).ReplaceAllString(doc[strings.Index(doc, "<main>"):], "")
 	if found := regexp.MustCompile(`class="[^"]*\b(when|not|side|pick)-`).FindString(outside); found != "" {
 		t.Errorf("%s stands outside the choice", found)
+	}
+}
+
+// TestListsNameAPullRequestOnce: one pull request can stand for several planned ones, and the owner merges or closes it once.
+func TestListsNameAPullRequestOnce(t *testing.T) {
+	r, _ := worked(t, "verademo")
+	w := workOf(r, but(plan.WorkReady, nil))
+	p := r.Projects[0]
+	var two []plan.Unit
+	for _, u := range p.Units {
+		if u.Place == plan.PlaceOptionB && len(two) < 2 {
+			two = append(two, u)
+		}
+	}
+	first, second := entryOf(w, 0, two[0].ID), entryOf(w, 0, two[1].ID)
+	gone := fmt.Sprintf("#%d", second.Number)
+	second.Number, second.URL, second.Tests = first.Number, first.URL, first.Tests
+	doc := drawnWork(t, r, w)
+	field := doc[strings.Index(doc, "<fieldset"):strings.Index(doc, "</fieldset>")] + "</fieldset>"
+	for class, begin := range map[string]string{"b": "Review and merge, in this order:", "a": "Close without merging:"} {
+		numbers := numbersIn(lineWith(look(t, field, class).lines, begin))
+		once := slices.DeleteFunc(slices.Clone(numbers), func(n string) bool { return n != fmt.Sprintf("#%d", first.Number) })
+		if len(once) != 1 || slices.Contains(numbers, gone) {
+			t.Errorf("%s %v", begin, numbers)
+		}
 	}
 }

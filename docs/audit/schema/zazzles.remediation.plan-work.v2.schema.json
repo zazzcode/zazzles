@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.remediation.plan-work.v2.schema.json",
-  "description": "remediation-work.json: what became of each planned pull request of remediation-plan.json. Whoever makes the pull requests writes it, and Audit only reads it to draw remediation-plan.html. The list of pull requests at the beginning of that page has the same form. This schema does not have every rule of Audit. It cannot compare two values, and it leaves out the limits of size. The record of the work in the records reference of the Audit guide has them all: work of another plan, a project or unit that the plan does not have, an entry, number or address given twice, what each state asks of number, url, tests and note, the number at the end of an address, a real date, one line of at most 500 characters, and the largest number, 999999999.",
+  "description": "remediation-work.json: what became of each planned pull request of remediation-plan.json. Whoever makes the pull requests writes it, and Audit only reads it to draw remediation-plan.html. The list of pull requests at the beginning of that page has the same form. This schema does not have every rule of Audit. It cannot compare two values, and it leaves out the limits of size. The record of the work in the records reference of the Audit guide has them all: work of another plan, a project or unit that the plan does not have, an entry given twice, a number or address that two entries give with another url, state or result, what each state asks of number, url, tests and note, the number at the end of an address, a real date, one line of at most 500 characters, and the largest number, 999999999.",
   "type": "object",
   "required": [
     "schema",
@@ -89,7 +89,7 @@
           "type": "string"
         },
         "state": {
-          "description": "planned: nobody began. open: it exists. ready: its tests passed and it waits for the decision. merged. closed: not merged. not_made: the work itself failed, so it does not exist, and the note says why.",
+          "description": "planned: nobody began. open: it exists. ready: its tests passed and it waits for the decision. merged. closed: not merged. not_made: it does not exist, because the work failed, it is held or there was nothing to do, and the note says which.",
           "type": "string",
           "enum": [
             "planned",

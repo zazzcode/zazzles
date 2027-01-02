@@ -52,7 +52,8 @@ Audit target (`recommended`), `recommended_reason`, `upgrade` and any Python pro
 plan. For npm, pnpm and Yarn, `inspect` also shows Audit's whole assessment in `strategy[].candidates`, as `remediation.json` has it. The actions
 there explain a step, and their order is not the plan. The agent takes its pull requests, their steps and their order from
 [`audit query plan`](../audit/query.md#plan). It reads the plan that `audit plan save` proved and put
-[into the project](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project), and from which the owner's page is drawn. `runtime_layer` copies the baseline's
+[into the project](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project), and from which the owner's page is drawn. After each pull request the agent writes what became of it into `remediation-work.json` beside the plan, and
+draws the page again. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
 layer is `required` (upgrade to the Audit target by default), `floor_only` (raise a
 stale floor that a measured supported release verifies), `unverified`

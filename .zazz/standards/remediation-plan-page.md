@@ -98,7 +98,7 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
 | Label | What it means for the owner |
 |---|---|
 | **Independent** | It stands on no other pull request, so it can be merged at any time. When it is closed, those stacked on it must be built again without it, or closed too when they need it |
-| **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one cannot be merged as it is |
+| **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one must be built again without it, or closed too when it needs N |
 
 **Why the plan stacks.** The page MUST say which reason holds, because only the first is a need. Removals and updates get no reason in their step: the head of the path says that they come first.
 
@@ -112,7 +112,7 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
   the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
-- **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that is not merged.
+- **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that was made and is not merged.
 - **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
 - **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
   does it, or a tool. So the page says what to do on any host, and names none.
@@ -194,7 +194,7 @@ remediation writes the record is planned as
   | "open" | The remediation still works on it: the pull request is a draft |
   | "ready for your decision" | The remediation has finished it, and its tests passed |
   | "merged" or "closed" | The owner decided |
-  | "not made" | The work itself failed. The box says why |
+  | "not made" | There is no pull request: the work failed, the remediation holds it, or there was nothing to do. The box says which |
 
   A planned pull request that the record does not name was not begun and keeps "planned".
 - **With two options the owner can choose one on the page** (owner decision, 2026-12-29). The choice stands there only when
@@ -204,9 +204,11 @@ remediation writes the record is planned as
   its links and "close this one" keep their color, and a line above it says to close its pull requests, to clean up.
   "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes no pull request. The sentence names no host.
 - Only a plain HTTPS address is a link. A number without a saved address is text.
-- A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
-  and says why. A pull request MUST NOT take the
-  box of another one.
+- A planned pull request is "not made" when its work failed, is held or was not needed, never for a missing answer of the
+  owner. It keeps its box and says why. It has no branch, so the page MUST NOT say that one above it has to be built again or
+  closed because of it.
+- A pull request MUST NOT take the box of another one. One real pull request can stand for several planned ones. Each of
+  them then keeps its box, with the same number, state and tests, and a list names it once.
 - The counts of the plan are then called "planned". The page MUST NOT say that something is fixed whose pull request was
   not made or was closed. What is fixed is known from a new audit.
 - The page says when the states were read, because a file does not follow the pull requests.

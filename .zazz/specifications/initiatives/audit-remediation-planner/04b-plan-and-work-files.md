@@ -1,7 +1,7 @@
 # Audit remediation planner 04b — The plan file and the work file
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 04b-1 and 04b-1b are built, reviewed and repaired. 04b-2 is not started
+**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 04b-1 and 04b-1b are merged. 04b-2 is built on 2027-01-01, with the [texts for the Agent](04b-card-texts.md)
 **Follows:** [the owner's decision O8](implementation-plan.md#two-files-each-with-one-job), [09a](09a-page-after-the-work.md) and [09b](09b-pull-request-list.md)
 
 [Capability](#capability) · [Slices](#slices) · [Decisions](#decisions) · [Tests that change](#existing-tests-and-saved-outputs-that-change) ·
@@ -21,7 +21,7 @@ this first before we build more on the remediation process", "and make sure it i
 |---|---|---|
 | 04b-1 | One form for the work file and the list, one reader, and the guides | 09a, 09b |
 | 04b-1b | The published schema of the work file, a sample after the work, and the whole flow in "How it works" (owner, 2026-12-30: "all this needs to be documented, with reference to sample JSON and HTML") | 04b-1 |
-| 04b-2 | The Agent writes the work file after each pull request, and runs `audit report` | [04](implementation-plan.md#the-specifications); the owner's word on the card texts |
+| 04b-2 | The Agent writes the work file after each pull request, and draws the page again with `audit plan draw` ([D-5](#d-5--the-agent-writes-the-progress) to [D-7](#d-7--a-plan-that-cannot-be-read)) | [04](implementation-plan.md#the-specifications); the owner's word on the card texts |
 
 04b-1 changes nothing under `agent/`, and neither the plan record nor its schema or `algorithm`.
 
@@ -78,7 +78,61 @@ refuses a list with a mistake: page and plan stay, one line says why, exit 3. Be
 
 *Rejected:* taking the changes over. A note of 09b does not say whether the tests passed, so the result would be invented.
 
+### D-5 — The Agent writes the progress
+
+After each pull request the Agent changes its entry in `remediation-work.json` in the [plans folder](../scan-remediation/00-plans-folder.md), and runs
+`audit plan draw`. A later session reads the same file, corrects the states from the host and goes on with the plan. The owner
+approved the [texts](04b-card-texts.md) on 2027-01-01.
+
+- **No command writes an entry.** The Agent edits the JSON, and `audit plan draw` checks it. A command would be a second way in with rules of its own.
+- **"Nothing to do" is `not_made` with a note,** not `planned`: the page shows the choice between two options only when no planned pull request
+  waits. So the guide and the schema no longer say that `not_made` always means a failure.
+- **Audit asks no host.** The page says when the states were read, and a merge shows after the next run of the Agent.
+
+### D-6 — One real pull request can stand for several planned ones
+
+[One rule of `stack.md`](04-card-texts.md#stackmd-5-what-a-draft-stands-on-the-one-rule) makes one draft out of two that need each other, and projects that take their runtime from one file share its draft. Until now the
+second entry was refused, because the first had its number. Now several entries can have one number or address when their number, `url`, `state` and
+`tests` are exactly the same. Each can have its own note. Anything else is refused as before: then one of the entries is a mistake.
+
+Go and the script of the page have the same rule, and the message says what to do. *Rejected:* a field that names the other unit. It would be a third place
+that says what the number already says.
+
+### D-7 — A plan that cannot be read
+
+When `remediation-plan.json` in the plans folder cannot be read, for example because of its rights or because it is over 16 MiB, `audit query plan` gives the cause, and no longer
+advises `audit plan save`: that command refuses this file too, because nobody can say whose plan it is. The same holds when nobody may read the folder itself.
+
+### D-8 — One that was not made has no branch
+
+Decided by the lead on 2027-01-01 after review pass 1 of 04b-2, and **not yet seen by the owner**. Until 04b-2, "not made" meant that the work failed. The Agent also writes it for
+work that is held and for work that was not needed, such as tests that already run. The page then told the owner to build good pull requests again, or to close them.
+
+- **Not made:** there is no branch, so nothing stands on it. The page passes over it, as over a merged one: "Stacked on pull request 1. Pull request 2 below it was not made."
+  It asks for nothing because of it. When the plan says that the upper one needs it, the box adds: "The plan says that this one needs it, so read there why." Pull requests above it that nobody began stay "planned", until the Agent says what became of them.
+- **Closed: one rule for the whole chain.** One that needs a closed one has to be closed too, and then it counts as a closed one. Each other one above is built again without every closed one below it, however
+  far down. Else a refused change comes back with the next merge. The Agent does this in the next session, as `stack.md` says: new base, merge it in, and one commit that takes out the rest. No published branch is
+  rewritten, and no second pull request is needed. The page names every such pull request in the box. (Review passes 1 to 3 each found one more form, so the rule no longer speaks of a place in the chain.)
+- **The words for one above a closed one** are true before and after it was built again: "Merge this one only after it was built again without that one." Until now they were "This one cannot be
+  merged as it is: it must be built again without that one." The page cannot see whether that was done. The note of the entry says it. The words above the path are of the same kind:
+  "What is stacked on a closed one must be built again without it, before you merge it." The label stays that of the plan.
+
+*Rejected:* a field or a state for "nothing to do". A held one and a failed one have no branch either, so the page would still be wrong for them. The note says which of the three it is.
+
 ## Existing tests and saved outputs that change
+
+In the eleven `remediation-plan.html` of the samples only two messages, the script and its hash change, by D-6. 04b-2 changes these tests, all by D-8:
+
+| Test in `internal/planpage` | Held | Holds now |
+|---|---|---|
+| `TestLabelsAfterTheWork` | One above a "not made" one must be built again. "This one cannot be merged as it is: …" | It stands on the nearest one that was made. "Merge this one only after …". One more case |
+| `TestWhatNeedsAClosedOneIsClosedToo` | What needs a "not made" one must be closed too | Only what needs a closed one |
+| `TestTheHeadSaysWhatTheBoxesSay`, and the head in the first two | "Those stacked on it must be built again without it." Only for those directly above | "What is stacked on a closed one must be built again without it, before you merge it." Every closed one is named |
+| The decision before the work, in `TestWhatNeedsAClosedOneIsClosedToo` | "The other one stacked on it must be built again without it." | The same sentence as above the path |
+| `TestChoice` | One above a "not made" one stands under "Check first" | It stands under "Review and merge". Only one above a closed one stands under "Check first" |
+| The second telling of the page (`retell_test.go`, `work_test.go`) | The same as the page | The new rule, written a second time |
+
+The rows below are those of 04b-1.
 
 | What | How | Why |
 |---|---|---|
@@ -116,10 +170,15 @@ The approved pages after the work do not change.
 | 7 | The guides say who writes which file, and what the Agent does not do yet | Read by the reviewer |
 | 8 | The published schema has the states, results, addresses and times of the reader. What it cannot say stands in its description. The list in every published page fits it | `TestSchemaOfTheWork` |
 | 9 | The published sample after the work is what Audit draws from its two files | `TestAuditPlanningGalleryAfterTheWork` |
+| 10 | The cards say when the Agent writes an entry, and each state in their table, with the address and the result that it names, is one that Audit takes. Their example too | `TestInstallPlanProgress`, new |
+| 11 | A later session goes on with the saved plan, and the skill is found with "repair the dependencies" and "go on with the plan" | The same |
+| 12 | Several entries can have one real pull request when all that is said of it is the same. Go and the script of the page agree, and the page says what to do otherwise | `TestOnePullRequestForSeveral`, `TestListWithOnePullRequestForTwo`, new |
+| 13 | For a plan or a folder that cannot be read, no command changes the folder, and the query does not advise `save`. A mistake in the work file is named with its file | `TestPlanThatCannotBeRead`, `TestPlansFolderThatCannotBeRead`, new; `TestQueryFromThePlansFolder` |
+| 14 | The guides say that the Agent writes the progress | `TestGuidesSayWhoWritesTheProgress`, new |
+| 15 | Because of one that was not made, the page asks nobody to build again or to close one above it. A closed one still does | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestChoice` |
+| 16 | A list of what to merge or close names a real pull request once | `TestListsNameAPullRequestOnce`, new |
 
 ## Open
 
-- The Agent does not read the plan (04) and does not write the work file (04b-2).
-- Before 04b-2: can one real pull request stand for two planned ones? The page standard lets directories that take the runtime from one file share
-  a pull request, and today the second entry is refused because the first has its number.
+- A new audit does not carry the progress over yet ([00b](../scan-remediation/00-plans-folder.md#d-4-audit-carries-the-work-over-00b)).
 - A refresh that reads the states from the host is slice 09.

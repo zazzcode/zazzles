@@ -166,12 +166,12 @@ label of that box. The ID stands on the label line and not on the box, so that t
 | Step of the runtime | "It comes early, so problems with the new version show first." Then what is above |
 | Decision, runtime | "Your builds and servers then run on Node 24.x. All tests of the application run on it first. No merge if they fail." |
 | Merge, runtime | "Node 24.x gets security fixes until 2028-04-30." Without a date: "the application runs on Node 24.x." |
-| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." One that is stacked there without a need is not closed: "The other one stacked on it must be built again without it." |
+| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." One that is stacked there without a need is not closed: "What is stacked on a closed one must be built again without it, before you merge it." |
 | Close, a forced version | "With pull request 3 of 6, close pull request 4 of 6 too." Without a need: "Without pull request 3 of 6, build pull request 4 of 6 again." |
 | Head of a part | "**These are stacked branches and stacked pull requests.** Merge pull requests 1 and 2 first, in this order. Then merge the others in any order, each after the one that it names." |
 | Head, a trunk of one | "Merge pull request 1 first." in place of the second sentence |
 | Head, one other or none | "Then merge the other one." in place of the last. With the trunk alone: "Merge pull requests 1 and 2, in this order." |
-| Head, one was closed or not made, and others stand on it, also when they are not begun | "Pull request 2 was closed. Those stacked on it must be built again without it. Then merge the others …" or "… was not made. …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. The others stacked on it must be built again without it." When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
+| Head, one was closed, and others stand on it, directly or through others, also when they are not begun | "Pull request 2 was closed. What is stacked on a closed one must be built again without it, before you merge it. Then merge the others …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. What is stacked on a closed one must be built again without it, before you merge it." One that was not made is not named here (since [04b-2](04b-plan-and-work-files.md)). When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
 | Head, a trunk that is merged | "Now merge the others in any order, each after the one that it names." |
 | Head, a fork | "Then merge those of the option you choose, each after the one that it names." in place of the last |
 
@@ -200,11 +200,13 @@ The page names no host and no tool, and needs no stack feature of a host.
 | Open or ready | "Stacked on pull request 2" |
 | Some merged, then an open one | "Stacked on pull request 1. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." Only possible when somebody merged out of order |
 | All merged | "Independent. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." |
-| One closed or not made that it needs, or because of which one that it needs has to be closed | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
-| One closed or not made that it does not need | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
+| One closed that it needs, or because of which one that it needs has to be closed | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
+| One closed that it does not need, directly below or further down | "Stacked on pull request 6. That one was closed. Merge this one only after it was built again without that one." |
+| Several closed below it, or one that has to be closed | "Stacked on pull request 4. That one has to be closed. Pull request 3 was closed. Merge this one only after it was built again without those." |
+| One not made | It is passed over, as a merged one is: "Stacked on pull request 1. Pull request 2 below it was not made." When the plan says that this one needs it: "… The plan says that this one needs it, so read there why." (since [04b-2](04b-plan-and-work-files.md)) |
 
-**One rule for the head, the box and the decision:** a pull request has to be closed too when a step of it needs a step or the new runtime of one below it that was closed, was not made or has to be closed;
-any other one that stands on such a pull request is built again. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
+**One rule for the head, the box and the decision:** a pull request has to be closed too when a step of it needs a step or the new runtime of one below it that was closed or has to be closed;
+any other one is built again without each such pull request below it. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
 A pull request that is not begun keeps the label of the plan, and the head speaks for it.
 
 A merged, closed or not made pull request keeps the label of the plan. These words replace `boxOnClosed` and `boxOnNotMade`.

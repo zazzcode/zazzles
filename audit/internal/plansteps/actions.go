@@ -111,11 +111,33 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 	p.joinSets()
 	unbalanced := p.carryRest(nil, nil)
 	p.notConfirmed()
-	covered := 0
-	if p.Candidates.Plan != nil {
-		covered = len(p.Candidates.Plan.Covered)
+	return p.count(p.clearedPackages(), remediationplan.BasisEvaluated), unbalanced
+}
+
+// clearedPackages counts the packages that the plan clears. A package can have several copies, also in several
+// lockfiles. It counts once, and only when no copy of it stays open.
+func (s Source) clearedPackages() int {
+	plan := s.Candidates.Plan
+	if plan == nil {
+		return 0
 	}
-	return p.count(covered, remediationplan.BasisEvaluated), unbalanced
+	records := map[string]facts.RecordKey{}
+	for _, a := range s.Candidates.Assessments {
+		records[a.Location] = a.Record
+	}
+	var cleared []facts.RecordKey
+	for _, location := range plan.Covered {
+		record, known := records[location]
+		if !known {
+			record.Name = location // It counts for itself.
+		}
+		same := func(key facts.RecordKey) bool { return s.samePackage(key, record) }
+		if !slices.ContainsFunc(cleared, same) &&
+			!slices.ContainsFunc(plan.Remaining, func(c facts.RecommendationCopy) bool { return same(keyOf(c.Record, c.Name, c.Version)) }) {
+			cleared = append(cleared, record)
+		}
+	}
+	return len(cleared)
 }
 
 // notConfirmed says at each step what the plan asks to check before its fix is trusted. A row has that from the

@@ -243,6 +243,16 @@ func TestSumsThatDidNotHoldAreSaid(t *testing.T) {
 	lacks(t, "the page", plain(doc), "Not in this record.")
 }
 
+// A plan whose numbers did not add up claims no number of fixes, wherever the page has one.
+func TestNoNumberIsFixedWhenTheSumsDidNotHold(t *testing.T) {
+	claims := regexp.MustCompile(`(?i)fixes (all|every|\d+|none)\b|\b\d+( of \d+)?( vulnerable)?( packages?| copy| copies)? (are )?fixed\b|nothing that audit found`)
+	for name, r := range everyPage(t) {
+		if found := claims.FindAllString(plain(drawn(t, withoutSums(r))), -1); len(found) > 0 {
+			t.Errorf("%s claims %q", name, found)
+		}
+	}
+}
+
 func TestRecommendationSaysWhatItIsAbout(t *testing.T) {
 	const ofPhases = " A fixed rule makes this sentence. It compares what fixes advisories, without the forced versions. It does not know how much work a major upgrade is."
 	const ofFork = " A fixed rule makes this sentence. It compares what stays open at the end of each plan, the worst severity first. It does not know how much work a major upgrade is."

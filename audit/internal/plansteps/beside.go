@@ -153,7 +153,7 @@ func (b *shown) severity() []remediationplan.SeverityRow {
 		row := today
 		if !b.CopiesComputed {
 			row = remediationplan.SeverityRow{}
-			for _, c := range b.remaining() {
+			for _, c := range b.openPackages() {
 				*row.Of(b.severityIn(keyOf(c.Record, c.Name, c.Version)))++
 			}
 		}
@@ -180,13 +180,32 @@ func (b *shown) remaining() []facts.RecommendationCopy {
 	return b.Candidates.Plan.Remaining
 }
 
+// openPackages are the packages that the plan leaves open, each once as clearedPackages counts them. Of several
+// copies it is the first one for which Audit names a step, or the first one. An entry without its finding could be
+// of any package, so it counts for itself.
+func (b *shown) openPackages() []facts.RecommendationCopy {
+	var out []facts.RecommendationCopy
+	for _, c := range b.remaining() {
+		found := b.finding(keyOf(c.Record, c.Name, c.Version))
+		at := slices.IndexFunc(out, func(o facts.RecommendationCopy) bool {
+			return found != nil && b.finding(keyOf(o.Record, o.Name, o.Version)) == found
+		})
+		if at < 0 {
+			out = append(out, c)
+		} else if len(out[at].NextSteps) == 0 && len(c.NextSteps) > 0 {
+			out[at] = c
+		}
+	}
+	return out
+}
+
 func (b *shown) staysOpen() []remediationplan.StaysOpen {
 	out := []remediationplan.StaysOpen{}
 	if len(b.plan.Ends) == 0 {
 		return out
 	}
 	if !b.CopiesComputed {
-		for _, c := range b.remaining() {
+		for _, c := range b.openPackages() {
 			out = append(out, b.left(c))
 		}
 		return out
@@ -362,7 +381,11 @@ func (b *shown) left(c facts.RecommendationCopy) remediationplan.StaysOpen {
 func note(reason string) remediationplan.Note {
 	code, detail, _ := strings.Cut(reason, ":")
 	text := model.ReasonText(code)
-	if detail != "" {
+	switch {
+	case detail == "":
+	case slices.Contains([]string{model.ReasonNotPlanned, model.ReasonNotInstalledOn, model.ReasonNotAssessedFor}, code):
+		text += " " + detail + "."
+	default:
 		text += ": " + detail
 	}
 	return remediationplan.Note{Code: model.CleanTextUnbounded(code), Text: model.CleanTextUnbounded(text)}

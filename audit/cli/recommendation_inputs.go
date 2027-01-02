@@ -185,7 +185,9 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 				result.Reasons = []string{"lockfile_graph_unavailable"}
 				return result
 			}
-			return b.recommendCandidateGraph(graph, project, scope, policy)
+			assessment := b.recommendCandidateGraph(graph, project, scope, policy)
+			assessment.Plan.NameTheRest("composer.lock", assessment, graph, project.Libraries, func(string) string { return "" })
+			return assessment
 		})
 	case "python":
 		var declarations pythonDeclarations

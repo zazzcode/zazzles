@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"reflect"
@@ -95,34 +96,63 @@ func madePyPI(t *testing.T, packages []lockedPackage) adviceTransport {
 // Requires-Python of the project and of the lockfile. Without both the version is not known.
 func lockedPythonRun(t *testing.T, file, python, requires string, packages []lockedPackage) string {
 	t.Helper()
-	fakeTools(t)
-	dir := t.TempDir()
-	target, out, raw := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "osv.json")
-	var declared, found []string
-	for i, p := range packages {
-		declared = append(declared, fmt.Sprintf("%q", p.name+">="+p.version))
-		end := fmt.Sprintf(`{"fixed":%q}`, p.fixed)
-		if p.fixed == "" {
-			end = `{"last_affected":"99"}`
-		}
-		found = append(found, fmt.Sprintf(`{"package":{"name":%[1]q,"version":%[2]q,"ecosystem":"PyPI"},"groups":[{"ids":["PYSEC-2026-%[3]d"],"max_severity":%[4]q}],`+
-			`"vulnerabilities":[{"id":"PYSEC-2026-%[3]d","affected":[{"package":{"name":%[1]q,"ecosystem":"PyPI"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},%[5]s]}]}]}]}`,
-			p.name, p.version, 101+i, p.score, end))
+	var declared []string
+	for _, p := range packages {
+		declared = append(declared, p.name+">="+p.version)
 	}
-	manifest := "[project]\nname = \"made-app\"\nversion = \"0.1.0\"\ndependencies = [" + strings.Join(declared, ", ") + "]\n"
+	files := map[string]string{"pyproject.toml": projectFile(requires, declared...), file: pythonLockfile(file, requires, packages)}
+	if python != "" {
+		files[".python-version"] = python + "\n"
+	}
+	return lockfilesRun(t, files, map[string][]lockedPackage{file: packages})
+}
+
+func projectFile(requires string, declared ...string) string {
+	var quoted []string
+	for _, d := range declared {
+		quoted = append(quoted, fmt.Sprintf("%q", d))
+	}
+	manifest := "[project]\nname = \"made-app\"\nversion = \"0.1.0\"\ndependencies = [" + strings.Join(quoted, ", ") + "]\n"
 	if requires != "" {
 		manifest += fmt.Sprintf("requires-python = %q\n", requires)
 	}
-	put(t, filepath.Join(target, "pyproject.toml"), []byte(manifest))
-	put(t, filepath.Join(target, file), []byte(pythonLockfile(file, requires, packages)))
-	if python != "" {
-		put(t, filepath.Join(target, ".python-version"), []byte(python+"\n"))
+	return manifest
+}
+
+// lockfilesRun audits a project of these files. vulnerable has the packages with an advisory by lockfile.
+func lockfilesRun(t *testing.T, files map[string]string, vulnerable map[string][]lockedPackage) string {
+	t.Helper()
+	fakeTools(t)
+	dir := t.TempDir()
+	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
+	for name, text := range files {
+		put(t, filepath.Join(target, name), []byte(text))
 	}
-	put(t, raw, []byte(`{"results":[{"source":{"type":"lockfile"},"packages":[`+strings.Join(found, ",")+`]}]}`))
+	args := []string{"ingest", "--target", target, "--sources", "osv", "--remediation-facts", "--out", out}
+	var all []lockedPackage
+	for _, file := range slices.Sorted(maps.Keys(vulnerable)) {
+		var found []string
+		for _, p := range vulnerable[file] {
+			at := slices.IndexFunc(all, func(o lockedPackage) bool { return o.name == p.name && o.version == p.version })
+			if at < 0 {
+				at, all = len(all), append(all, p)
+			}
+			end := fmt.Sprintf(`{"fixed":%q}`, p.fixed)
+			if p.fixed == "" {
+				end = `{"last_affected":"99"}`
+			}
+			found = append(found, fmt.Sprintf(`{"package":{"name":%[1]q,"version":%[2]q,"ecosystem":"PyPI"},"groups":[{"ids":["PYSEC-2026-%[3]d"],"max_severity":%[4]q}],`+
+				`"vulnerabilities":[{"id":"PYSEC-2026-%[3]d","affected":[{"package":{"name":%[1]q,"ecosystem":"PyPI"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},%[5]s]}]}]}]}`,
+				p.name, p.version, 101+at, p.score, end))
+		}
+		raw := filepath.Join(dir, file+".osv.json")
+		put(t, raw, []byte(`{"results":[{"source":{"type":"lockfile"},"packages":[`+strings.Join(found, ",")+`]}]}`))
+		args = append(args, "--osv-python", ".::"+file+"="+raw)
+	}
 	env := lifecycleEnv()
 	env.publicPyPIDefaults = func(string) bool { return true }
-	env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), madePyPI(t, packages)
-	expect(t, 0, env, "ingest", "--target", target, "--sources", "osv", "--remediation-facts", "--osv-python", ".::"+file+"="+raw, "--out", out)
+	env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), madePyPI(t, all)
+	expect(t, 0, env, args...)
 
 	again := filepath.Join(dir, "again")
 	expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)

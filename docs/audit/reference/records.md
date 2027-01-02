@@ -295,7 +295,12 @@ it has advisories of its own. A package counts as fixed when the set moves it, a
 with the published advisories and none names it.
 
 When the values of `beside` do not fit the plan, such as counts that do not add up, the project keeps
-its plan and has no `beside`. Its `open` then has the reason `beside_not_balanced`.
+its plan and has no `beside`. Its `open` then has the reason `beside_not_balanced`. When the numbers do not add up, the counts
+of what is cleared are `null` too, at each end, place and step, with the reason `count_not_worked_out`.
+
+In a project that counts packages, a package with several copies, also in several lockfiles, counts once. It is cleared only when no copy of it
+stays open. A vulnerable package that the evaluation did not reach is in `stays_open`, with a code of
+[`plan.remaining[].reason`](candidate-data.md).
 
 A `no_plan.reason` is one of these. It is not an error of the run.
 

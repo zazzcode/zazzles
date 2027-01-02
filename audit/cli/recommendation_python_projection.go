@@ -40,6 +40,26 @@ func pythonOfProject(env map[string]string, base *facts.RuntimeBaseline) (map[st
 	return moved, !maps.Equal(moved, env)
 }
 
+// unassessed gives the reason for a vulnerable package without an assessment, by its location. It names the
+// input when the project has others, because a step can move the same package there.
+func (pass pythonPass) unassessed(others bool) func(string) string {
+	line := pass.graph.Environment["python_version"]
+	if line == "" {
+		return func(string) string { return "" }
+	}
+	where := ":Python " + line
+	if others {
+		where += " (" + pass.source + ")"
+	}
+	elsewhere := pass.graph.NotOnPython()
+	return func(location string) string {
+		if elsewhere[location] {
+			return model.ReasonNotInstalledOn + where
+		}
+		return model.ReasonNotAssessedFor + where
+	}
+}
+
 // projectPython sets the plan of a Python project: the plans of its inputs, and the updates that only
 // another Python line allows. For those it runs a second assessment of each input on a proposed
 // environment for the target line, and records it as the baseline's projection. It does so when the
@@ -118,6 +138,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	}
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
+		plan.NameTheRest(pass.source, pass.assessment, pass.graph.Graph, pass.project.Libraries, pass.unassessed(len(passes) > 1))
 	}
 	if chosen != nil {
 		for _, a := range chosen.appended {

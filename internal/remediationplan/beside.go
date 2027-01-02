@@ -1,6 +1,7 @@
 package remediationplan
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -528,7 +529,8 @@ func refuseNull(data []byte) error {
 }
 
 // WithBeside gives the project what is shown beside its plan. When that does not fit the plan, the
-// project keeps its plan, has nothing beside it, and says which sum or value failed.
+// project keeps its plan, has nothing beside it, and says which sum or value failed. When the numbers do
+// not add up, nobody knows what the plan clears either, so it keeps no count of that.
 func (p Project) WithBeside(b Beside) Project {
 	problem := b.problem()
 	if problem == "" {
@@ -537,10 +539,27 @@ func (p Project) WithBeside(b Beside) Project {
 	if problem != "" {
 		p.Beside = nil
 		p.Open = append(list(p.Open), Open{About: "beside", Reason: ReasonBesideNotBalanced, Look: "project " + p.Dir + ", " + problem})
+		if sums := cmp.Or(b.numbersProblem(), p.sumsProblem(b)); sums != "" && p.NoPlan == nil {
+			return p.withoutCounts("project " + p.Dir + ", " + sums)
+		}
 		return p
 	}
 	p.Beside = &b
 	return p
+}
+
+// withoutCounts is the project with the same steps, and without a count of what they clear.
+func (p Project) withoutCounts(look string) Project {
+	in, open := p.input(), Count{Of: p.Affected.Of, Basis: BasisNotKnown, Open: &Open{About: "clears", Reason: ReasonCountNotWorkedOut, Look: look}}
+	for _, plan := range []*PlanInput{&in.Plan, in.OptionA} {
+		if plan != nil {
+			plan.Cleared = open
+			for i := range plan.Steps {
+				plan.Steps[i].Clears = open
+			}
+		}
+	}
+	return buildProject(in)
 }
 
 func (r Run) problem() string {
@@ -562,10 +581,8 @@ func (b Beside) problem() string {
 	if at := missingList(b); at != "" {
 		return at + " is no list"
 	}
-	for _, n := range b.numbers() {
-		if n.value < n.least {
-			return fmt.Sprintf("%s is %d, below %d", n.what, n.value, n.least)
-		}
+	if problem := b.numbersProblem(); problem != "" {
+		return problem
 	}
 	for _, s := range b.Support {
 		for _, line := range s.lines() {
@@ -578,6 +595,15 @@ func (b Beside) problem() string {
 		}
 	}
 	return outside(b.words()...)
+}
+
+func (b Beside) numbersProblem() string {
+	for _, n := range b.numbers() {
+		if n.value < n.least {
+			return fmt.Sprintf("%s is %d, below %d", n.what, n.value, n.least)
+		}
+	}
+	return ""
 }
 
 // numbers are the counts of the values.
@@ -702,10 +728,7 @@ func (p Project) balance(b Beside) string {
 	for _, e := range p.Ends {
 		places = append(places, e.Place)
 	}
-	if problem := p.severityProblem(b.Severity, places); problem != "" {
-		return problem
-	}
-	if problem := p.staysOpenProblem(b.StaysOpen); problem != "" {
+	if problem := p.sumsProblem(b); problem != "" {
 		return problem
 	}
 	for _, e := range b.Exploited.Entries {
@@ -802,7 +825,12 @@ func (p Project) openAt(end End) (int, bool) {
 	return *p.Affected.Value - *end.Cleared.Value, true
 }
 
-func (p Project) severityProblem(rows []SeverityRow, places []string) string {
+// sumsProblem compares the severities and what stays open with the counts of the plan.
+func (p Project) sumsProblem(b Beside) string {
+	return cmp.Or(p.severityProblem(b.Severity), p.staysOpenProblem(b.StaysOpen))
+}
+
+func (p Project) severityProblem(rows []SeverityRow) string {
 	if p.Affected.Value == nil || *p.Affected.Value == 0 {
 		if len(rows) > 0 {
 			return "severity: it has rows, and no affected dependency is counted"
@@ -813,7 +841,11 @@ func (p Project) severityProblem(rows []SeverityRow, places []string) string {
 	for _, r := range rows {
 		at = append(at, r.At)
 	}
-	if want := append([]string{AtToday}, places...); !slices.Equal(at, want) {
+	want := []string{AtToday}
+	for _, e := range p.Ends {
+		want = append(want, e.Place)
+	}
+	if !slices.Equal(at, want) {
 		return fmt.Sprintf("severity: it has rows at %q, want %q", at, want)
 	}
 	for i, r := range rows {

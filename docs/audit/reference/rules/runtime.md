@@ -239,8 +239,13 @@ is enough for a target's `Requires-Python` only when that admits every release o
 With a lockfile, Audit assesses the project on `current`, the version that [the order](#the-runtime-of-a-project) found. The steps that
 need no newer Python, the counts, what stays open and the severity at the end all come from this one assessment. A version without a patch release, such as `3.12` or the lowest version
 `>=3.12`, stands for its whole line: a fixed release counts only when its `Requires-Python` admits every release of that line. When the
-project names only the line, and the lockfile one release of it, that release counts. On a known version the result is the same whether the lockfile has
+project names only the line, and the lockfile one release of it, that release counts. When the project names one release, the result is the same whether the lockfile has
 `requires-python = ">=3.9"` or `"==3.12.4"`. Pinned packages without a lockfile are assessed on the Python that pip-audit ran on.
+
+A lockfile can have vulnerable packages that this assessment does not reach. An example is a package for an older Python. The plan keeps each of them open and
+names it. It says "Not installed on Python 3.12" only when the lockfile and the project file prove it. Otherwise it says that Audit did not assess the
+package, for example when the package is for another platform or is part of an extra.
+A package that is in several lockfiles counts once. It is fixed only when no lockfile keeps a vulnerable copy of it.
 
 Audit projects the target when an upgrade of Python is due, when the version is not known, or when a fixed
 release needs a newer line, and when the project has a recommendation. On a Python with enough support, where each fix can be installed,

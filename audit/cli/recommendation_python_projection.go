@@ -41,8 +41,9 @@ func pythonOfProject(env map[string]string, base *facts.RuntimeBaseline) (map[st
 }
 
 // unassessed gives the reason for a vulnerable package without an assessment, by its location. It names the
-// input when the project has others, because a step can move the same package there.
-func (pass pythonPass) unassessed(others bool) func(string) string {
+// input when the project has others, because a step can move the same package there. later is the line that the
+// plan was projected on, and installs the locations that it installs.
+func (pass pythonPass) unassessed(others bool, later string, installs map[string]bool) func(string) string {
 	line := pass.graph.Environment["python_version"]
 	if line == "" {
 		return func(string) string { return "" }
@@ -53,6 +54,9 @@ func (pass pythonPass) unassessed(others bool) func(string) string {
 	}
 	elsewhere := pass.graph.NotOnPython()
 	return func(location string) string {
+		if elsewhere[location] && installs[location] {
+			return model.ReasonNotInstalledOn + where + ", but on Python " + later
+		}
 		if elsewhere[location] {
 			return model.ReasonNotInstalledOn + where
 		}
@@ -138,7 +142,12 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	}
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
-		plan.NameTheRest(pass.source, pass.assessment, pass.graph.Graph, pass.project.Libraries, pass.unassessed(len(passes) > 1))
+		var later string
+		var installs map[string]bool
+		if chosen != nil {
+			later, installs = chosen.projection.Line, chosen.installs
+		}
+		plan.NameTheRest(pass.source, pass.assessment, pass.graph.Graph, pass.project.Libraries, pass.unassessed(len(passes) > 1, later, installs))
 	}
 	if chosen != nil {
 		for _, a := range chosen.appended {
@@ -149,15 +158,23 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 				a.PrerequisiteReason = reasonRuntimeUnknown
 			}
 			plan.Actions = append(plan.Actions, a)
+			// A package that only the new line installs has no step of today. Its step waits for that line, like the others.
+			for i, left := range plan.Remaining {
+				if left.Location == a.Location && len(left.NextSteps) == 0 && strings.HasPrefix(left.Reason, model.ReasonNotInstalledOn) {
+					plan.Remaining[i].NextSteps = []facts.RecommendationStep{{Action: "upgrade-blocked", Package: a.Package, Location: a.Location, Target: a.Target, Reason: left.Reason}}
+				}
+			}
 		}
 	}
 	result.Runtime, result.Plan = &projected, plan
 }
 
-// lineProjection is one projected line: its assessment and the plan actions only it finds.
+// lineProjection is one projected line: its assessment, the plan actions only it finds, and the vulnerable
+// locations that it installs.
 type lineProjection struct {
 	projection facts.RuntimeProjection
 	appended   []facts.PlanAction
+	installs   map[string]bool
 }
 
 // projectLine assesses each input on a proposed environment for one line and compares it with
@@ -168,7 +185,7 @@ func (b bundle) projectLine(index int, scope string, passes []pythonPass, line s
 		Regeneration: []facts.ProjectionRegeneration{}, Limits: []string{}}
 	b.projectRequiresPython(&p, b.Manifest.Projects[index].Project.Dir)
 	var appended []facts.PlanAction
-	judged := false
+	judged, installs := false, map[string]bool{}
 	policy := lifecycle.ProjectedPolicy(versionPolicy("python"))
 	for _, pass := range passes {
 		env := lifecycle.ProjectedEnvironment(pass.graph.Environment, line)
@@ -179,6 +196,9 @@ func (b bundle) projectLine(index int, scope string, passes []pythonPass, line s
 		}
 		projected := b.recommendCandidateGraph(graph.Graph, pass.project, scope, policy)
 		result.ProjectionLookups += projected.ProjectionLookups
+		for _, a := range projected.Assessments {
+			installs[a.Location] = true
+		}
 		p.Limits = append(p.Limits, lifecycle.ProjectedOnly(pass.assessment, projected)...)
 		b.compareGraphs(&p, pass, graph)
 		var any bool
@@ -189,7 +209,7 @@ func (b bundle) projectLine(index int, scope string, passes []pythonPass, line s
 		p.Status = "unknown"
 	}
 	lifecycle.FinishProjection(&p)
-	return lineProjection{projection: p, appended: appended}
+	return lineProjection{projection: p, appended: appended, installs: installs}
 }
 
 // compareGraphs records the marker edges the projected line changes, the input files to

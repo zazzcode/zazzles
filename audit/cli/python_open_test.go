@@ -99,6 +99,45 @@ func TestUnassessedPythonPackageStaysOpen(t *testing.T) {
 	}
 }
 
+// A package that only the new Python installs says so, whether the plan has a step for it or not. One for an older Python
+// keeps its text.
+func TestPackageThatTheNewPythonInstalls(t *testing.T) {
+	parallel(t)
+	releases := map[string]string{"1.0.0": "", "1.0.5": "", "2.0.0": ">=3.9", "2.0.5": ">=3.9"}
+	kestrel := lockedPackage{"kestrel", "1.0.0", "2.0.0", "7.5", releases}
+	osprey := lockedPackage{"osprey", "1.0.0", "2.0.0", "9.8", releases}
+	wren := lockedPackage{"wren", "0.3.0", "", "9.8", map[string]string{"0.3.0": ""}}
+	gull, later := lockedPackage{"gull", "1.0.0", "1.0.5", "9.8", releases}, lockedPackage{"gull", "2.0.0", "2.0.5", "5.0", releases}
+	const open, way = ": Not installed on Python 3.9, but on Python 3.11.", "The upgrade of %s is blocked."
+	for _, tc := range []struct {
+		name       string
+		declared   []string
+		vulnerable []lockedPackage
+		lock       map[string]string
+		open, way  string
+	}{
+		{"with a step", []string{"kestrel", "osprey; python_version >= '3.10'"}, []lockedPackage{kestrel, osprey}, nil, "osprey 1.0.0" + open, fmt.Sprintf(way, "osprey to 2.0.0")},
+		{"without a release", []string{"kestrel", "wren; python_version >= '3.10'"}, []lockedPackage{kestrel, wren}, nil, "wren 0.3.0" + open, "Audit names no step for it."},
+		{"two versions for two Pythons", []string{"gull"}, []lockedPackage{gull, later},
+			map[string]string{"gull 1.0.0": `resolution-markers = ["python_full_version < '3.10'"]`, "gull 2.0.0": `resolution-markers = ["python_full_version >= '3.10'"]`},
+			"gull 2.0.0" + open, fmt.Sprintf(way, "gull to 2.0.5")},
+		{"for an older Python", []string{"kestrel", "osprey; python_version < '3.9'"}, []lockedPackage{kestrel, osprey}, nil, "osprey 1.0.0: Not installed on Python 3.9.", "Audit names no step for it."},
+		{"for another platform", []string{"kestrel", "osprey; python_version >= '3.10' and sys_platform == 'win32'"}, []lockedPackage{kestrel, osprey}, nil,
+			"osprey 1.0.0: Not installed on Python 3.9.", "Audit names no step for it."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := lockfilesRun(t, map[string]string{".python-version": "3.9.18\n", "pyproject.toml": projectFile(">=3.9", tc.declared...),
+				"uv.lock": uvLock(">=3.9", tc.vulnerable, tc.lock)}, map[string][]lockedPackage{"uv.lock": tc.vulnerable})
+			if got := openPackages(t, out, 2); !slices.Equal(got, []string{tc.open}) {
+				t.Fatalf("open %q, want %q", got, tc.open)
+			}
+			if got := onlyProject(t, out).Beside.StaysOpen[0].Way.Text; got != tc.way {
+				t.Errorf("way %q, want %q", got, tc.way)
+			}
+		})
+	}
+}
+
 // A package that two lockfiles have counts once, and it is fixed only when no lockfile keeps it.
 func TestPackageOfTwoLockfilesCountsOnce(t *testing.T) {
 	parallel(t)

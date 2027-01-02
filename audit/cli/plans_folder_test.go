@@ -489,6 +489,9 @@ func TestQueryFromThePlansFolder(t *testing.T) {
 			if err := json.Unmarshal([]byte(got.stderr), &said); err != nil || said.Error != "plan_not_usable" || !strings.Contains(said.Message, tc.want) || said.Fix == "" || got.stdout != "" {
 				t.Errorf("%s%s, want %s", got.stdout, got.stderr, tc.want)
 			}
+			if other := tc.name == "a plan of other rules"; strings.HasPrefix(said.Fix, "audit run, and audit plan save with that new run") != other || other && !strings.HasSuffix(said.Message, "the version that saved it") {
+				t.Errorf("the way on: %s", got.stderr)
+			}
 			if got := expect(t, exitNotClean, env, "plan", "draw", "--plans", mine); !strings.Contains(got.stderr, tc.want) || fileExists(filepath.Join(mine, planPageName)) {
 				t.Errorf("draw: %s", got.stderr)
 			}

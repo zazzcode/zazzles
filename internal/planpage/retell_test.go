@@ -83,8 +83,12 @@ func pathText(p plan.Project, id, looked string) string {
 
 func pathStepText(p plan.Project, s *toldStep, id, class, looked string, names map[string]string) string {
 	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + "} {no} " + fmt.Sprintf("Step %d ", s.number) + titleText(p, s)
-	if s.kind() == plan.UnitRuntime && dueOf(p, runtimeOf(p, s.units[0].Runtime)) != "" {
-		text += " {tag tests} recommended"
+	if s.kind() == plan.UnitRuntime {
+		if r := runtimeOf(p, s.units[0].Runtime); onlyAllowed(p, r) {
+			text += " {sub} First find out which " + titled(r.Name) + " version runs. Name it in a version file, or measure it and pass it with --runtime-evidence. Then run Audit again."
+		} else if dueOf(p, r) != "" {
+			text += " {tag tests} recommended"
+		}
 	}
 	for _, note := range notesOf(p, s, looked) {
 		text += " {sub} " + note
@@ -453,6 +457,21 @@ func dueOf(p plan.Project, r plan.Runtime) string {
 	return ""
 }
 
+// onlyAllowed says that nobody knows the version which a raise replaces, only the lowest that the project allows.
+func onlyAllowed(p plan.Project, r plan.Runtime) bool {
+	return r.Change != plan.ChangeBuild && p.Beside != nil && slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool { return s.LowerBound && deref(s.Runtime, "") == r.ID })
+}
+
+// allowedOf begins the reason of such a raise.
+func allowedOf(p plan.Project, r plan.Runtime) string {
+	for _, s := range p.Beside.Support {
+		if onlyAllowed(p, r) && deref(s.Runtime, "") == r.ID {
+			return "the project allows " + titled(s.Name) + " " + s.Today.Line + ", and "
+		}
+	}
+	return ""
+}
+
 // monthsUntil walks from the day on which Audit looked, month by month, as long as the end is not passed.
 func monthsUntil(looked, end string) int {
 	at, err := time.Parse(time.RFC3339, looked)
@@ -554,7 +573,7 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 	switch {
 	case r.Change == plan.ChangeBuild:
 		closed = "you stay on the " + name + " build of today."
-	case r.Line == "":
+	case r.Line == "" || onlyAllowed(p, r):
 		closed = "you stay on the " + name + " version of today."
 	default:
 		closed = "you stay on " + name + " " + r.Line + when(ended != "", ", without security fixes after "+ended) + "."
@@ -1097,7 +1116,7 @@ func supportedText(s plan.Support, raised bool) string {
 		}
 		return " " + name + ": " + l.Line + ", " + statusSaid[l.Status] + " (end of support: " + deref(l.End, "not known") + ")."
 	}
-	text := line("Today", s.Today)
+	text := line(map[bool]string{true: "Lowest allowed", false: "Today"}[s.LowerBound], s.Today)
 	switch at := s.Suggested; {
 	case raised:
 		text += line("Suggested", at)
@@ -1119,19 +1138,45 @@ func supportedText(s plan.Support, raised bool) string {
 	if n := len(s.DeclaredIn); n > 0 {
 		text += " " + many(n, "file names", "files name") + " " + titled(s.Name) + ": " + listText(s.DeclaredIn, "file", "files")
 	}
-	return flat(text + " " + sourceOf(s) + othersOf(s))
+	return flat(text + " " + strings.Join(sourceOf(s), " ") + othersOf(s))
 }
 
 // sourceOf says from what the version of today comes, or what each file names instead.
-func sourceOf(s plan.Support) string {
+func sourceOf(s plan.Support) []string {
 	var out []string
+	by := s.StatedBy
+	if s.LowerBound {
+		version, file := s.Today.Line, "the project"
+		if by != nil {
+			version, file = cmp.Or(by.Version, version), cmp.Or(by.File, file)
+		}
+		out = append(out, titled(s.Name)+" "+version+" is the lowest version that "+file+" allows. Which one runs is not known.")
+	}
+	if len(s.VersionFiles) > 0 {
+		out = append(out, "These files name different versions, and Audit takes none of them: "+andText(namedIn(s.VersionFiles))+".")
+	}
 	for _, one := range s.NotUsable {
 		out = append(out, one.File+" names "+one.Text+", which is no exact version line.")
 	}
-	if by := s.StatedBy; by != nil {
+	if by != nil && !s.LowerBound {
 		out = append(out, titled(s.Name)+" "+cmp.Or(by.Version, s.Today.Line)+", from "+cmp.Or(by.File, "a measured release")+".")
 	}
-	return strings.Join(out, " ")
+	return out
+}
+
+// namedIn says once what each file names.
+func namedIn(files []plan.InFile) []string {
+	var out []string
+	for _, one := range files {
+		text := one.Text + " in " + one.File
+		if one.File == "" {
+			text = one.Text + " (measured)"
+		}
+		if !slices.Contains(out, text) {
+			out = append(out, text)
+		}
+	}
+	return out
 }
 
 // othersOf lists once what else names a version.
@@ -1139,18 +1184,7 @@ func othersOf(s plan.Support) string {
 	if s.StatedBy == nil || len(s.StatedBy.Others) == 0 {
 		return ""
 	}
-	var out []string
-	for _, one := range s.StatedBy.Others {
-		text := one.Text + " in " + one.File
-		if one.File == "" {
-			text = one.Text + " (measured)"
-		} else if one.Text == "" {
-			text = one.File + " (without a version)"
-		}
-		if !slices.Contains(out, text) {
-			out = append(out, text)
-		}
-	}
+	out := namedIn(s.StatedBy.Others)
 	list := andText(out)
 	if n := s.StatedBy.OthersMore; n > 0 {
 		list = strings.Join(out, ", ") + fmt.Sprintf(" and %d more", n)

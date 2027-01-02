@@ -119,8 +119,12 @@ func (p *project) stretch(class string, places []string) []pathItem {
 
 func (p *project) pathStep(g *group) *pathStep {
 	s := &pathStep{Number: fmt.Sprintf(stepNumber, g.number), Title: g.title, Notes: p.notes(g), Ask: p.askOf(g)}
-	if u := g.first(); u.Kind == plan.UnitRuntime && p.dueEnd(p.runtime(u.Runtime)) != "" && !p.decided(g.units) {
-		s.Tag = stepRecommended
+	if u := g.first(); u.Kind == plan.UnitRuntime && !p.decided(g.units) {
+		if r := p.runtime(u.Runtime); p.lowerBound(r) {
+			s.Notes = append([]string{fmt.Sprintf(runtimeFindFirst, runtimeName(r.Name), code(evidenceOption))}, s.Notes...)
+		} else if p.dueEnd(r) != "" {
+			s.Tag = stepRecommended
+		}
 	}
 	for _, u := range g.units {
 		s.Boxes = append(s.Boxes, p.box(u))
@@ -197,6 +201,13 @@ func (p *project) supportToday(id string) *plan.Support {
 		}
 	}
 	return nil
+}
+
+// lowerBound says that the version which a change of a runtime replaces is only the lowest that the project allows.
+func (p *project) lowerBound(r plan.Runtime) bool {
+	return p.Beside != nil && r.Change == plan.ChangeRaise && slices.ContainsFunc(p.Beside.Support, func(s plan.Support) bool {
+		return s.Runtime != nil && *s.Runtime == r.ID && s.LowerBound
+	})
 }
 
 // supportEnd says until when the runtime of today is supported.
@@ -457,7 +468,7 @@ func (p *project) stayOn(r plan.Runtime) string {
 	if r.Change == plan.ChangeBuild {
 		return fmt.Sprintf(stayOnBuild, name)
 	}
-	if r.Line == "" {
+	if r.Line == "" || p.lowerBound(r) {
 		return fmt.Sprintf(stayOnToday, name)
 	}
 	if p.Beside != nil {

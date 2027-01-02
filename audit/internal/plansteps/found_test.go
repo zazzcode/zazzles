@@ -2,6 +2,7 @@ package plansteps
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -416,7 +417,10 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 	}
 	s := rowsProject()
 	s.Candidates.Runtime = &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentEOL: "2024-10", Evaluated: "17", Recommended: "17", RecommendedEOL: "2029-09-30",
-		StatedBy: &facts.StatedBy{RuntimeStatement: facts.RuntimeStatement{File: "a", Text: "11", Place: "pin"}, Others: []facts.RuntimeStatement{{File: "b", Text: "12", Place: "ci"}}, OthersMore: 2}}
+		StatedBy: &facts.StatedBy{RuntimeStatement: facts.RuntimeStatement{File: "a", Text: "11", Place: "pin"}}}
+	for i := range remediationplan.MaxOthers + 2 {
+		s.Named = append(s.Named, RuntimeNamed{RuntimeText: RuntimeText{RuntimeFile{"engine", fmt.Sprintf("b%d", i)}, "12"}, Lines: []string{"12"}})
+	}
 	encoded, err := remediationplan.Encode(with(s))
 	if err != nil {
 		t.Fatal(err)

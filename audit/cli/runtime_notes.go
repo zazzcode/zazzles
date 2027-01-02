@@ -48,14 +48,7 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		entry := &candidates[at]
 		// These releases are next steps of the plan, not fixes that the findings record.
 		say(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)), "")
-		base := entry.Runtime
-		if base != nil && p.PinSet != nil && p.PinSet.Status == model.PinSetFound {
-			// The set gives the order that the older plan did not have.
-			beside := *base
-			beside.Upgrade = cmp.Or(base.Upgrade, upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()))
-			beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == limitUpgradeWithoutOrder })
-			base = &beside
-		}
+		base := plansteps.BesideSet(p.PinSet, entry.Runtime, upgradeBesideSet(p.PinSet, entry.Runtime, b.assessedTime(), b.upgradeMonths()))
 		ends, planned := endOfLifeNote(base, b.upgradeMonths())
 		say("Runtime support", ends+planned, ends)
 		switch {

@@ -1589,12 +1589,24 @@
             "null"
           ]
         },
+        "lower_bound": {
+          "description": "True when the line of today is only the lowest that the project allows. Which version runs is then not known. Left out otherwise.",
+          "type": "boolean"
+        },
         "stated_by": {
           "description": "What states the version of today. Left out when nothing states it, and for a saved run that does not say what does.",
           "$ref": "#/$defs/StatedBy"
         },
+        "version_files": {
+          "description": "The files that are there to say the version, and name different lines. Left out when there are none, or the line of today is known.",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/InFile"
+          }
+        },
         "not_usable": {
-          "description": "The files that name the runtime without a version line. Left out when the line of today is known.",
+          "description": "The files that name the runtime without a version line. Left out when it is known which version the project uses.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -1632,7 +1644,7 @@
           "type": "string"
         },
         "others": {
-          "description": "What else names the runtime, with another line or no single one.",
+          "description": "What names another version line, or a range that does not allow the version of today.",
           "type": "array",
           "maxItems": 10,
           "items": {
@@ -1659,7 +1671,7 @@
           "type": "string"
         },
         "text": {
-          "description": "The declared text.",
+          "description": "The declared text. For a matrix with several version lines, those lines.",
           "type": "string"
         }
       },

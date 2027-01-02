@@ -48,7 +48,8 @@ names a version wins. `digest.md`, `remediation.json` and the [page of the plan]
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
   one that you measured. The run names the file.
-- **Another place names another version?** `remediation.json` and the page of the plan list it beside the result. Audit never mixes two places.
+- **Another place names another version?** `remediation.json` lists it beside the result. The page of the plan lists it only when it does
+  not fit: another version, or a range that does not allow the version of today. Audit never mixes two places.
 - **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
   `--runtime-evidence`.
 

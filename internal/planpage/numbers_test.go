@@ -328,7 +328,9 @@ var rareSentences = []string{
 	// the cards
 	"Phase 1 · Updates only", "Option A · Updates and forced versions", "Phase 1 · Upgrades", "Phase 1 · Major upgrades", "Phase 2 · Updates only", "Phase 2 · Upgrades", "Phase 2 · Major upgrades", "Option A · Upgrades", "Option B · Updates only", "The plan · Major upgrade",
 	"{big} Fixes all", "Fixes the one", "How much it fixes was not worked out", "All of the plan's", "The plan's one fix", "Both phases fix", "None expected.", "across a version line as part of a step.", "Rework Not known.",
-	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", ", from loam.cfg.", ", from a measured release.", "Not used, and different: ", " in loam-0 and ", "-5 (without a version) and 3 more.", ", which is no exact version line.", "from Phase 1, for", "No change needed.", "can need code changes.", "None expected. 1 package moves across",
+	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", ", from loam.cfg.", ", from a measured release.", "Not used, and different: ", " in loam-0 and ", " in loam-5 and 3 more.", ", which is no exact version line.", "These files name different versions, and Audit takes none of them: ",
+	"is the lowest version that loam.cfg allows. Which one runs is not known.", "is the lowest version that the project allows. Which one runs is not known.", "Lowest allowed: ", "because the project allows ", "Stays on the ",
+	"{sub} First find out which ", "from Phase 1, for", "No change needed.", "can need code changes.", "None expected. 1 package moves across",
 	"only for a stop after Phase 1.", "total for both phases", " and 2 more", "of Phase 2 is missing", "of Phase 2 are missing", "No fix of the plan is missing.", "How much stays open was not worked out.",
 	"Not known: more is counted", "Not known: how many", "Not known: how much", "Still open Nothing that Audit found.", " stay open (", "1 stays open (",
 	// the recommendation
@@ -663,10 +665,9 @@ func runtimeRowText(p plan.Project, c toldCard, card int) string {
 	text := runtimeWorkText(p, c, card)
 	if p.Beside != nil && !(twoPhases(p) && card == 1) {
 		for _, s := range p.Beside.Support {
-			if first := s.NotUsable; len(first) > 0 {
-				s.NotUsable = first[:1]
+			if said := sourceOf(s); len(said) > 0 {
+				text += " " + said[0]
 			}
-			text += " " + sourceOf(s)
 		}
 	}
 	return flat(text)
@@ -679,12 +680,12 @@ func runtimeWorkText(p plan.Project, c toldCard, card int) string {
 		if len(waiting) > 0 && waiting[0].Runtime.Runtime == r.ID {
 			if due := dueOf(p, r); due != "" {
 				names := different(namesOf(waiting))
-				out = append(out, raiseText(r)+", because "+due+". "+fewText(waiting)+map[bool]string{true: " needs", false: " need"}[len(names) == 1]+" it too.")
+				out = append(out, raiseText(r)+", because "+allowedOf(p, r)+due+". "+fewText(waiting)+map[bool]string{true: " needs", false: " need"}[len(names) == 1]+" it too.")
 				continue
 			}
 			out = append(out, raiseText(r)+", needed by "+fewText(waiting)+".")
 		} else if due := dueOf(p, r); due != "" {
-			rest = append(rest, raiseText(r)+", because "+due+".")
+			rest = append(rest, raiseText(r)+", because "+allowedOf(p, r)+due+".")
 		} else {
 			rest = append(rest, raiseText(r)+".")
 		}
@@ -700,6 +701,10 @@ func runtimeWorkText(p plan.Project, c toldCard, card int) string {
 	out = append(out, rest...)
 	if len(raisesOf(p, c)) == 0 && !(twoPhases(p) && card == 1) && p.Beside != nil {
 		for _, s := range p.Beside.Support {
+			if s.LowerBound {
+				out = append(out, "Stays on the "+titled(s.Name)+" version of today.")
+				continue
+			}
 			if s.Today == nil && s.Runtime != nil && runtimeOf(p, *s.Runtime).Line != "" { // the change itself names it
 				change := runtimeOf(p, *s.Runtime)
 				s.Today = &plan.SupportLine{Line: change.Line, Status: change.LineStatus}
@@ -880,7 +885,7 @@ func easierText(p plan.Project, c toldCard) string {
 			continue
 		}
 		for _, s := range p.Beside.Support {
-			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.Suggested == nil || s.Suggested.Line != r.TargetLine || s.Suggested.Status != plan.StatusSupported {
+			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.LowerBound || s.Suggested == nil || s.Suggested.Line != r.TargetLine || s.Suggested.Status != plan.StatusSupported {
 				continue
 			}
 			today, name := titled(s.Name)+" "+s.Today.Line, titled(s.Name)+" "+s.Suggested.Line+" is supported"

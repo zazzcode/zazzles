@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -23,6 +24,9 @@ type Found struct {
 	RuntimeFiles []RuntimeFile `json:"runtime_files"`
 	// NoLine are those of them that name no version line. It is left out when there is none.
 	NoLine []RuntimeText `json:"no_line,omitempty"`
+	// Named are the files that name version lines or a range of a runtime, in the order in which Audit asks them. It is
+	// left out when there is none.
+	Named []RuntimeNamed `json:"named,omitempty"`
 	// FailedInPart says that the project failed, so that its findings can be those of a part. It is left
 	// out for every other project.
 	FailedInPart bool `json:"failed_in_part,omitempty"`
@@ -83,6 +87,17 @@ type RuntimeText struct {
 	Text string `json:"text"`
 }
 
+// RuntimeNamed is what a file says for certain about the version of a runtime. File is left out for a measured release.
+type RuntimeNamed struct {
+	RuntimeText
+	// Lines are the version lines that it names. For a range it is the lowest one that the range allows.
+	Lines []string `json:"lines,omitempty"`
+	// Range is the text by which a range is compared.
+	Range string `json:"range,omitempty"`
+	// Pin says that the file is there to say which version the project uses.
+	Pin bool `json:"pin,omitempty"`
+}
+
 // noLineKinds are the kinds of a declaration that Audit read and that leave the version line open. The text
 // of every other kind without a line was not read, so it can name one.
 var noLineKinds = []string{"floating", "missing_minimum"}
@@ -140,6 +155,15 @@ func FoundIn(f model.Findings, p model.Project) Found {
 				!slices.Contains(out.NoLine, text) {
 				out.NoLine = append(out.NoLine, text)
 			}
+		}
+		for _, n := range lifecycle.NamedIn(f.Runtimes.Declarations, p.Dir) {
+			d := n.Declaration
+			text := d.Text()
+			if n.Range == "" && len(n.Lines) > 1 { // the text of a matrix is only its name
+				text = strings.Join(n.Lines, ", ")
+			}
+			out.Named = append(out.Named, RuntimeNamed{RuntimeText{RuntimeFile{d.Runtime, model.CleanTextUnbounded(d.File)}, model.CleanTextUnbounded(text)},
+				n.Lines, n.Range, n.Place == lifecycle.PlacePin})
 		}
 	}
 	return out

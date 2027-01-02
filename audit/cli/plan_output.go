@@ -150,7 +150,7 @@ func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) pl
 		for _, c := range companion.Candidates {
 			if at, err := time.Parse(time.RFC3339, q.m.CandidateAssessedAt); err == nil && c.Dir == p.Dir && c.Ecosystem == p.Ecosystem {
 				s.RuntimeDue = upgradeBesideSet(p.PinSet, c.Runtime, at, bundle{Manifest: q.m}.upgradeMonths())
-				if plansteps.UpgradeWaits(c.Runtime) {
+				if plansteps.UpgradeWaits(plansteps.BesideSet(p.PinSet, c.Runtime, s.RuntimeDue)) {
 					s.UpgradeMonths = bundle{Manifest: q.m}.upgradeMonths()
 				}
 			}

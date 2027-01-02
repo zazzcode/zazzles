@@ -298,7 +298,9 @@ slice adds the source, in the Runtime row and under "Warnings requiring attentio
 |---|---|
 | `runtimeFrom` | "%s %s, from %s." As in "Node 18.5.0, from `frontend/dockerfile`." |
 | `runtimeOthers` | "Not used, and different: %s." As in "`node:20.19.2-bookworm` in `infrastructure/Dockerfile`" |
-| `runtimeNotUsable` | "%s names %s, which is no exact version line." As in "`Dockerfile` names `php:8-apache`, …", when nothing is known |
+| `runtimeNotUsable` | "%s names %s, which is no exact version line." As in "`Dockerfile` names `php:8-apache`, …", when it is not known which version runs |
+| `runtimeLowest` | "%s %s is the lowest version that %s allows. Which one runs is not known." As in "Node 18.0.0 is the lowest version that `package.json` allows. …" |
+| `runtimeFilesDiffer` | "These files name different versions, and Audit takes none of them: %s." As in "`3.11` in `.python-version` and `3.12` in `Pipfile.lock`" |
 
 `digest.md` gets the file in its run condition: "Runtime: `node` `18.5.0` (eol), from `frontend/dockerfile`; …".
 
@@ -315,13 +317,27 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
 - **Why a version is not known:** `remediation.json` has no `stated_by` then. So the record gets `support[].not_usable` from the saved
   declarations of the project. It has only those that Audit read and that name no line: a name such as `latest` or `php:8-apache`, and a range
   without a lower bound. A variable or a text that Audit cannot read is not listed, because it can name an exact version.
-- **Three more sentences,** for cases that the table above does not have: "Node 22.4.1, from a measured release." when no file states it,
-  "`20.1.0` (measured)" and "`ci.yml` (without a version)" in the list of others.
+- **Two more sentences,** for cases that the table above does not have: "Node 22.4.1, from a measured release." when no file states it, and
+  "`20.1.0` (measured)" in the list of others.
 - **The reader refuses** a file outside the audited folder, more than ten others, `stated_by` without a line of today, and `not_usable`
-  beside one. Like its neighbor `declared_in`, no name or text is cut. Characters that do not print are taken out.
+  beside one that is no lower bound. Like its neighbor `declared_in`, no name or text is cut. Characters that do not print are taken out.
 - **The number of the record rises from 6 to 7,** against the draft of this contract. The same saved evidence now gives other bytes, and
   [the rule](../../../../audit/testdata/remediation-plan/README.md#the-bytes-under-a-number) raises it also for an optional field.
   `TestPlanBytesChangeOnlyWithAlgorithm` fails otherwise. An installed tool of the older number says that the record has other rules.
+
+**After review pass 1, on 2027-01-02.** The owner has not seen these points either.
+
+- **"Not used, and different" has only what does not fit the version of today.** A file with one or more version lines is listed when today's
+  line is not among them. A range is listed when it allows neither the release of today nor, when only the line is known, its first and its newest
+  release, by the comparison that Audit already has for each runtime. A range that Audit cannot compare proves nothing and is left out. The list comes from
+  the saved declarations, because `others` in `remediation.json` is cut at ten and has no kind.
+- **A declaration without a single version is left out** when the version of today is known: nothing follows from it. When it is not known which version
+  runs, it stands there with `runtimeNotUsable`, because a version written there helps.
+- **A lower bound is no version of today.** `support[].lower_bound` says so. The page then has `runtimeLowest` in place of `runtimeFrom`, and
+  "the project allows" in the reason. It does not say "recommended", "Stays on Node 18.x" or "easier maintenance". The step says what to do first. The planned upgrade stays.
+- **Version files that disagree are named,** in `support[].version_files`, when no version of today is known. In this slice only Python has that case:
+  Node and PHP fall back to the lower bound until 03f-3.
+- **Until 03f-3 a measured release does not win over the lowest allowed version.** The advice to measure helps only with that slice, so the two belong into one release.
 
 **Measured** on the seven saved records, the five written by hand, verademo and the ten published samples: 22 of 23 pages are the same byte
 for byte, apart from the hash of the record. `python-eol-plan` is written again from its bundle and now names `.python-version`.
@@ -354,7 +370,7 @@ not for others.
 | The seven records in `internal/planpage/testdata/records/`, `work/verademo.json` | `"algorithm":6` | `"algorithm":7`. `python-eol-plan.json` also has `stated_by`, written by `TestSampleRecords -update` | The same |
 | `plan_sha256` in the three `work/*.work.json` | The hash of the plan file | The new hash | Their [README](../../../../internal/planpage/testdata/work/README.md) says so |
 | `query_plan_test.go`, the case "future version" | `"algorithm":7` | `"algorithm":8` | 7 is no future number any more |
-| `TestSchemaAndReaderAgreeOnTheEdges` | A runtime without `stated_by` | With one | It tries each edge of the schema, and `others_more` has one |
+| `TestSchemaAndReaderAgreeOnTheEdges` | A runtime without `stated_by` | With one, and twelve files that name another line | It tries each edge of the schema, and `others_more` has one |
 | `supportedText`, `runtimeRowText`, `dice.support` and `rareSentences` in the tests of `internal/planpage` | — | Tell the new sentences too | They compute each page a second time |
 
 **03f-0, repair 1: no test and no saved output that runs without the sample bundles changes.** `TestJointRawReplay`, `TestReportCommand`
@@ -436,6 +452,7 @@ More tests are red until those files are written again, and need no change thems
 |---|---|---|---|
 | `TestRuntimeStandsWhereTheRecordSays`, the row `python-eol-plan` | "It comes early …", "needed by zz-tool and zz-web." | "recommended Support of Python 3.9.x ended on 2025-10-31." before it, "because support of Python 3.9.x ended on 2025-10-31. zz-tool and zz-web need it too." | Its upgrade is due |
 | `TestEndOfLifeSentenceOnTwoDates` | Digest and report | The page too | Row 19 |
+| `TestQueryFromThePlansFolder`, the row "a plan of other rules" | The message has "algorithm" | It has "Run Audit again and save the new plan: the progress stays", ends with "the version that saved it", and `fix` is "audit run, and audit plan save with that new run" | The old advice was no way out |
 | `TestSchemaAndReaderAgreeOnTheEdges` | — | `upgrade_months` is there | It tries each edge |
 | `notesOf`, `tradeOf`, `runtimeWorkText`, `whyNoUpgrade`, `dice.runtime`, `dice.support` and `rareSentences` in the tests of `internal/planpage` | — | Tell the new sentences too | They compute each page a second time |
 | `TestAuditPlanningGallery`, `TestAuditPlanningGalleryAfterTheWork`, `TestSchemaOfTheWork`, `publishedPlan` and `planFiles` in `audit/cli` | Read the published plan as it is | Read it under today's number. Every other check stays | The number is 7 since 03f-2, and the plans cannot be made again here |
@@ -762,7 +779,7 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
   counts from its first day, and a shorter month ends with its last day. Under one month, after the end and without a time, no number stands there.
 - **The tag goes away** when the pull request is merged or closed, as "Decision required" does.
 - **Between a year and the limit** the record gets the optional `support[].upgrade_months`. Only Audit knows the setting, and the page reads the
-  record alone. `UpgradeWaits` decides it for the digest and the record, and `NoUpgradeYet` writes the sentence for both.
+  record alone. `UpgradeWaits` decides it for the digest and the record, and `NoUpgradeYet` writes the sentence for both. Both ask it about the baseline of `BesideSet`, which has the order that a set of versions for the pins gives.
 - **`support[].fallback` stays.** Without it the older sample records lose their line "Another supported line", and that has nothing to do with the two dates.
 - **No mockup is drawn again.** Of the three, no record says why its runtime changes, so their pages are the same byte for byte.
 - **The ten published plans keep the number 6.** Only the saved runs can make them again, and those are not published. So
@@ -977,7 +994,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 |---|---|
 | 03f-0 | `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `candidate_evidence.go`, `digest_output.go` · `audit/internal/digest/targets.go`, `records.go`, `input.go`, `classes.go`, `project.go` · `audit/internal/freshness/candidate_registries.go` · the schema of `remediation` (one description) and its copy · new tests `release_requirement_test.go` in `audit/cli`, `target_unread_test.go` and `target_alias_test.go` in `digest`, `runtime_need_test.go` in `freshness` · the seven saved files of repair 2 · `docs/audit/reference/`: `records.md`, `candidate-data.md`, `rules/runtime.md` · this contract, 03d, the index, the plan |
 | 03f-1 | `audit/internal/lifecycle/`: `stated.go` (new), `lifecycle.go`, `containers.go`, `normalize.go`, `sources.go`, `validate.go` · `audit/internal/platform/`: `discover.go`, `discover_docker.go`, `discover_yaml.go` · `audit/internal/model/runtimes.go` · `audit/internal/parse/composer/`: `runtime.go`, `copy_graph.go` · `audit/cli/`: `recommendation_runtime_stated.go` (new), `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_inputs.go`, `runtime_notes.go`, `runtimes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · `audit/internal/report/recommendations.go` · the schemas of the findings, `runtime-lifecycle` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go` and `stated_forms_test.go` in `lifecycle`, `runtime_sources_test.go` in `audit/cli`, `line_need_test.go` in `audit/cli` and `digest` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md`, `findings-schema.md` · this contract, the index, the plan, one row of [37h](../../audit/37-java/37h-java-runtime-support.md#8-where-shared-code-branches-on-java) |
-| 03f-2 | `internal/remediationplan/beside.go`, `record.go` (the number) · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go`, `found.go` · `internal/planpage/words.go`, `decide.go`, `warnings.go` · new tests `stated_by_test.go` in `remediationplan` and `plansteps`, `runtime_source_test.go` in `planpage` · the files of [the list](#existing-tests-and-saved-outputs) · `docs/audit/guides/remediation-plan.md`, `maintenance.md`, `reference/records.md` · this contract |
+| 03f-2 | `internal/remediationplan/beside.go`, `record.go` (the number) · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go`, `found.go` · `audit/internal/lifecycle/stated.go` · `internal/planpage/words.go`, `decide.go`, `path.go`, `warnings.go` · new tests `stated_by_test.go` in `remediationplan` and `plansteps`, `runtime_source_test.go` in `planpage`, `runtime_page_test.go` in `audit/cli` · the files of [the list](#existing-tests-and-saved-outputs) · `docs/audit/guides/remediation-plan.md`, `maintenance.md`, `reference/records.md` · this contract |
 | 03f-4 | `internal/projectsettings/settings.go`, its test · `internal/sensitivefields/read.go`, its test · `audit/internal/freshness/runtime_target.go` · `audit/cli/`: `run.go`, `ingest.go`, `manifest.go`, `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_python_projection.go`, `recommendation_inputs.go`, `copy_evidence.go`, `candidate_evidence.go`, `digest_output.go`, `query_release.go`, `runtime_notes.go` · `audit/internal/facts/candidate_types.go`, `recommendation_types.go` (a comment) · `internal/remediationplan/record.go`, `check.go`, `build.go` · `audit/internal/plansteps/`: `plansteps.go`, `actions.go`, `beside.go` · `audit/internal/platform/discover_docker.go` (a point of the review of 03f-1) · `agent/internal/codescan/logging_policy.go`, `agent/internal/intake/recommendations.go` · the schemas of `run`, `remediation` and the plan, with their copies · new tests `runtime_eol_test.go` in `freshness` and `audit/cli`, `runtime_test.go` in `projectsettings`, `runtime_upgrade_test.go` in `plansteps`, `logging_settings_test.go` and `layers_test.go` in the Agent, `runtime_without_steps_test.go` in `audit/cli` · `docs/audit/`: `guides/maintenance.md`, `guides/saved-audits.md`, `how-it-works.md`, `query.md`, `reference/`: `rules/runtime.md`, `rules/reasons.md`, `candidate-data.md`, `manifest.md`, `records.md` · `docs/agent/`: `how-it-works.md`, `running-a-remediation.md` · this contract, the index, the plan. After the owner's word `agent/assets/remediate/references/runtimes.md` |
 | 03f-5 | `internal/planpage/`: `words.go`, `decide.go`, `path.go`, `view.go`, `warnings.go`, `page.html` · `internal/remediationplan/beside.go`, `next_line.go` · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go`, `found.go` · `audit/cli/plan_output.go`, `runtime_notes.go` · new tests `runtime_eol_test.go` in `planpage`, `upgrade_later_test.go` in `plansteps` · the files of [the list](#existing-tests-and-saved-outputs) · the standard of the page · `docs/audit/guides/remediation-plan.md`, `how-it-works.md`, `reference/records.md`, the README of the samples · this contract, 03c |
 | 03f-6 | `audit/internal/`: `freshness/runtime_target.go`, `runtime_schedule.go`, `lifecycle/derive.go`, `lifecycle.go`, `model/runtimes.go`, `remediation.go`, `facts/candidate_types.go`, `digest/header.go`, `markdown.go`, `project.go`, `records.go`, `types.go`, `report/json.go`, `runtime_checks.go`, `runtimes.go`, `report.html`, `results.html`, `report.css`, `plansteps/beside.go`, `schema/validate.go` · `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_runtime_stated.go`, `recommendation_report.go`, `runtime_schedules.go`, `runtimes.go`, `manifest.go`, `enrich.go`, `query.go`, `query_release.go`, `query_runtime.go` · `agent/internal/intake/recommendations.go` · the schemas of the findings, `remediation` and `dependency`, with their copies · new test `runtime_one_target_test.go` in `audit/cli` · `README.md`, `docs/contributing.md`, `docs/audit/`: `findings-schema.md`, `how-it-works.md`, `query.md`, `rules.md`, `guides/maintenance.md`, `guides/saved-audits.md`, `reference/`: `candidate-data.md`, `records.md`, `rules/lifecycle.md`, `rules/reasons.md` · this contract. After the owner's word `agent/assets/remediate/references/runtimes.md` |
@@ -1018,7 +1035,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 8a | 03f-1 | [juice-shop](#juice-shop-needs-no-new-node): both projects have Node 24 from `Dockerfile`, status `supported`, every step `met`, no runtime action in the plan and no runtime pull request on the page, needed or optional | The replay, and a made-up project with a range, a build image, a distroless image, a matrix, a variable and one job with 22 |
 | 9 | 03f-1 | The warning "Node floor" of juice-shop `frontend` is still there | The same replay, and a made-up project |
 | 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
-| 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | `runtime_source_test.go`, `stated_by_test.go`, for the three runtimes; the saved records compared |
+| 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | `runtime_source_test.go`, `stated_by_test.go`, and whole runs in `runtime_page_test.go`, for the three runtimes; the saved records compared |
 | 12 | 03f-0, 03f-1, 03f-2, 03f-5 | No existing test and no saved output changes, except the seven files of repair 2 and [the lists of 03f-1, 03f-2 and 03f-5](#existing-tests-and-saved-outputs) | The diff, read by the reviewer |
 | 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_test.go`, and the diff |
 | 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
@@ -1026,7 +1043,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |
 | 17 | 03f-4 | 1, 6 and 24 are read. 0, 25, "6", 6.5 and an unknown key stop the audit. No file and no key give 6 | `runtime_test.go` in `projectsettings`, and `logging_settings_test.go` for the Agent |
 | 18 | 03f-4 | A replay without the target gives the same plan. A run of evaluator 14 is refused without `--reevaluate` | Replay tests; the nine saved runs |
-| 19 | 03f-4, 03f-5 | Between a year and the limit the reports and the page have the sentence, and the plan has no upgrade unless a step needs it | `TestEndOfLifeSentenceOnTwoDates`: a made-up run, on two dates. `upgrade_later_test.go`, and `TestThePageSaysWhenAuditAddsTheUpgrade` for the three runtimes |
+| 19 | 03f-4, 03f-5 | Between a year and the limit the reports and the page have the sentence, and the plan has no upgrade unless a step needs it | `TestEndOfLifeSentenceOnTwoDates`: a made-up run, on two dates. `upgrade_later_test.go`, and `TestThePageSaysWhenAuditAddsTheUpgrade` for the three runtimes. `TestThePageAndTheDigestSayWhenTheUpgradeComes`: the same sentence in both, beside a set and with another number of months |
 | 19a | 03f-4 | A due runtime is in the plan, the record and the reports without a vulnerable package, and beside those that stay open. When the plan cannot name them, the reports name the date, the target and the reason | `runtime_without_steps_test.go`, for the three runtimes, with replays |
 | 19b | 03f-4 | A Python that is not due has the same updates as an ended one, without the upgrade. More than three lines are never left without a word | The same file |
 | 20 | 03f-5 | The step has both marks, both dates, and what follows for the pull requests on it. No "Optional" on any page | `runtime_eol_test.go` in `planpage`, for the three runtimes; a search in the pages of all samples |

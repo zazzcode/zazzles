@@ -165,10 +165,17 @@ Each phase or option has a card:
 The Runtime row can end with "For 5 of 21 steps it is not known whether today's runtime is enough." Audit saved
 no answer for those steps. [Every pull request](#the-details) names them and the releases to look at.
 
-"Node 18.5.0, from `frontend/dockerfile`." names the version on which the plan is based. Is it not the one that you run? Then
-correct the file, or name the version in [a place that counts more](maintenance.md#where-audit-looks-for-the-runtime-version), and run Audit
-again. "`Dockerfile` names `php:8-apache`, which is no exact version line." says why the version is not known. The
-[warnings](#the-details) also list each file that names another version.
+The row also says from where the version of today comes:
+
+| You see | What it means, and what to do |
+|---|---|
+| "Node 18.5.0, from `frontend/dockerfile`." | The plan is based on this version. Is it not the one that you run? Then correct the file, or name the version in [a place that counts more](maintenance.md#where-audit-looks-for-the-runtime-version), and run Audit again |
+| "Node 18.0.0 is the lowest version that `package.json` allows. Which one runs is not known." | No file says which version you run, and the plan is made for the lowest one. Name the running version in a version file such as `.nvmrc`, or measure it and pass it with `--runtime-evidence`. Then run Audit again. The range in `package.json` can stay as it is |
+| "These files name different versions, and Audit takes none of them: `3.11` in `.python-version` and `3.12` in `Pipfile.lock`." | The version is not known. Write the version that you run in both, and run Audit again |
+| "`Dockerfile` names `php:8-apache`, which is no exact version line." | The file says too little. Write the version there, such as `php:8.3-apache` |
+
+The [warnings](#the-details) also list each file that does not fit the version of today: it names another version, or a range that does
+not allow this one.
 
 ## The path, step by step
 
@@ -233,6 +240,9 @@ A step with the mark **recommended** is a new runtime version that is due: the s
 [the months that you set](maintenance.md#when-audit-plans-an-upgrade-of-the-runtime). When the support ends within a year but not yet within
 those months, the plan has no upgrade. The [warnings](#the-details) then say when Audit adds it.
 
+The mark is missing when Audit knows only the lowest version that you allow. The step then says what to do first: find out which version
+runs. Perhaps you need no upgrade.
+
 A major upgrade needs no separate answer. You decide by merging or closing it. Look at its code changes first.
 
 ## How to read the counts
@@ -280,7 +290,7 @@ At the end of each part, folded:
 |---|---|
 | Every pull request | Its version changes, the values it writes and the commands |
 | What Option A and Option B write differently | Only when two options, or two phases, write one value in different versions |
-| Warnings requiring attention | What the plan cannot see, the runtime with its end of support and the files that name another version, releases that are too young |
+| Warnings requiring attention | What the plan cannot see, the runtime with its end of support and the files that do not fit its version, releases that are too young |
 | What was checked | What Audit compared, and what nobody tried |
 | References | The releases that the steps write, and the schedule of support of each runtime |
 

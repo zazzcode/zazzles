@@ -400,14 +400,19 @@ func (d dice) support(name string, runtime *string) plan.Support {
 		ScheduleURL: d.address(), ScheduleRead: pick(d, nil, ptr("2026-01-01"))}
 	var files []plan.InFile
 	for _, file := range d.texts("loam") {
-		files = append(files, plan.InFile{File: file, Text: pick(d, "6", "8.1", "")})
+		files = append(files, plan.InFile{File: file, Text: pick(d, "6", "8.1")})
 	}
 	s.UpgradeMonths = pick(d, 0, 1, 6)
 	switch {
+	case s.Today == nil && len(files) > 1 && d.one(2):
+		s.VersionFiles = files
 	case s.Today == nil:
 		s.NotUsable = files
 	case d.one(2):
 		s.StatedBy = &plan.StatedBy{Version: pick(d, "", "7.1.2"), File: pick(d, "", "loam.cfg"), Others: append([]plan.InFile{}, files...), OthersMore: pick(d, 0, 0, 3)}
+	}
+	if s.LowerBound = s.Today != nil && d.one(3); s.LowerBound && d.one(2) {
+		s.NotUsable = files
 	}
 	return s
 }

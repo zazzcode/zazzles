@@ -96,6 +96,44 @@ func TestAStepBeforeTheEndOfSupport(t *testing.T) {
 	}
 }
 
+// TestAStepFromALowerBound: when only the lowest allowed version is known, the plan keeps the upgrade, and the page says
+// what to do first in place of the mark. It never says that the project runs on that version.
+func TestAStepFromALowerBound(t *testing.T) {
+	for name, tc := range map[string]struct {
+		due     dueRuntime
+		waiting []string
+		file    string
+		card    string
+	}{
+		"Node, and a step needs it": {nodeDue, []string{"sanitize-html"}, "package.json",
+			"Node 22.x → 24.x, because the project allows Node 22.x, and support of Node 22.x ends on 2027-04-30. sanitize-html needs it too.|Node 22.x is the lowest version that package.json allows. Which one runs is not known."},
+		"PHP, ended": {phpDue, nil, "composer.json",
+			"PHP 8.1.x → 8.3.x, because the project allows PHP 8.1.x, and support of PHP 8.1.x ended on 2025-12-31.|PHP 8.1.x is the lowest version that composer.json allows. Which one runs is not known."},
+		"Python, and two steps need it": {pythonDue, []string{"rim", "tyre"}, "pyproject.toml",
+			"Python 3.11 → 3.12, because the project allows Python 3.11, and support of Python 3.11 ends on 2027-10. rim and tyre need it too.|Python 3.11 is the lowest version that pyproject.toml allows. Which one runs is not known."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := changed(t, tc.due.record(t, tc.waiting...), func(b *plan.Beside) {
+				b.Support[0].LowerBound, b.Support[0].StatedBy = true, &plan.StatedBy{File: tc.file, Others: []plan.InFile{}}
+			})
+			name := runtimeName(tc.due.name)
+			first := "First find out which " + name + " version runs. Name it in a version file, or measure it and pass it with --runtime-evidence. Then run Audit again."
+			doc := drawn(t, r)
+			step := stepOfRuntime(t, doc)
+			has(t, "the cards", cardsIn(t, doc), strings.Split(tc.card, "|")...) // the source stands once per plan
+			has(t, "the step", step.Head, "→ "+tc.due.to+" "+first+" Support of "+name)
+			has(t, "its decision", step.Ask, "Decision required", "Close without merging: you stay on the "+name+" version of today.")
+			lacks(t, "the step", step.Head+step.Ask, "recommended", "you stay on "+name)
+			lacks(t, "the page", plain(doc), "maintenance easier")
+			if difference := differenceOf(doc, r); difference != "" {
+				t.Error(difference)
+			}
+			merged := drawnWork(t, r, workOf(r, func(plan.Project, plan.Unit) *plan.Request { return became(plan.WorkMerged) }))
+			lacks(t, "the step after the decision", stepOfRuntime(t, merged).Head, "First find out", "recommended")
+		})
+	}
+}
+
 // TestAStepThatOnlyAnUpdateNeeds: without the end of support, neither the mark nor the reason stands there. The same
 // holds for a record that does not say why the runtime changes.
 func TestAStepThatOnlyAnUpdateNeeds(t *testing.T) {

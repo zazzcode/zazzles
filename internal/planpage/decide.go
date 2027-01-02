@@ -517,10 +517,21 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 	return row
 }
 
-// statedText says what states the version of a runtime, and then what else names one. Without a version it names each
-// file that says too little.
+// statedText says what states the version of a runtime, and then what names another one. When it is not known which one
+// the project uses, it says so, and names the files that differ and each file that says too little.
 func statedText(s plan.Support) []string {
 	var out []string
+	if s.LowerBound {
+		version, by := s.Today.Line, runtimeTheProject
+		if s.StatedBy != nil {
+			version = cmp.Or(s.StatedBy.Version, version)
+			by = cmp.Or(code(s.StatedBy.File), by)
+		}
+		out = append(out, fmt.Sprintf(runtimeLowest, runtimeName(s.Name), code(version), by))
+	}
+	if len(s.VersionFiles) > 0 {
+		out = append(out, fmt.Sprintf(runtimeFilesDiffer, listed(inFiles(s.VersionFiles))))
+	}
 	for _, named := range s.NotUsable {
 		out = append(out, fmt.Sprintf(runtimeNotUsable, code(named.File), code(named.Text)))
 	}
@@ -529,30 +540,34 @@ func statedText(s plan.Support) []string {
 		return out
 	}
 	name, version := runtimeName(s.Name), code(cmp.Or(by.Version, s.Today.Line))
-	if by.File == "" {
+	switch {
+	case s.LowerBound:
+	case by.File == "":
 		out = append(out, fmt.Sprintf(runtimeMeasured, name, version))
-	} else {
+	default:
 		out = append(out, fmt.Sprintf(runtimeFrom, name, version, code(by.File)))
 	}
-	var others []string
-	for _, o := range by.Others {
-		switch {
-		case o.File == "":
-			others = append(others, fmt.Sprintf(runtimeOtherSeen, code(o.Text)))
-		case o.Text == "":
-			others = append(others, fmt.Sprintf(runtimeOtherOpen, code(o.File)))
-		default:
-			others = append(others, fmt.Sprintf(runtimeOther, code(o.Text), code(o.File)))
-		}
-	}
-	if len(others) > 0 {
-		text := listed(distinct(others))
+	if others := inFiles(by.Others); len(others) > 0 {
+		text := listed(others)
 		if by.OthersMore > 0 {
-			text = fmt.Sprintf(andMore, inRow(distinct(others)), by.OthersMore)
+			text = fmt.Sprintf(andMore, inRow(others), by.OthersMore)
 		}
 		out = append(out, fmt.Sprintf(runtimeOthers, text))
 	}
 	return out
+}
+
+// inFiles says what each file names, each once.
+func inFiles(files []plan.InFile) []string {
+	var out []string
+	for _, f := range files {
+		if f.File == "" {
+			out = append(out, fmt.Sprintf(runtimeOtherSeen, code(f.Text)))
+		} else {
+			out = append(out, fmt.Sprintf(runtimeOther, code(f.Text), code(f.File)))
+		}
+	}
+	return distinct(out)
 }
 
 // runtimeWork says what happens to the runtime, and for how many steps nobody knows whether that of today is enough.
@@ -577,7 +592,11 @@ func (p *project) runtimeWork(places []string, steps []plan.Step) words2 {
 // changeSaid names the change of a runtime, with the end of support when that is its reason.
 func (p *project) changeSaid(r plan.Runtime) words2 {
 	if end := p.dueEnd(r); end != "" {
-		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), fmt.Sprintf(runtimeBecause, end)}
+		because := fmt.Sprintf(runtimeBecause, end)
+		if s := p.supportToday(r.ID); s.LowerBound {
+			because = fmt.Sprintf(runtimeAllowed, fmt.Sprintf(runtimeLine, runtimeName(s.Name), code(s.Today.Line)), end)
+		}
+		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), because}
 	}
 	return words2{Strong: fmt.Sprintf(decisionMove, runtimeMove(r))}
 }
@@ -623,6 +642,10 @@ func (p *project) runtimeChange(places []string, steps []plan.Step, none string)
 				if r := p.runtime(*s.Runtime); r.Line != "" {
 					today = &plan.SupportLine{Line: r.Line, Status: r.LineStatus}
 				}
+			}
+			if s.LowerBound {
+				out = append(out, fmt.Sprintf(runtimeStaysToday, runtimeName(s.Name)))
+				continue
 			}
 			out = append(out, supportText(s.Name, today))
 		}
@@ -774,7 +797,8 @@ func (p *project) tradeOfPhases() string {
 }
 
 // maintenance says that a phase or an option makes later work easier, only where the record shows it: it leaves a line
-// of a runtime whose support ended or ends soon, for one that is supported.
+// of a runtime whose support ended or ends soon, for one that is supported. The lowest version that the project allows
+// does not show that.
 func (p *project) maintenance(place string) string {
 	if p.Beside == nil {
 		return ""
@@ -782,7 +806,7 @@ func (p *project) maintenance(place string) string {
 	for _, g := range p.raised(place) {
 		r := p.runtime(g.first().Runtime)
 		for _, s := range p.Beside.Support {
-			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||
+			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.LowerBound || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||
 				s.Suggested.Status != plan.StatusSupported || s.Today.Status != plan.StatusEOL && s.Today.Status != plan.StatusEnding {
 				continue
 			}

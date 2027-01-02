@@ -36,3 +36,25 @@ func TestSupportSaysWhenTheUpgradeComes(t *testing.T) {
 		}
 	}
 }
+
+// A set of versions for the pins gives the order that was missing, so only the time is in the way of the upgrade.
+func TestUpgradeWaitsBesideASet(t *testing.T) {
+	for name, tc := range map[string]struct {
+		change func(*Source)
+		want   int
+	}{
+		"a set":                   {func(*Source) {}, 5},
+		"a set, and it is due":    {func(s *Source) { s.RuntimeDue = facts.UpgradeWithinLimit }, 0},
+		"the search found none":   {func(s *Source) { s.PinSet = &model.PinSet{Status: model.PinSetNone, Reason: model.PinNoFixFits} }, 0},
+		"nobody searched for one": {func(s *Source) { s.PinSet = nil }, 0},
+	} {
+		base := &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentStatus: "ending", CurrentEOL: "2027-10", Recommended: "17", Limits: []string{model.LimitUpgradeWithoutOrder}}
+		_, b := besideIn(t, withSet(func(s *Source) {
+			s.Candidates.Runtime, s.UpgradeMonths = base, 5
+			tc.change(s)
+		}))
+		if got := b.Support[0].UpgradeMonths; got != tc.want || len(base.Limits) != 1 {
+			t.Errorf("%s: %d months, want %d; limits %v", name, got, tc.want, base.Limits)
+		}
+	}
+}

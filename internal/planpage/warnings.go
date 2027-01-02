@@ -181,7 +181,11 @@ func (p *project) supportLines(s plan.Support) []line {
 		}
 		out = append(out, line{Text: fmt.Sprintf(supportOfLine, label, code(at.Line), p.status(at.Status), end)})
 	}
-	add(supportToday, s.Today)
+	if s.LowerBound {
+		add(supportLowest, s.Today)
+	} else {
+		add(supportToday, s.Today)
+	}
 	if at := s.Suggested; at != nil && !p.raises(s) {
 		// Nothing is suggested where no upgrade is planned. The line is a fact for later.
 		if s.Today == nil || s.Today.Line != at.Line {

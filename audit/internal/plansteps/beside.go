@@ -546,16 +546,31 @@ func (b *shown) support() []remediationplan.Support {
 			s.DeclaredIn = append(s.DeclaredIn, f.File)
 		}
 	}
-	if UpgradeWaits(base) {
+	if UpgradeWaits(BesideSet(b.PinSet, base, b.RuntimeDue)) {
 		s.UpgradeMonths = b.UpgradeMonths
 	}
-	s.StatedBy = statedBy(base)
+	s.StatedBy, s.LowerBound = b.statedBy(base), base.Current != "" && base.CurrentBasis == "floor"
+	if s.Today == nil {
+		s.VersionFiles = b.disagreeing(base.Runtime)
+	}
 	for _, named := range b.NoLine {
-		if s.Today == nil && named.Runtime == base.Runtime {
+		if (s.Today == nil || s.LowerBound) && named.Runtime == base.Runtime && named.Text != "" {
 			s.NotUsable = append(s.NotUsable, remediationplan.InFile{File: named.File, Text: named.Text})
 		}
 	}
 	return []remediationplan.Support{s}
+}
+
+// BesideSet is the baseline of a project as its plan has it. A set of versions for the pins gives the order that the
+// upgrade of the runtime lacked, so that limit is gone. due says why the upgrade then stands beside the set, "" when it is not due.
+func BesideSet(set *model.PinSet, base *facts.RuntimeBaseline, due string) *facts.RuntimeBaseline {
+	if base == nil || set == nil || set.Status != model.PinSetFound {
+		return base
+	}
+	beside := *base
+	beside.Upgrade = cmp.Or(base.Upgrade, due)
+	beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == model.LimitUpgradeWithoutOrder })
+	return &beside
 }
 
 // UpgradeWaits says that the plan has no upgrade of a runtime only because its support does not end within the limit of
@@ -567,33 +582,73 @@ func UpgradeWaits(base *facts.RuntimeBaseline) bool {
 		})
 }
 
-// statedBy says what states the version of today, nil when the run does not say it. A file whose name does not
-// print as a path is not named.
-func statedBy(base *facts.RuntimeBaseline) *remediationplan.StatedBy {
+// statedBy says what states the version of today, and what names another one. It is nil when the run does not say it. A
+// file whose name does not print as a path is not named.
+func (b *shown) statedBy(base *facts.RuntimeBaseline) *remediationplan.StatedBy {
 	by := base.StatedBy
 	if by == nil || base.Current == "" {
 		return nil
 	}
-	inFile := func(s facts.RuntimeStatement) (remediationplan.InFile, bool) {
-		out := remediationplan.InFile{File: model.CleanTextUnbounded(s.File), Text: model.CleanTextUnbounded(s.Text)}
-		return out, s.File == "" || remediationplan.InProject(out.File)
-	}
-	first, named := inFile(by.RuntimeStatement)
-	if !named {
+	file, text := model.CleanTextUnbounded(by.File), model.CleanTextUnbounded(by.Text)
+	if by.File != "" && !remediationplan.InProject(file) {
 		return nil
 	}
-	out := &remediationplan.StatedBy{File: first.File, Others: []remediationplan.InFile{}, OthersMore: by.OthersMore}
+	out := &remediationplan.StatedBy{File: file, Others: []remediationplan.InFile{}}
 	if base.Current != freshness.LineKey(base.Runtime, base.Current) {
 		out.Version = model.CleanTextUnbounded(base.Current)
 	}
-	for _, other := range by.Others {
-		if one, named := inFile(other); named {
+	var seen []remediationplan.InFile
+	for _, other := range b.Named {
+		one := remediationplan.InFile{File: other.File, Text: other.Text}
+		if other.Runtime != base.Runtime || other.Text == text || slices.Contains(seen, one) || !b.differs(other, base) {
+			continue
+		}
+		seen = append(seen, one)
+		if len(out.Others) < remediationplan.MaxOthers && (one.File == "" || remediationplan.InProject(one.File)) {
 			out.Others = append(out.Others, one)
 		} else {
 			out.OthersMore++
 		}
 	}
 	return out
+}
+
+// differs says whether a file leaves no room for the version of today: it names other lines, or a range that does not
+// allow it. A range that Audit cannot compare proves nothing. A line of today counts with its first and its newest
+// release, and when it is the lowest line that the range allows, the range allows a release of it.
+func (b *shown) differs(named RuntimeNamed, base *facts.RuntimeBaseline) bool {
+	line, first := freshness.LineKey(base.Runtime, base.Current), base.Current
+	for strings.Count(first, ".") < 2 {
+		first += ".0"
+	}
+	if onLine := slices.Contains(named.Lines, line); named.Range == "" || onLine && first != base.Current {
+		return !onLine
+	}
+	for _, release := range []string{first, facts.NewestOfLine(base.Current)} {
+		if b.Ranges == nil {
+			return false
+		}
+		if allowed, understood := b.Ranges(release, named.Range); allowed || !understood {
+			return false
+		}
+	}
+	return true
+}
+
+// disagreeing gives the version files of a runtime when they name different lines, and nothing when they do not.
+func (b *shown) disagreeing(runtime string) []remediationplan.InFile {
+	var files []remediationplan.InFile
+	lines := map[string]bool{}
+	for _, named := range b.Named {
+		one := remediationplan.InFile{File: named.File, Text: named.Text}
+		if named.Runtime == runtime && named.Pin && named.Range == "" && remediationplan.InProject(one.File) && !slices.Contains(files, one) {
+			files, lines[named.Lines[0]] = append(files, one), true
+		}
+	}
+	if len(lines) < 2 {
+		return nil
+	}
+	return files
 }
 
 // lineForm is a line of the runtime that shows how many numbers name one: the target, or today's own line

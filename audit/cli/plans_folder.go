@@ -135,7 +135,7 @@ func workable(folder string) error {
 }
 
 // planOfAnotherBuild says how to go on with a plan that other planning rules made. Its run has the same rules, so a new one is needed.
-const planOfAnotherBuild = "Run Audit again and save the new plan: the progress stays"
+const planOfAnotherBuild = "Run Audit again and save the new plan: the progress stays. Or use the version that saved it"
 
 // readPlansFolder reads the plan of the remediation and its progress. The run that the plan came from is not needed:
 // audit plan save proved the plan, and the work names the plan that it is about, so a plan that was changed since is refused.

@@ -91,6 +91,8 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
 - A change of the runtime that no step needs has a box and a number too.
 - A change of the runtime that is due because of its end of support is marked "recommended" until it is decided. Its step has the end of
   support and the whole months until then, counted from the day on which Audit looked and never from the day of reading.
+- The lowest version that a project allows is not its version of today. When the record has only that one, the page MUST say that it is
+  not known which version runs. The upgrade has no mark "recommended", and its step says what to do first.
 - "You can stop here" stands after a phase that can be merged alone.
 
 ## Independent or stacked

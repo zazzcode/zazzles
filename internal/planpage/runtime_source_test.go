@@ -37,8 +37,8 @@ func TestThePageNamesWhatStatesTheRuntime(t *testing.T) {
 		"Node": {"node", "18.x", plan.StatedBy{Version: "18.5.0", File: "frontend/dockerfile", Others: []plan.InFile{in("infrastructure/Dockerfile", "node:20.19.2-bookworm"), in("ci.yml", "22")}},
 			"Node 18.5.0, from frontend/dockerfile.", "Not used, and different: node:20.19.2-bookworm in infrastructure/Dockerfile and 22 in ci.yml."},
 		"PHP": {"php", "8.1.x", plan.StatedBy{Version: "8.1.0", File: "composer.json", Others: []plan.InFile{}}, "PHP 8.1.0, from composer.json.", ""},
-		"Python": {"python", "3.11", plan.StatedBy{File: "Dockerfile", Others: []plan.InFile{in("tox.ini", "3.12"), in("tox.ini", "3.12"), in("ci.yml", "")}, OthersMore: 4},
-			"Python 3.11, from Dockerfile.", "Not used, and different: 3.12 in tox.ini, ci.yml (without a version) and 4 more."},
+		"Python": {"python", "3.11", plan.StatedBy{File: "Dockerfile", Others: []plan.InFile{in("tox.ini", "3.12"), in("tox.ini", "3.12"), in("ci.yml", "3.13")}, OthersMore: 4},
+			"Python 3.11, from Dockerfile.", "Not used, and different: 3.12 in tox.ini, 3.13 in ci.yml and 4 more."},
 		"measured": {"node", "22.x", plan.StatedBy{Version: "22.4.1", Others: []plan.InFile{in("", "20.1.0")}},
 			"Node 22.4.1, from a measured release.", "Not used, and different: 20.1.0 (measured)."},
 		"an unfriendly name": {"node", "22.x", plan.StatedBy{File: "<b>a</b>", Others: []plan.InFile{in("c", "<i>1</i>")}},
@@ -77,6 +77,59 @@ func TestThePageNamesAnUnusableVersion(t *testing.T) {
 	has(t, "the warnings", warnedOf(t, doc), "Dockerfile names php:8-apache, which is no exact version line.", "composer.json names <9, which is no exact version line.")
 	if difference := differenceOf(doc, r); difference != "" {
 		t.Error(difference)
+	}
+}
+
+// TestThePageSaysThatTheVersionIsALowerBound: the lowest version that a project allows is no version of today. The page
+// says so for three runtimes, with and without a file, and names the files that say too little.
+func TestThePageSaysThatTheVersionIsALowerBound(t *testing.T) {
+	for name, tc := range map[string]struct {
+		runtime, line string
+		by            *plan.StatedBy
+		want          string
+	}{
+		"Node":           {"node", "22.x", &plan.StatedBy{Version: "22.0.0", File: "package.json", Others: []plan.InFile{{File: "ci.yml", Text: "20"}}}, "Node 22.0.0 is the lowest version that package.json allows. Which one runs is not known."},
+		"PHP":            {"php", "8.1.x", &plan.StatedBy{Version: "8.1.0", File: "composer.json", Others: []plan.InFile{{File: "ci.yml", Text: "20"}}}, "PHP 8.1.0 is the lowest version that composer.json allows. Which one runs is not known."},
+		"Python, a line": {"python", "3.9", &plan.StatedBy{File: "pyproject.toml", Others: []plan.InFile{{File: "ci.yml", Text: "20"}}}, "Python 3.9 is the lowest version that pyproject.toml allows. Which one runs is not known."},
+		"without a file": {"node", "22.x", nil, "Node 22.x is the lowest version that the project allows. Which one runs is not known."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := changed(t, made(t, madeProject("west", madeStep("spoke"))), func(b *plan.Beside) {
+				b.Support = []plan.Support{{Name: tc.runtime, Today: &plan.SupportLine{Line: tc.line, Status: plan.StatusEOL, End: ptr("2025-04-30")}, DeclaredIn: []string{},
+					LowerBound: true, StatedBy: tc.by, NotUsable: []plan.InFile{{File: ".version", Text: "latest"}}}}
+			})
+			doc := drawn(t, r)
+			cards, warned := cardsIn(t, doc), warnedOf(t, doc)
+			has(t, "the card", cards, "Stays on the "+runtimeName(tc.runtime)+" version of today. "+tc.want)
+			lacks(t, "the card", cards, ".version names")
+			has(t, "the warnings", warned, "Lowest allowed: "+tc.line+", ", tc.want, ".version names latest, which is no exact version line.")
+			if tc.by != nil {
+				has(t, "the warnings", warned, "Not used, and different: 20 in ci.yml.")
+			}
+			lacks(t, "the page", plain(doc), ", from ", "Today: "+tc.line, "Stays on "+runtimeName(tc.runtime))
+			if difference := differenceOf(doc, r); difference != "" {
+				t.Error(difference)
+			}
+		})
+	}
+}
+
+// TestThePageNamesVersionFilesThatDiffer: when version files disagree, the page names them and what each one says.
+func TestThePageNamesVersionFilesThatDiffer(t *testing.T) {
+	for runtime, files := range map[string][]plan.InFile{
+		"python": {{File: ".python-version", Text: "3.11"}, {File: "Pipfile.lock", Text: "3.12"}},
+		"node":   {{File: ".nvmrc", Text: "18"}, {File: ".node-version", Text: "20.1.0"}},
+	} {
+		r := changed(t, made(t, madeProject("west", madeStep("spoke"))), func(b *plan.Beside) {
+			b.Support = []plan.Support{{Name: runtime, DeclaredIn: []string{}, VersionFiles: files}}
+		})
+		doc := drawn(t, r)
+		want := "These files name different versions, and Audit takes none of them: " + files[0].Text + " in " + files[0].File + " and " + files[1].Text + " in " + files[1].File + "."
+		has(t, "the card", cardsIn(t, doc), "Which "+runtimeName(runtime)+" version the project uses today is not known. "+want)
+		has(t, "the warnings", warnedOf(t, doc), want)
+		if difference := differenceOf(doc, r); difference != "" {
+			t.Error(difference)
+		}
 	}
 }
 

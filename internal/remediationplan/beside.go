@@ -267,8 +267,7 @@ type JudgedOn struct {
 
 // Support is until when the lines of a runtime are supported. Runtime is the ID of its planned
 // change, and nil when none is planned. StatedBy is left out when nothing states the version of today, and for
-// a saved run that does not say what does. NotUsable are the files that name the runtime without a version
-// line. It is left out when the line of today is known.
+// a saved run that does not say what does.
 type Support struct {
 	Runtime      *string      `json:"runtime"`
 	Name         string       `json:"name"`
@@ -278,15 +277,23 @@ type Support struct {
 	DeclaredIn   []string     `json:"declared_in"`
 	ScheduleURL  *string      `json:"schedule_url"`
 	ScheduleRead *string      `json:"schedule_read"`
-	StatedBy     *StatedBy    `json:"stated_by,omitempty"`
-	NotUsable    []InFile     `json:"not_usable,omitempty"`
+	// LowerBound says that Today is only the lowest version that the project allows. Which one runs is then not known.
+	LowerBound bool      `json:"lower_bound,omitempty"`
+	StatedBy   *StatedBy `json:"stated_by,omitempty"`
+	// VersionFiles are the files that are there to say the version and name different lines. It is left out when the line
+	// of today is known.
+	VersionFiles []InFile `json:"version_files,omitempty"`
+	// NotUsable are the files that name the runtime without a version line. It is left out when it is known which version
+	// the project uses.
+	NotUsable []InFile `json:"not_usable,omitempty"`
 	// UpgradeMonths says that the plan has no upgrade yet, and that Audit adds it this many months before the end of
 	// today's line. It is left out in every other case.
 	UpgradeMonths int `json:"upgrade_months,omitempty"`
 }
 
 // StatedBy is what states the runtime version of today. Version is left out when it says no more than the
-// line of today. File is left out for a release that was measured. Others name another line, or no single one.
+// line of today. File is left out for a release that was measured. Others name another line, or a range that does not
+// allow the version of today.
 type StatedBy struct {
 	Version    string   `json:"version,omitempty"`
 	File       string   `json:"file,omitempty"`
@@ -294,7 +301,7 @@ type StatedBy struct {
 	OthersMore int      `json:"others_more,omitempty"`
 }
 
-// InFile is what a file names as the version of a runtime. File is left out for a release that was measured.
+// InFile is what a file names as the version of a runtime. Text is the declared text, or the lines of a matrix. File is left out for a release that was measured.
 type InFile struct {
 	File string `json:"file,omitempty"`
 	Text string `json:"text"`
@@ -646,7 +653,7 @@ func (b Beside) words() []word {
 
 // statedProblem asks what holds for the files that name the version of a runtime.
 func (s Support) statedProblem() string {
-	files := slices.Clone(s.NotUsable)
+	files := slices.Concat(s.VersionFiles, s.NotUsable)
 	if by := s.StatedBy; by != nil {
 		if s.Today == nil {
 			return s.Name + " has stated_by and no line of today"
@@ -660,8 +667,15 @@ func (s Support) statedProblem() string {
 			}
 		}
 	}
-	if len(s.NotUsable) > 0 && s.Today != nil {
+	switch {
+	case s.LowerBound && s.Today == nil:
+		return s.Name + " has lower_bound and no line of today"
+	case len(s.NotUsable) > 0 && s.Today != nil && !s.LowerBound:
 		return s.Name + " has not_usable and a line of today"
+	case len(s.VersionFiles) > 0 && s.Today != nil:
+		return s.Name + " has version_files and a line of today"
+	case len(s.VersionFiles) == 1:
+		return s.Name + " has one version file, which cannot differ from itself"
 	}
 	for _, named := range files {
 		if !InProject(named.File) {

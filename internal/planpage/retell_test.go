@@ -254,16 +254,17 @@ func unitCalled(p plan.Project, name string) plan.Unit {
 	return plan.Unit{}
 }
 
-// becauseOf names the unit that is gone and because of which another one, begun or not, cannot be merged as it is, and says
-// whether it has to be closed too. It asks each unit on the way down. One that has to be closed counts as one that is gone.
+// becauseOf names the closed unit because of which another one, begun or not, cannot be merged as it was planned, and says
+// whether it has to be closed too. It asks each unit on the way down. One that has to be closed counts as a closed one.
+// One that was not made has no branch, so nothing stands on it.
 func becauseOf(p plan.Project, state func(id string) string, u plan.Unit) (gone string, closes bool) {
-	isGone := func(id string) bool { return state(id) == plan.WorkClosed || state(id) == plan.WorkNotMade }
-	if isGone(u.ID) || state(u.ID) == plan.WorkMerged {
+	isGone := func(id string) bool { return state(id) == plan.WorkClosed }
+	if isGone(u.ID) || state(u.ID) == plan.WorkNotMade || state(u.ID) == plan.WorkMerged {
 		return "", false
 	}
-	var line []string // those below that are not merged, the nearest one first
+	var line []string // those below that something stands on, the nearest one first
 	for at := u; at.Parent != ""; {
-		if at = unitAt(p, at.Parent); state(at.ID) != plan.WorkMerged {
+		if at = unitAt(p, at.Parent); state(at.ID) != plan.WorkMerged && state(at.ID) != plan.WorkNotMade {
 			line = append(line, at.ID)
 		}
 	}

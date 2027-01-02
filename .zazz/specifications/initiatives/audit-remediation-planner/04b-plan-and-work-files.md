@@ -101,12 +101,33 @@ that says what the number already says.
 ### D-7 — A plan that cannot be read
 
 When `remediation-plan.json` in the plans folder cannot be read, for example because of its rights or because it is over 16 MiB, `audit query plan` gives the cause, and no longer
-advises `audit plan save`: that command refuses this file too, because nobody can say whose plan it is.
+advises `audit plan save`: that command refuses this file too, because nobody can say whose plan it is. The same holds when nobody may read the folder itself.
+
+### D-8 — One that was not made has no branch
+
+Decided by the lead on 2027-01-01 after review pass 1 of 04b-2, and **not yet seen by the owner**. Until 04b-2, "not made" meant that the work failed. The Agent also writes it for
+work that is held and for work that was not needed, such as tests that already run. The page then told the owner to build good pull requests again, or to close them.
+
+- **Not made:** there is no branch, so nothing stands on it. The page passes over it, as over a merged one: "Stacked on pull request 1. Pull request 2 below it was not made."
+  It asks for nothing because of it. Pull requests above it that nobody began stay "planned", until the Agent says what became of them.
+- **Closed:** what stands on it is built again without it, or closed too when it needs it. The Agent does this in the next session, by the one rule in `stack.md`.
+- **The words for one above a closed one** are true before and after it was built again: "Merge this one only after it was built again without that one." Until now they were "This one cannot be
+  merged as it is: it must be built again without that one." The page cannot see whether that was done. The note of the entry says it.
+
+*Rejected:* a field or a state for "nothing to do". A held one and a failed one have no branch either, so the page would still be wrong for them. The note says which of the three it is.
 
 ## Existing tests and saved outputs that change
 
-04b-2 changes no existing test. In the eleven `remediation-plan.html` of the samples only two messages, the script and its hash change, by D-6. The rows below are those of 04b-1.
+In the eleven `remediation-plan.html` of the samples only two messages, the script and its hash change, by D-6. 04b-2 changes these tests, all by D-8:
 
+| Test in `internal/planpage` | Held | Holds now |
+|---|---|---|
+| `TestLabelsAfterTheWork` | One above a "not made" one must be built again. "This one cannot be merged as it is: …" | It stands on the nearest one that was made. "Merge this one only after …". One more case |
+| `TestWhatNeedsAClosedOneIsClosedToo` | What needs a "not made" one must be closed too | Only what needs a closed one |
+| `TestChoice` | One above a "not made" one stands under "Check first" | It stands under "Review and merge". Only one above a closed one stands under "Check first" |
+| The second telling of the page (`retell_test.go`, `work_test.go`) | The same as the page | The new rule, written a second time |
+
+The rows below are those of 04b-1.
 
 | What | How | Why |
 |---|---|---|
@@ -147,8 +168,10 @@ The approved pages after the work do not change.
 | 10 | The cards say when the Agent writes an entry, and each state in their table, with the address and the result that it names, is one that Audit takes. Their example too | `TestInstallPlanProgress`, new |
 | 11 | A later session goes on with the saved plan, and the skill is found with "repair the dependencies" and "go on with the plan" | The same |
 | 12 | Several entries can have one real pull request when all that is said of it is the same. Go and the script of the page agree, and the page says what to do otherwise | `TestOnePullRequestForSeveral`, `TestListWithOnePullRequestForTwo`, new |
-| 13 | For a plan that cannot be read, no command changes the folder, and the query does not advise `save` | `TestPlanThatCannotBeRead`, new |
+| 13 | For a plan or a folder that cannot be read, no command changes the folder, and the query does not advise `save`. A mistake in the work file is named with its file | `TestPlanThatCannotBeRead`, `TestPlansFolderThatCannotBeRead`, new; `TestQueryFromThePlansFolder` |
 | 14 | The guides say that the Agent writes the progress | `TestGuidesSayWhoWritesTheProgress`, new |
+| 15 | Because of one that was not made, the page asks nobody to build again or to close one above it. A closed one still does | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestChoice` |
+| 16 | A list of what to merge or close names a real pull request once | `TestListsNameAPullRequestOnce`, new |
 
 ## Open
 

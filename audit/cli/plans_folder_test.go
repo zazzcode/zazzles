@@ -410,6 +410,27 @@ func TestPlanThatCannotBeRead(t *testing.T) {
 	}
 }
 
+// What nobody may look into is not called a stopped save: the advice would be to delete a file that is not there.
+func TestPlansFolderThatCannotBeRead(t *testing.T) {
+	parallel(t)
+	_, run, env := plannedRun(t)
+	folder := filepath.Join(t.TempDir(), "plans")
+	expect(t, 0, env, "plan", "save", "--bundle", run, "--plans", folder)
+	if err := os.Chmod(folder, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(folder, 0o700) })
+	if _, err := os.ReadDir(folder); err == nil {
+		t.Skip("this user reads every folder")
+	}
+	for _, args := range [][]string{{"plan", "save", "--bundle", run}, {"plan", "draw"}, {"query", "plan"}} {
+		got := expect(t, exitNotClean, env, append(args, "--plans", folder)...)
+		if got.stdout != "" || !strings.Contains(got.stderr, "the plans folder cannot be read: ") || strings.Contains(got.stderr, stageName) || strings.Contains(got.stderr, "put the plan back") {
+			t.Errorf("%v: %s%s", args[:2], got.stdout, got.stderr)
+		}
+	}
+}
+
 // The Agent reads the plan where the run is not, such as in a fresh clone.
 func TestQueryFromThePlansFolder(t *testing.T) {
 	parallel(t)
@@ -459,7 +480,8 @@ func TestQueryFromThePlansFolder(t *testing.T) {
 		plan, work []byte
 	}{
 		{"an edited plan", "it is about plan " + digest(plan)[:12], swapped(t, plan, `"target":"1.1.0"`, `"target":"9.9.9"`), work},
-		{"the work on another plan", "it is about plan 000000000000", plan, []byte(other)},
+		{"the work on another plan", planWorkName + ": it is about plan 000000000000", plan, []byte(other)},
+		{"a comma too many in the work", planWorkName + ": it is not one JSON document", plan, swapped(t, work, `"projects": []`, `"projects": [],`)},
 		{"no work file", planWorkName + " is missing", plan, nil},
 		{"work that the plan does not have", "is not in the plan", plan,
 			swapped(t, work, `"projects": []`, `"projects": [{"dir":"elsewhere","ecosystem":"npm","requests":[]}]`)},

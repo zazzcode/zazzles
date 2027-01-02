@@ -19,7 +19,8 @@ func TestInstallPlanProgress(t *testing.T) {
 		assertPhrases(t, dir+" progress", card, "write or change an entry each time something happens to it", "./.zazzles/bin/audit plan draw",
 			"only the lead writes this file, in the checkout that has the plan", "set `read_at` to the time now in utc",
 			"only the owner marks it ready there", "give both entries the same `url`, `state` and `tests`",
-			"the entry has the last of them, and `note` names the others", "leave the entry out. name the branches in your final message",
+			"the entry has the last of them, and `note` names the others", "leave the entry out. name the branches in your final message, and say that the page does not show them",
+			"it is `ready` or `merged` only when all of them are", "for a held one, `note` begins with \"held:\" and says why", "what failed, \"held:\" with the reason, or \"nothing to do:\" with the reason",
 			"has no entry. name it in the overview", "correct the entry that the message names, and run it again")
 		_, example, _ := strings.Cut(card, "```json\n")
 		example, _, _ = strings.Cut(example, "```")
@@ -49,7 +50,10 @@ func TestInstallPlanProgress(t *testing.T) {
 
 		resume := planCard(t, readFixture(t, target, dir+"/references/recovery.md"), "## Go on with a saved plan")
 		assertPhrases(t, dir+" resume", resume, "read the state of each pull request in that file from the host", "with the first planned pull request that has no entry or is `open`",
-			"do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
+			"build again what [stands on a closed one](stack.md#what-a-draft-stands-on), also when it is `ready`, unless its `note` says that this was done", "pass over one that you hold, unless its reason is gone",
+			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others that are `ready`, `merged`, `closed` or `not_made`. do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
+		assertPhrases(t, dir+" stack", planCard(t, readFixture(t, target, dir+"/references/stack.md"), "### What a draft stands on"),
+			"a unit whose draft the owner closed** counts as one without a draft", "what needs the closed one cannot be built: it is `not_made`")
 		assertPhrases(t, dir+" skill", readFixture(t, target, dir+"/SKILL.md"), "if work on a saved plan has begun, [go on with that plan]",
 			"[write down what became of it]", "every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch", "proof: the path that `audit plan draw` printed")
 	}
@@ -78,15 +82,14 @@ func checkEntries(t *testing.T, project string) {
 
 // TestGuidesSayWhoWritesTheProgress holds the guides for people to what the Agent does.
 func TestGuidesSayWhoWritesTheProgress(t *testing.T) {
-	root := filepath.Join("..", "..", "docs")
 	for name, want := range map[string]string{
-		"audit/how-it-works.md":            "the remediation agent writes them while it works",
-		"audit/guides/remediation-plan.md": "the remediation agent writes the entries of the work file",
-		"audit/reference/records.md":       "the remediation agent writes the entries",
-		"agent/how-it-works.md":            "writes what became of it into `remediation-work.json`",
-		"remediation/README.md":            "the page shows what became of each one",
+		"docs/audit/how-it-works.md":            "the remediation agent writes them while it works",
+		"docs/audit/guides/remediation-plan.md": "the remediation agent writes the entries of the work file",
+		"docs/audit/reference/records.md":       "the remediation agent writes the entries",
+		"docs/agent/how-it-works.md":            "writes what became of it into `remediation-work.json`",
+		"docs/remediation/README.md":            "the page shows what became of each one",
 	} {
-		body := flat(readFixture(t, root, name))
+		body := flat(readFixture(t, filepath.Join("..", ".."), name))
 		if !strings.Contains(body, want) {
 			t.Errorf("%s does not say %q", name, want)
 		}

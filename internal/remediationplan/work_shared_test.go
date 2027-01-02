@@ -1,6 +1,7 @@
 package remediationplan
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -36,7 +37,7 @@ func TestOnePullRequestForSeveral(t *testing.T) {
 		"no address":      func(r *Request) { r.Number, r.URL = 7, "" },
 		"another number":  func(r *Request) { r.Number = 8 },
 	} {
-		if err := check(change); err == nil || !strings.Contains(err.Error(), "another unit has its ") || !strings.Contains(err.Error(), "not the same url, state and tests") {
+		if err := check(change); err == nil || !strings.Contains(err.Error(), "another unit has its ") || !strings.Contains(err.Error(), fmt.Sprintf("not the same url, state and tests: %q", entry(1).Unit)) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

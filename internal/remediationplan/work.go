@@ -227,7 +227,7 @@ func (w Work) fits(planned Work) error {
 			for _, name := range request.names() {
 				other, found := taken[name]
 				if problem == "" && found && !request.sameAs(other) {
-					problem = "another unit has its " + name + ", and not the same url, state and tests"
+					problem = fmt.Sprintf("another unit has its %s, and not the same url, state and tests: %q", name, other.Unit)
 				}
 				taken[name] = request
 			}

@@ -490,12 +490,12 @@ const (
 	labelStacked     = "Stacked on" // before the link to that one
 
 	// What the work changed below a pull request that is still open.
-	belowMerged = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
-	thatPull    = "That one"
-	isClosed    = "%s was closed."
-	isNotMade   = "%s was not made."
-	closeThis   = "Close this one too: it needs that one."
-	buildThis   = "This one cannot be merged as it is: it must be built again without that one."
+	belowMerged  = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	belowNotMade = "%s below it was not made."
+	thatPull     = "That one"
+	isClosed     = "%s was closed."
+	closeThis    = "Close this one too: it needs that one."
+	buildThis    = "Merge this one only after it was built again without that one."
 
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	upgradeOfRuntime = "the %s upgrade"

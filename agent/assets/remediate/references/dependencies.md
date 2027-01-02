@@ -403,17 +403,18 @@ Only the lead writes this file, in the checkout that has the plan. An entry stan
 
 | `state` | When |
 |---|---|
-| `open` | The draft exists, and its tests or its review are not finished |
+| `open` | The draft exists, and its tests or its review are not finished, or you hold it. For a held one, `note` begins with "Held:" and says why |
 | `ready` | Its tests passed and its latest version passed the review. It stays a draft on the host: only the owner marks it ready there |
 | `merged`, `closed` | The owner did it |
-| `not_made` | There is no pull request. `note` says why in one line: what failed, or "Nothing to do" with the reason. `url` is `not created yet` and `tests` is `not_run` |
+| `not_made` | There is no pull request. `note` says why in one line: what failed, "Held:" with the reason, or "Nothing to do:" with the reason. `url` is `not created yet` and `tests` is `not_run` |
 
 - **`tests`** is `passed`, `failed` or `not_run`, for the latest version.
 - **`note`** is one line of at most 500 characters for the owner. Use plain words and no secret.
 - **One pull request for two planned ones:** give both entries the same `url`, `state` and `tests`.
 - **Two pull requests for one planned one:** the entry has the last of them, and `note` names the others. It is `ready` or
   `merged` only when all of them are.
-- **Drafts only as local branches:** leave the entry out. Name the branches in your final message.
+- **Drafts only as local branches:** leave the entry out. Name the branches in your final message,
+  and say that the page does not show them.
 - **Work that the plan does not have,** such as a removal that you found, has no entry. Name it in the overview.
 
 If the command refuses, the page stays as it was. Correct the entry that the message names, and run it again.

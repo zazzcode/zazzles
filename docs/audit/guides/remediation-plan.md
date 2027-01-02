@@ -412,7 +412,7 @@ Each box then has the number of its pull request as a link, its tests ("tests pa
 | "open" | The work on it goes on |
 | "ready for your decision" | It is finished and its tests passed. Merge it or close it |
 | "merged", "closed" | It is decided |
-| "not made" | The work failed, and the box says why |
+| "not made" | There is no pull request, and the box says why: the work failed, the Agent holds it, or there was nothing to do |
 | "planned" | Nobody began it |
 
 **With two options, choose one on the page.** The choice stands directly above the two options when the work of that

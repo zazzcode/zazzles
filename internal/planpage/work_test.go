@@ -435,8 +435,14 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 		return ""
 	}
 	open := state(u.ID) == plan.WorkOpen || state(u.ID) == plan.WorkReady
-	at := u.Parent
-	for open && at != "" && state(at) == plan.WorkMerged {
+	at, merged, notMade := u.Parent, "", "" // the nearest of each state between this one and the one that it stands on
+	for open && at != "" && (state(at) == plan.WorkMerged || state(at) == plan.WorkNotMade) {
+		if state(at) == plan.WorkMerged && merged == "" {
+			merged = at
+		}
+		if state(at) == plan.WorkNotMade && notMade == "" {
+			notMade = at
+		}
 		at = unitAt(p, at).Parent
 	}
 	text := "Independent"
@@ -444,8 +450,11 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 		text = "Stacked on " + shortName(p, at)
 	}
 	gone, needed := becauseOf(p, state, u)
-	if at != u.Parent && !needed {
-		text += " " + upper(shortName(p, u.Parent)) + pointIt
+	if notMade != "" && !needed {
+		text += " " + upper(shortName(p, notMade)) + " below it was not made."
+	}
+	if merged != "" && !needed {
+		text += " " + upper(shortName(p, merged)) + pointIt
 	}
 	if gone == "" || !open {
 		return text
@@ -454,17 +463,17 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 	if gone != at {
 		name = upper(shortName(p, gone))
 	}
-	if text += " " + name + " was " + saysState[state(gone)] + "."; needed {
+	if text += " " + name + " was closed."; needed {
 		return text + " Close this one too: it needs that one."
 	}
-	return text + " This one cannot be merged as it is: it must be built again without that one."
+	return text + " Merge this one only after it was built again without that one."
 }
 
-// goneUnder names the first unit below another one that was closed or not made.
-func goneUnder(p plan.Project, w plan.Work, project int, u plan.Unit) string {
+// closedUnder names the first unit below another one that was closed.
+func closedUnder(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 	for u.Parent != "" {
 		u = unitAt(p, u.Parent)
-		if entry := entryOf(w, project, u.ID); entry != nil && (entry.State == plan.WorkClosed || entry.State == plan.WorkNotMade) {
+		if entry := entryOf(w, project, u.ID); entry != nil && entry.State == plan.WorkClosed {
 			return u.ID
 		}
 	}

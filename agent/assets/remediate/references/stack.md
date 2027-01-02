@@ -83,6 +83,9 @@ trial, before you publish.
 
 - **A unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`.
   What needs a held unit is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
+- **A unit whose draft the owner closed** counts as one without a draft. Build what stood on it again on its `parent`, without
+  the closed change, test and review it again, and write "Built again without pull request N" into its `note`. What needs the
+  closed one cannot be built: it is `not_made`. If its draft exists already, leave it and tell the owner to close it too.
 - **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests, and
   what stood on the tests stands on it.
 - **A change that also needs another draft** stands on that one, such as an update that runs only on the new

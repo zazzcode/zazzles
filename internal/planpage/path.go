@@ -371,8 +371,8 @@ func (p *project) askRuntime(g *group) *askView {
 	if n := p.stepFixes(waiting); n != nil && *n > 0 {
 		a.Close = sentences(a.Close, closeMissing.of(*n, capital(p.shareOf(*n, waiting[0].Place))))
 	}
-	if again := len(falls) - len(closed); again > 0 {
-		a.Close = sentences(a.Close, buildOthers.of(again))
+	if len(falls) > len(closed) {
+		a.Close = sentences(a.Close, buildAbove)
 	}
 	return a
 }

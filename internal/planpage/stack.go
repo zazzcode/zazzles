@@ -42,14 +42,21 @@ func (p *project) orderOf(u plan.Unit) orderView {
 	if !falls || !p.undecided(u) {
 		return v
 	}
-	name := thatPull
-	if f.gone.ID != on {
-		name = capital(p.short[f.gone.ID])
+	var gone []string
+	for _, below := range f.gone {
+		name, says := thatPull, isClosed
+		if below.ID != on {
+			name = capital(p.short[below.ID])
+		}
+		if p.stateOf(below) != plan.WorkClosed {
+			says = mustClose
+		}
+		gone = append(gone, fmt.Sprintf(says, name))
 	}
 	if f.close { // nobody has to point a pull request at another branch that is to be closed
-		v.Says = sentences(fmt.Sprintf(isClosed, name), closeThis)
+		v.Says = sentences(append(gone, closeThis)...)
 	} else {
-		v.Says = sentences(v.Says, fmt.Sprintf(isClosed, name), buildThis)
+		v.Says = sentences(append(append([]string{v.Says}, gone...), buildThis.of(len(gone)))...)
 	}
 	return v
 }
@@ -91,35 +98,36 @@ func (p *project) passed(u plan.Unit, on string) string {
 
 // ---- when one is closed ----
 
-// fall says because of which closed one a pull request that is not decided cannot be merged as it was planned, and whether it
-// has to be closed too.
+// fall says because of which closed ones a pull request cannot be merged as it was planned, the nearest first, and whether it
+// has to be closed too. Then it names only the one that was closed.
 type fall struct {
-	gone  plan.Unit
+	gone  []plan.Unit
 	close bool
 }
 
-// falls goes through the pull requests from the first one up. One that needs one that was closed, or one that has to be closed,
-// has to be closed too, because the owner closes whole pull requests. One that only stands on such a one, or on one
-// that is built again, is built again. Nothing falls because of one that was not made.
+// falls goes through the pull requests from the first one up. One that needs a closed one has to be closed too, because the
+// owner closes whole pull requests, and from then on it counts as a closed one. Each other one is built again without every
+// closed one below it. Nothing falls because of one that was not made.
 func (p *project) falls(requests map[string]plan.Request) map[string]fall {
 	out := map[string]fall{}
 	for _, u := range p.Units {
 		if requests[u.ID].State == plan.WorkMerged || requests[u.ID].Gone() {
 			continue
 		}
-		nearest := true
+		var gone []plan.Unit
 		for at := u.Parent; at != "" && !out[u.ID].close; at = p.unit(at).Parent {
-			if passes(requests[at].State) {
+			below, root := p.unit(at), []plan.Unit{p.unit(at)}
+			if out[at].close {
+				root = out[at].gone
+			} else if requests[at].State != plan.WorkClosed {
 				continue
 			}
-			below := out[at]
-			if requests[at].State == plan.WorkClosed {
-				below = fall{p.unit(at), true}
+			if gone = append(gone, below); p.needsUnit(u, below) {
+				out[u.ID] = fall{root, true}
 			}
-			if needed := below.close && p.needsUnit(u, p.unit(at)); needed || nearest && below.gone.ID != "" {
-				out[u.ID] = fall{below.gone, needed}
-			}
-			nearest = false
+		}
+		if len(gone) > 0 && !out[u.ID].close {
+			out[u.ID] = fall{gone: gone}
 		}
 	}
 	return out
@@ -144,30 +152,26 @@ func (p *project) needsUnit(u, below plan.Unit) bool {
 
 // closedBelowOthers says which pull requests were closed although others need them or are stacked on them.
 func (p *project) closedBelowOthers(falls map[string]fall) string {
-	closed, again := map[string][]plan.Unit{}, map[string]int{}
+	closed, stays := map[string][]plan.Unit{}, map[string]bool{}
 	for _, u := range p.Units {
-		if f, falls := falls[u.ID]; f.close {
-			closed[f.gone.ID] = append(closed[f.gone.ID], u)
-		} else if falls {
-			again[f.gone.ID]++
+		for _, below := range falls[u.ID].gone {
+			if falls[u.ID].close {
+				closed[below.ID] = append(closed[below.ID], u)
+			} else {
+				stays[below.ID] = true
+			}
 		}
 	}
 	var out []string
 	for _, u := range p.Units {
-		too, n := closed[u.ID], again[u.ID]
-		if len(too)+n == 0 {
-			continue
+		if too := closed[u.ID]; len(too) > 0 {
+			out = append(out, fmt.Sprintf(isClosed, capital(p.short[u.ID])), closeNeedy.of(len(too), p.shortly(too)))
+		} else if stays[u.ID] && !falls[u.ID].close {
+			out = append(out, fmt.Sprintf(isClosed, capital(p.short[u.ID])))
 		}
-		out = append(out, fmt.Sprintf(isClosed, capital(p.short[u.ID])))
-		if len(too) > 0 {
-			out = append(out, closeNeedy.of(len(too), p.shortly(too)))
-		}
-		switch {
-		case n > 0 && len(too) > 0:
-			out = append(out, buildOthersFirst.of(n))
-		case n > 0:
-			out = append(out, buildAll)
-		}
+	}
+	if len(stays) > 0 {
+		out = append(out, buildAbove)
 	}
 	return sentences(out...)
 }

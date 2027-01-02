@@ -254,42 +254,27 @@ func unitCalled(p plan.Project, name string) plan.Unit {
 	return plan.Unit{}
 }
 
-// becauseOf names the closed unit because of which another one, begun or not, cannot be merged as it was planned, and says
-// whether it has to be closed too. It asks each unit on the way down. One that has to be closed counts as a closed one.
-// One that was not made has no branch, so nothing stands on it.
-func becauseOf(p plan.Project, state func(id string) string, u plan.Unit) (gone string, closes bool) {
-	isGone := func(id string) bool { return state(id) == plan.WorkClosed }
-	if isGone(u.ID) || state(u.ID) == plan.WorkNotMade || state(u.ID) == plan.WorkMerged {
-		return "", false
+// becauseOf names the units without which another one, begun or not, has to be built again, the nearest first. When it needs
+// one of them, it has to be closed too, and then only the one that was closed is named. It asks each unit on the way down. One
+// that has to be closed counts as a closed one. One that was not made has no branch, so nothing stands on it.
+func becauseOf(p plan.Project, state func(id string) string, u plan.Unit) (gone []string, closes bool) {
+	if s := state(u.ID); s == plan.WorkClosed || s == plan.WorkNotMade || s == plan.WorkMerged {
+		return nil, false
 	}
-	var line []string // those below that something stands on, the nearest one first
 	for at := u; at.Parent != ""; {
-		if at = unitAt(p, at.Parent); state(at.ID) != plan.WorkMerged && state(at.ID) != plan.WorkNotMade {
-			line = append(line, at.ID)
+		at = unitAt(p, at.Parent)
+		root, away := []string{at.ID}, state(at.ID) == plan.WorkClosed
+		if because, closes := becauseOf(p, state, at); closes {
+			root, away = because, true
+		}
+		if away && standsOnlyWith(p, u, at) {
+			return root, true
+		}
+		if away {
+			gone = append(gone, at.ID)
 		}
 	}
-	reason := func(id string) string { // the one that is gone and because of which this one is or will be closed
-		if isGone(id) {
-			return id
-		}
-		if because, closes := becauseOf(p, state, unitAt(p, id)); closes {
-			return because
-		}
-		return ""
-	}
-	for _, id := range line {
-		if because := reason(id); because != "" && standsOnlyWith(p, u, unitAt(p, id)) {
-			return because, true
-		}
-	}
-	if len(line) == 0 {
-		return "", false
-	}
-	if because := reason(line[0]); because != "" {
-		return because, false
-	}
-	because, _ := becauseOf(p, state, unitAt(p, line[0])) // what it stands on is built again, and so is this one
-	return because, false
+	return gone, false
 }
 
 // standsOnlyWith holds when a step of a unit waits for the new runtime of another one or names a step of it as a need.
@@ -547,14 +532,9 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 	if missing := missingShare(p, above); missing != "" {
 		closed += " " + upper(missing)
 	}
-	left := 0 // those above it, also through others, that are not closed with it
-	for _, u := range over(p, s.units[0].ID) {
-		if !slices.Contains(fall, u.ID) {
-			left++
-		}
-	}
+	left := len(over(p, s.units[0].ID)) - len(fall) // those above it, also through others, that are not closed with it
 	if left > 0 {
-		closed += map[bool]string{true: " The other one", false: " The others"}[left == 1] + " stacked on it must be built again without it."
+		closed += " What is stacked on a closed one must be built again without it, before you merge it."
 	}
 	return trade, merge, closed
 }

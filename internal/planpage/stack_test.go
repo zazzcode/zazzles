@@ -158,7 +158,7 @@ func TestLabelsAfterTheWork(t *testing.T) {
 	const (
 		point = " below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
 		again = " Merge this one only after it was built again without that one."
-		built = " Those stacked on it must be built again without it, before you merge them."
+		built = " What is stacked on a closed one must be built again without it, before you merge it."
 		after = " in any order, each after the one that it names. What"
 		head  = "stacked pull requests."
 	)
@@ -178,6 +178,7 @@ func TestLabelsAfterTheWork(t *testing.T) {
 		"nothing waits for it":        {plan.WorkMerged, plan.WorkClosed, plan.WorkClosed, "Stacked on pull request 2", " What"},
 		"a gap further down":          {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " That one was closed." + again, " Pull request 1 was closed." + built + " Then merge the others" + after},
 		"two levels above one":        {plan.WorkClosed, plan.WorkReady, plan.WorkReady, "Stacked on pull request 2 Pull request 1 was closed." + again, " Pull request 1 was closed." + built + " Merge pull request 2 first. Then merge the others" + after},
+		"two in a row were closed":    {plan.WorkClosed, plan.WorkClosed, plan.WorkReady, "Stacked on pull request 2 That one was closed. Pull request 1 was closed. Merge this one only after it was built again without those.", " Pull request 1 was closed. Pull request 2 was closed." + built + " Then merge the others" + after},
 		"the tests are gone":          {plan.WorkNotMade, plan.WorkReady, plan.WorkReady, "Stacked on pull request 2", " Merge pull request 2 first. Then merge the others" + after},
 		"above it nothing is begun":   {plan.WorkMerged, plan.WorkClosed, "", "Stacked on pull request 2", " Pull request 2 was closed." + built + " Then merge the others" + after},
 		"not begun itself yet":        {plan.WorkMerged, plan.WorkMerged, "", "Stacked on pull request 2", " Now merge the others" + after},
@@ -238,7 +239,7 @@ func TestWhatNeedsAClosedOneIsClosedToo(t *testing.T) {
 	if len(units) != 6 || units[3].Parent != units[2].ID || units[4].Parent != units[3].ID || units[5].Parent != units[4].ID {
 		t.Fatalf("the plan is another one: %+v", units)
 	}
-	decision := "Close pull request 5 and pull request 6 too: mast needs the new version. 2 of the plan's 4 fixes are missing. The other one stacked on it must be built again without it."
+	decision := "Close pull request 5 and pull request 6 too: mast needs the new version. 2 of the plan's 4 fixes are missing. What is stacked on a closed one must be built again without it, before you merge it."
 	has(t, "the decision before the work", plain(part(t, drawn(t, r), "p1-path")), decision)
 	for name, c := range map[string]struct {
 		runtime, keel, mast, sail string // the update and the tests are merged
@@ -246,7 +247,7 @@ func TestWhatNeedsAClosedOneIsClosedToo(t *testing.T) {
 		boxes                     [3]string // what keel, mast and sail add to their labels
 	}{
 		"the runtime was closed": {plan.WorkClosed, plan.WorkReady, plan.WorkReady, plan.WorkOpen,
-			"Pull request 3 was closed. Close pull request 5 and pull request 6 too: they need that one. The other one stacked on it must be built again without it, before you merge it. Then merge the other one. What",
+			"Pull request 3 was closed. Close pull request 5 and pull request 6 too: they need that one. What is stacked on a closed one must be built again without it, before you merge it. Then merge the other one. What",
 			[3]string{"That one was closed. " + again, "Pull request 3 was closed. Close this one too: it needs that one.", "Pull request 3 was closed. Close this one too: it needs that one."}},
 		"the runtime was not made, and the one between is merged": {plan.WorkNotMade, plan.WorkMerged, plan.WorkReady, plan.WorkReady,
 			"Now merge the others in any order, each after the one that it names. What",
@@ -255,7 +256,7 @@ func TestWhatNeedsAClosedOneIsClosedToo(t *testing.T) {
 			"Pull request 5 was closed. Close pull request 6 too: it needs that one. What",
 			[3]string{"", "", "That one was closed. Close this one too: it needs that one."}},
 		"the others are not begun": {plan.WorkClosed, "", "", "",
-			"Pull request 3 was closed. Close pull request 5 and pull request 6 too: they need that one. The other one stacked on it must be built again without it, before you merge it. Then merge the other one. What", [3]string{}},
+			"Pull request 3 was closed. Close pull request 5 and pull request 6 too: they need that one. What is stacked on a closed one must be built again without it, before you merge it. Then merge the other one. What", [3]string{}},
 		"one is open and one is not begun": {plan.WorkClosed, plan.WorkMerged, plan.WorkOpen, "",
 			"Pull request 3 was closed. Close pull request 5 and pull request 6 too: they need that one. What",
 			[3]string{"", "That one was closed. Close this one too: it needs that one.", ""}},
@@ -267,13 +268,33 @@ func TestWhatNeedsAClosedOneIsClosedToo(t *testing.T) {
 		if c.runtime != plan.WorkNotMade { // one that was not made asks nothing
 			has(t, name, text, decision)
 		} else {
-			lacks(t, name, text, "stacked on it must be built again", "Close this one too:", "was closed. ")
+			lacks(t, name, text, "What is stacked on a closed one", "Close this one too:", "was closed. ")
 		}
 		for i, b := range look(t, doc, "none").boxes[3:] {
 			_, says, _ := strings.Cut(b.lines[0], regexp.MustCompile(`^Stacked on pull request \d`).FindString(b.lines[0]))
 			if strings.TrimSpace(says) != c.boxes[i] {
 				t.Errorf("%s: %s says %q, want %q", name, b.name, says, c.boxes[i])
 			}
+		}
+	}
+}
+
+// TestOneThatHasToBeClosedCountsAsClosed: what stands on it stays, so it is built again without both.
+func TestOneThatHasToBeClosedCountsAsClosed(t *testing.T) {
+	in := madeProject("yard", madeStep("rope"), madeStep("mast", leaves, waits), madeStep("keel", leaves, notOrdering("mast")))
+	in.Runtimes = []plan.Runtime{kiln()}
+	r := made(t, in)
+	units := r.Projects[0].Units // tests, the update, the runtime, mast that needs it, and keel on mast as a precaution
+	if len(units) != 5 || units[3].Parent != units[2].ID || units[4].Parent != units[3].ID {
+		t.Fatalf("the plan is another one: %+v", units)
+	}
+	doc := drawnWork(t, r, workOf(r, but(plan.WorkReady, map[string]string{units[2].ID: plan.WorkClosed})))
+	has(t, "the head", plain(part(t, doc, "p1-path")), "Pull request 3 was closed. Close pull request 4 too: it needs that one. What is stacked on a closed one must be built again without it, before you merge it. Merge")
+	boxes := look(t, doc, "none").boxes
+	for i, want := range map[int]string{3: "Stacked on pull request 3 That one was closed. Close this one too: it needs that one.",
+		4: "Stacked on pull request 4 That one has to be closed. Pull request 3 was closed. Merge this one only after it was built again without those."} {
+		if got := boxes[i].lines[0]; got != want {
+			t.Errorf("%s says %q, want %q", boxes[i].name, got, want)
 		}
 	}
 }

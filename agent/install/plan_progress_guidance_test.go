@@ -54,9 +54,11 @@ func TestInstallPlanProgress(t *testing.T) {
 			"has no entry, is `open`, or has a `note` that begins with \"held:\"", "pass over a held one unless its reason is gone", "what stands on a merged one now stands on the branch into which it was merged",
 			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
 		assertPhrases(t, dir+" stack", planCard(t, readFixture(t, target, dir+"/references/stack.md"), "### What a draft stands on"),
-			"a unit whose draft the owner closed** counts as one without a draft. take its change out of every draft above it", "from the lowest one up",
-			"with a new commit on the same branch, because a published branch is never rewritten", "merge the corrected branch below it into it", "write \"built again without pull request n\" into its `note`",
-			"\"held: it needs pull request n, which was closed. please close this one too\" into its `note`, and do no more work on it")
+			"a unit whose draft the owner closed** counts as one without a draft. so does each one that needs it", "without a draft it is `not_made`",
+			"\"held: it needs pr #n, which was closed. please close this one too\" into its `note`, and do no more work on it",
+			"free each draft that stays from all of those below it,** also one that is `ready`. go from the lowest one up", "merge this new base into it",
+			"take out what it still has of their changes with a new commit. a published branch is never rewritten", "point it at the nearest draft below it that stays, or at the branch into which that one was merged",
+			"`git diff` against the new base shows only its own change. then test and review it again", "\"built again without pr #n\" into its `note`. n is the real number")
 		assertPhrases(t, dir+" skill", readFixture(t, target, dir+"/SKILL.md"), "if work on a saved plan has begun, [go on with that plan]",
 			"[write down what became of it]", "every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch", "proof: the path that `audit plan draw` printed")
 	}

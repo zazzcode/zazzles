@@ -83,15 +83,15 @@ trial, before you publish.
 
 - **A unit without a draft,** because there was nothing to do, its work failed or it is held: what stood on it stands on its `parent`.
   What needs a unit that failed or is held, is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
-- **A unit whose draft the owner closed** counts as one without a draft. Take its change out of every draft above it, also out of
-  those that are `ready`, from the lowest one up:
-  1. Lowest one: take the closed change out with a new commit on the same branch, because a published branch is never rewritten.
-     Point the draft at the nearest one below it that is not closed, or at the branch into which that one was merged.
-  2. Each one further up: merge the corrected branch below it into it.
-  3. Test and review each of them again, and write "Built again without pull request N" into its `note`. Proof:
-     `git diff` against its new base has nothing of the closed change.
-- **What needs the closed change** cannot be built again. Without a draft it is `not_made`. With a draft, write
-  "Held: it needs pull request N, which was closed. Please close this one too" into its `note`, and do no more work on it.
+- **A unit whose draft the owner closed** counts as one without a draft. So does each one that needs it, because it cannot be
+  built again. Without a draft it is `not_made`. With a draft, write "Held: it needs PR #N, which was closed. Please close this
+  one too" into its `note`, and do no more work on it.
+- **Free each draft that stays from all of those below it,** also one that is `ready`. Go from the lowest one up:
+  1. Point it at the nearest draft below it that stays, or at the branch into which that one was merged.
+  2. Merge this new base into it.
+  3. Take out what it still has of their changes with a new commit. A published branch is never rewritten.
+  4. Proof: `git diff` against the new base shows only its own change. Then test and review it again, and write
+     "Built again without PR #N" into its `note`. N is the real number, and each closed one is named.
 - **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests, and
   what stood on the tests stands on it.
 - **A change that also needs another draft** stands on that one, such as an update that runs only on the new

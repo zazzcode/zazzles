@@ -376,7 +376,7 @@ func TestTheHeadSaysWhatTheBoxesSay(t *testing.T) {
 			if len(p.Units) < 2 {
 				continue
 			}
-			closed, again := map[string][]plan.Unit{}, map[string]int{}
+			closed, again := map[string][]plan.Unit{}, map[string]bool{}
 			state := func(id string) string {
 				if entry := entryOf(at.work, i, id); entry != nil {
 					return entry.State
@@ -385,29 +385,27 @@ func TestTheHeadSaysWhatTheBoxesSay(t *testing.T) {
 			}
 			for _, u := range p.Units {
 				if gone, needed := becauseOf(p, state, u); needed {
-					closed[gone] = append(closed[gone], u)
-				} else if gone != "" {
-					again[gone]++
+					closed[gone[0]] = append(closed[gone[0]], u)
+				} else {
+					for _, id := range gone {
+						again[id] = true
+					}
 				}
 			}
 			want := "These are stacked branches and stacked pull requests."
 			for _, u := range p.Units {
-				too, n := closed[u.ID], again[u.ID]
-				if len(too)+n == 0 {
+				too := closed[u.ID]
+				if len(too) == 0 && (!again[u.ID] || state(u.ID) != plan.WorkClosed) {
 					continue
 				}
-				want += " " + upper(shortName(p, u.ID)) + " was " + saysState[entryOf(at.work, i, u.ID).State] + "."
+				want += " " + upper(shortName(p, u.ID)) + " was closed."
 				if len(too) > 0 {
 					want += " Close " + shortNames(p, too) + " too: " + map[bool]string{true: "it needs", false: "they need"}[len(too) == 1] + " that one."
 				}
-				if n > 0 {
-					who := map[bool]string{true: "The other one", false: "The others"}[n == 1]
-					if len(too) == 0 {
-						who = "Those"
-					}
-					want += " " + who + " stacked on it must be built again without it, before you merge " + map[bool]string{true: "it.", false: "them."}[who == "The other one"]
-				}
 				seen[len(too) > 0]++
+			}
+			if len(again) > 0 {
+				want += " What is stacked on a closed one must be built again without it, before you merge it."
 			}
 			text := plain(part(t, at.doc, fmt.Sprintf("p%d-path", i+1)))
 			begin := strings.Index(text, "These are stacked")
@@ -415,7 +413,7 @@ func TestTheHeadSaysWhatTheBoxesSay(t *testing.T) {
 				t.Errorf("%s: no words above the path", at.name)
 				continue
 			}
-			if text = text[begin:]; !strings.HasPrefix(text, want) || regexp.MustCompile(`^ [^.]*( was closed| was not made|stacked on it must)`).MatchString(text[len(want):]) {
+			if text = text[begin:]; !strings.HasPrefix(text, want) || regexp.MustCompile(`^ [^.]*( was closed| was not made|What is stacked on a closed)`).MatchString(text[len(want):]) {
 				t.Errorf("%s: %q, want %q", at.name, text[:min(len(text), len(want)+100)], want)
 			}
 		}
@@ -459,17 +457,20 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 	if merged != "" && !needed {
 		text += " " + upper(shortName(p, merged)) + pointIt
 	}
-	if gone == "" || !open {
+	if len(gone) == 0 || !open {
 		return text
 	}
-	name := "That one"
-	if gone != at {
-		name = upper(shortName(p, gone))
+	for _, id := range gone {
+		name := "That one"
+		if id != at {
+			name = upper(shortName(p, id))
+		}
+		text += " " + name + map[bool]string{true: " was closed.", false: " has to be closed."}[state(id) == plan.WorkClosed]
 	}
-	if text += " " + name + " was closed."; needed {
+	if needed {
 		return text + " Close this one too: it needs that one."
 	}
-	return text + " Merge this one only after it was built again without that one."
+	return text + " Merge this one only after it was built again without " + map[bool]string{true: "that one.", false: "those."}[len(gone) == 1]
 }
 
 // closedUnder names the first unit below another one that was closed.

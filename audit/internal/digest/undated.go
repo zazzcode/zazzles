@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -36,12 +37,21 @@ func addUndated(rec *Record, rows ...*row) {
 
 // undatedText is what digest.md says beside a row that installs a package of unknown age.
 func undatedText(r Record) string {
-	names, _ := r.EcosystemDetail[detailUndated].([]string)
+	var names []string
+	var n int
+	// A record that was read from the file has other types than one that was just built, so both are read as JSON.
+	read := func(key string, into any) {
+		if data, err := json.Marshal(r.EcosystemDetail[key]); err == nil {
+			_ = json.Unmarshal(data, into)
+		}
+	}
+	read(detailUndated, &names)
+	read(detailUndatedMore, &n)
 	if len(names) == 0 {
 		return ""
 	}
 	more := ""
-	if n, _ := r.EcosystemDetail[detailUndatedMore].(int); n > 0 {
+	if n > 0 {
 		more = fmt.Sprintf(" and %d more", n)
 	}
 	return "Also installs " + strings.Join(spans(names), ", ") + more +

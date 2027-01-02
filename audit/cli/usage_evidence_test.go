@@ -76,9 +76,14 @@ func TestUsageEvidenceReplay(t *testing.T) {
 		t.Fatalf("usage %+v", result.Dependencies)
 	}
 	digestText := string(get(t, filepath.Join(out, digestName)))
-	if !strings.Contains(digestText, "- Usage scan: complete, 2 files, 7 categories.\n") ||
-		!strings.Contains(digestText, "| remove-unused |") {
+	if !strings.Contains(digestText, "- Usage scan: complete, 2 files, 7 categories.\n") {
 		t.Fatalf("digest.md:\n%s", digestText)
+	}
+	removes := func(out string) bool {
+		return slices.ContainsFunc(readRecords(t, out), func(r depdigest.Record) bool { return r.Action != nil && r.Action.Class == depdigest.ClassRemove })
+	}
+	if !removes(out) {
+		t.Fatal("no row removes the package that nothing uses")
 	}
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
 	if err := os.RemoveAll(target); err != nil {
@@ -105,7 +110,7 @@ func TestUsageEvidenceReplay(t *testing.T) {
 		out := filepath.Join(dir, "out")
 		recommendationRun(t, env, target, out)
 		text := string(get(t, filepath.Join(out, digestName)))
-		if !strings.Contains(text, "- Usage scan: incomplete: file_limit.\n") || strings.Contains(text, "remove-unused |") {
+		if !strings.Contains(text, "- Usage scan: incomplete: file_limit.\n") || removes(out) {
 			t.Fatalf("digest.md:\n%s", text)
 		}
 	})
@@ -177,8 +182,7 @@ func TestUsageScanOff(t *testing.T) {
 			}
 		}
 		text := string(get(t, filepath.Join(out, digestName)))
-		if dependencies == 0 || !strings.Contains(text, "- Usage scan: not assessed.\n") || strings.Contains(text, "remove-unused |") ||
-			!strings.Contains(text, "| prod | n/a |") {
+		if dependencies == 0 || !strings.Contains(text, "- Usage scan: not assessed.\n") {
 			t.Fatalf("digest.md:\n%s", text)
 		}
 	}

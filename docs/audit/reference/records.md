@@ -8,7 +8,8 @@
 
 `digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
 `findings.json`, `remediation.json`, the saved lockfile, the saved candidate inputs and the saved support
-dates, so `ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
+dates, so `ingest --raw` reproduces both byte for byte. `digest.md` also depends on the page of the plan: it has no
+table for a project whose [steps stand there](#remediation-plan), and has their two warnings that the page does not have. `dependencies.jsonl` holds one compact object
 per line, each valid against
 [`zazzles.audit.dependency.v1.schema.json`](../schema/zazzles.audit.dependency.v1.schema.json).
 A record has a 4,096-byte budget for fields other than the workspace member lists and the support dates.
@@ -80,7 +81,7 @@ For refresh and parent sets, Audit splits the update command into commands of at
 most 20 names each in member order. If the set record exceeds its byte budget,
 Audit drops commands from the end of `action.commands`. For override sets, it keeps
 the closing lockfile command last. `action.commands_more` counts the omitted
-commands. Each member `package` record carries its own commands, and `digest.md`
+commands. Each member `package` record carries its own commands. Where `digest.md` has a table, it
 prints the full set command.
 
 If a record still exceeds its byte budget, Audit removes one item at a time from
@@ -147,10 +148,10 @@ planned pull request, and into which you can [write states](../guides/remediatio
 | File | What it says about the plan |
 |---|---|
 | `report.html` | One sentence links the page, and names the projects that have steps there when others have none. It has no plan and no recommendation itself, for no project. The record says in `no_plan` why a project has no steps. Without a page, or when the saved page is not known to be of these findings, the sentence says why there is no link |
-| `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
+| `digest.md`, `summary.md` | One sentence names the page and `audit query plan`, and the projects that have steps there when others have none. They have no plan for these projects. A project without steps on a page that is known to be of these findings keeps its table, if Audit counts its installed copies. For a Composer or Python project without steps they say that there is no step-by-step plan |
 
-So the record can hold steps for a Composer or Python project while `digest.md` says that it has
-none. Then use the page or the record.
+A folder that an earlier build wrote can have a digest with a table for a project that has steps on the page, or one that says that a
+Composer or Python project has none. Use the page or the record. `audit report --out <run folder>` writes the two files again.
 
 | Part | Contents |
 |---|---|

@@ -4,10 +4,14 @@ import "strings"
 
 // Sections are the parts of digest.md that summary.md and report.html repeat, written by the
 // functions that write digest.md: the verdict, the run conditions, the order line, each
-// project's heading and action table, and Left open, as Markdown and as structured rows that
+// project's heading and action table where digest.md has one, and Left open, as Markdown and as structured rows that
 // keep each record's own ID.
 type Sections struct {
+	// Verdict has, after the verdict itself, the warnings of rows that the plan's page does not have.
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
+	// OwnPlan is unset when the plan's page has the steps of every project, so digest.md has no table, no
+	// command and no order line.
+	OwnPlan bool
 	// Found is the verdict without its lines about the plan and the recommendations.
 	Found string
 	// Publisher is the section on the publishers' own advisories, empty without the check.
@@ -88,6 +92,7 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	var out Sections
 	var b strings.Builder
 	writeVerdict(&b, h, s.views)
+	writeChecks(&b, h, s.views)
 	out.Verdict = b.String()
 	b.Reset()
 	writeFound(&b, h, s.views)
@@ -103,11 +108,12 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	}
 	writeMemberTables(&b, h, members)
 	out.MemberTables = b.String()
-	if !h.onlyNotBuilt {
+	out.OwnPlan = hasOwnPlan(h, s.views)
+	if !h.onlyNotBuilt && out.OwnPlan {
 		out.Order = orderLine() + "\n"
 	}
 	kept := 0
-	for _, v := range s.views {
+	for _, v := range ownPlan(s.views) {
 		order := orderOf(v)
 		var rows []Record
 		section := ProjectSection{Dir: v.header.Dir, Ecosystem: v.header.Ecosystem}

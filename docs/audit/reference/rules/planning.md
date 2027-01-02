@@ -301,10 +301,11 @@ command such as `npm update` installs instead.
 
 ## Digest rows
 
-`digest.md` and `dependencies.jsonl` turn the plan into one row per declared
+`dependencies.jsonl` turns the plan into one row per declared
 direct dependency, plus a runtime row and the refresh, parent and override sets. Every count
 is in affected copies, and each affected copy is cleared by exactly one row or left in exactly
-one line of `## Left open`. Per-location refreshes of one package merge into one package
+one line of `## Left open` in `digest.md`. `digest.md` shows the rows as a table only for a project
+[without steps on the plan's page](../../guides/results.md#a-project-without-steps-on-the-page). Per-location refreshes of one package merge into one package
 record. A refresh whose selectors all come from releases another plan action installs, whose
 locked release those selectors exclude and which the ranges locked today do not admit, runs
 when that action does: it is no refresh-set or parent-set member, the row that moves the
@@ -326,7 +327,7 @@ target adds its declarations, a higher one replaces them. A grandparent step tha
 the parent's own declaration, so that it admits the parent release the grandparent installs,
 has no command (`template_not_implemented`), because installing the grandparent does not change
 that declaration. `action.edits` lists the other declarations the action edits, and
-`digest.md` says "Also edit" for them when the row has no command. A package keeps each location's own target;
+a table of `digest.md` says "Also edit" for them when the row has no command. A package keeps each location's own target;
 a record lists `moves` when they differ. When the plan or an earlier chosen route already
 moves a step's package at that location to the same or a higher target, the copy joins that
 move, whatever the file order. A step is dropped when its copy is already covered or when its
@@ -356,8 +357,8 @@ reached from, and when none is it is left with `own_action_removed`.
 
 A copy with `selected_again` is in no row's `clears`; it stays open. That also holds when the
 row that would clear it removes an unused dependency, unless every upgrade that selects the copy
-again is removed too. A count that is not confirmed has a `?` in the `Clears` column of `digest.md` and
-`audit query`, such as `2?`, and the row's entry says which package to check and why. In the record it is
+again is removed too. A count that is not confirmed has a `?` in `audit query` and in the `Clears` column of a
+table of `digest.md`, such as `2?`, and the row's entry there says which package to check and why. In the record it is
 `clears.unconfirmed` with the note `clears_unconfirmed`. A copy that can remain is named on the row that
 counts it, and a release Audit could not follow on the row that installs it.
 
@@ -421,7 +422,7 @@ npm query '[name="<name>"]:not([version="2.0.5"])' --package-lock-only --expect-
   a new release of a library can ask for another affected version, and then every range fits.
 - **When it lists a copy:** remove the entry of that copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 - **A listed copy need not be affected.** It can also have a release that came out after the audit or that Audit did not look at. The next audit tells.
-- **The count of the row** has a `?` and the doubt `forced_copy_can_stay` in `clears.unconfirmed`. In a set, each package has its own check, behind the commands of the set in `digest.md`. A shortened digest keeps them all.
+- **The count of the row** has a `?` and the doubt `forced_copy_can_stay` in `clears.unconfirmed`. In a set, each package has its own check, in its own `package` record. A table of `digest.md` has them behind the commands of the set, and a shortened digest keeps them all.
 - **Seen with npm 12.2.0** and a local registry on 2026-12-30: of 215 plans of random projects, 112 left nothing listed. In 71 an affected copy stayed, and the check listed it each time: 36 after an earlier update of the same package,
   29 in other workspaces, and 6 where the package has dependencies or an optional peer. The advice removed the affected copy in 53 of the 71. In 32 plans the check listed only copies that no advisory covers. These projects are made to be difficult.
 - **The check needs npm 10 or newer.** npm 9 lists the copy and does not fail, and npm 8 can list nothing.
@@ -566,7 +567,7 @@ copies, else `none`. `clears.via` names the set, or for a `none` row the one oth
 clears every cleared copy it reaches once the rows are ordered (another declaration of the same
 location, a parent row whose child it shares, or the joint member last in canonical order). A
 row whose action edits the `none` row's declaration is named only when its commands edit it, or
-when it has no command and lists the declaration in `action.edits`. `digest.md` shows `in #n`
+when it has no command and lists the declaration in `action.edits`. A table of `digest.md` shows `in #n`
 and "Its copies are cleared by row n", or "Its copies not left open are cleared by row n" when
 the row also leaves copies. Rows sort by class, then the copies each row clears alone, worst band,
 production first, name and ID. With an unbound runtime, a target whose runtime requirement

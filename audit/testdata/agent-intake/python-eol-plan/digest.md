@@ -2,12 +2,13 @@
 
 `zazzles.audit.digest/v1` · generated `2026-12-12T00:00:00Z` · audit `dev` · evaluator `15`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where the text counts advisories and package versions.
-Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
 ## Verdict
 
-3 advisories found in 3 package versions: 3 of unknown severity. This report has no step-by-step plan for Python. All 3 are still open. Audit's recommendations are in `remediation.json`.
+3 advisories found in 3 package versions: 3 of unknown severity. All 3 are still open. `remediation-plan.html` says what the plan leaves open. The advisories are in `findings.json`.
+
+What to do, and in which order: `remediation-plan.html`. For a program: `audit query plan --bundle <this folder>`.
 
 Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
@@ -32,7 +33,7 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 ## Left open
 
-3 advisories found in 3 package versions: 3 of unknown severity. This report has no step-by-step plan for Python. All 3 are still open. Audit's recommendations are in `remediation.json`.
+3 advisories found in 3 package versions: 3 of unknown severity. All 3 are still open. `remediation-plan.html` says what the plan leaves open. The advisories are in `findings.json`.
 
 ## Not shown
 

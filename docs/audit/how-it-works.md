@@ -78,8 +78,8 @@ that could hold a URL or path saved as digests, so a replay reads no checkout fi
 the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
 per locked resolution. Candidates, runtime lifecycle, database drivers and package freshness work
 as for npm, and the root `resolutions` act as overrides. Actions carry the Yarn commands that
-recorded runs of Yarn 1 and Yarn 4 confirmed; a row without one, or a project on another line,
-gets a prose next step.
+recorded runs of Yarn 1 and Yarn 4 confirmed. An action without one, and each action of a project on
+another line, names the change and gives no command.
 [Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn) ·
 [Yarn commands](reference/rules/planning.md#yarn-commands)
 
@@ -147,9 +147,9 @@ Keep the full folder for replay. Start with the file that answers your question.
 | [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
 | [`report.html`](guides/results.md) | What is wrong, with a link to the plan. Standalone, and works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
-| [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
+| [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | What was found, under which conditions, and what stays open, in short, with one record for each dependency. For a project without steps on the plan's page, `digest.md` also has an ordered table. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
 | [`remediation-plan.html`](guides/remediation-plan.md) | The remediation plan in pull requests, for you to read. Drawn from the record beside it. |
-| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `digest.md` shows a plan of its own for npm, pnpm and Yarn. |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. |
 | [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
 | [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |

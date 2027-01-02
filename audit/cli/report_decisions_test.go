@@ -321,7 +321,8 @@ func markdownSections(doc string) map[string]string {
 // TestSummaryContentAndSharedSections is 09 AC7.
 func TestSummaryContentAndSharedSections(t *testing.T) {
 	parallel(t)
-	out := queryTwoControllersWith(t, 1, "--fail-on", "high")
+	// Without the page of the plan the two files have the tables.
+	out := withoutItsPage(t, queryTwoControllersWith(t, 1, "--fail-on", "high"))
 	summary := string(get(t, filepath.Join(out, "summary.md")))
 	digestText := string(get(t, filepath.Join(out, digestName)))
 	last := -1
@@ -396,6 +397,7 @@ func TestSummaryCap(t *testing.T) {
 	skipUnderRace(t)
 	wide := ingestGraph(t, testgraph.Build(120, 600, 240), nil)
 	for name, out := range map[string]string{"large graph": largeGraphBundle(t), "120 dependencies": wide} {
+		out = withoutItsPage(t, out) // Only then the summary has the rows.
 		summary := string(get(t, filepath.Join(out, "summary.md")))
 		if len(summary) > 60_000 {
 			t.Errorf("%s: summary.md is %d bytes", name, len(summary))

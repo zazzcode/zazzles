@@ -38,7 +38,8 @@ then a second reason, then the assessment's own:
 
 A held project carries no recommendation and no plan, and its candidates stay
 out of the strategy. Record it as a capability hold, plan the other projects
-and follow Audit's prose next steps in `digest.md`. Changes to
+and follow the `edits` of its steps in `audit query plan`, without their
+`commands`. Changes to
 `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything under
 `.yarn/` need a reviewed design.
 

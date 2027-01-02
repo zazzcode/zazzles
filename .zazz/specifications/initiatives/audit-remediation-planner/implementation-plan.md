@@ -441,8 +441,8 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 04b-1 | `planner-one-work-format` | `stage` | 28 | 09a, 09b, tests approved | The list can be saved as the work file and gives the same page | One form for the work |
 | 04b-2 | `planner-04b-agent-writes` | `stage` | Not estimated | 04, card texts approved | The work file, the list and the page agree | The page follows the work of the Agent |
 | 05a | `planner-report-one-plan` | the branch before it | [counted in the contract](05-two-documents.md#files) | Tests approved. Built before 04, because no Agent reads `report.html` | No plan section in `report.html` for a project that has steps on the page | The report links the page; `digest.md` still has rows |
-| 05b | `planner-05b-digest-summary` | `planner-report-one-plan` | 35 | 05a, tests approved | No action table in `digest.md` or `summary.md` | The move is complete in the product |
-| 05c | `planner-05c-samples` | `stage` | 30 | 05b, fresh sample runs | Published samples equal their command's output | Checkpoint 4 |
+| [05b](05b-digest-and-summary.md) | `planner-05b-digest-summary` | `stage` | 41 | 05a. Its tests were decided by the lead on 2027-01-01, not yet seen by the owner | No action table in `digest.md` or `summary.md` for a project with steps on the page | The move is complete in the product |
+| 05c | None | | 0 | | [Met already](05-two-documents.md#what-is-left-of-05c): the gallery has the plan pages since 2026-12-30, and a test compares each page with its command's output | Checkpoint 4 |
 | 06 | `planner-06-agent-options` | `stage` | 25 | 04, card texts approved, the decisions that [block it](#the-list) | Two stacks from F1 and F2 | The Agent can build a fork; none is made yet. Built before 07 only so that no fork is shown that nobody prepares |
 | 07 | `planner-07-option-a` | `stage` | 35 | 06, cost check, tests approved, the decisions that [block it](#the-list) | Counts against step 0 | Checkpoint 5 |
 | Owner decisions | `owner-decisions-build` | `stage` | 25 | 04, texts approved | Its own criteria | Entries are read and followed |
@@ -456,8 +456,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 - **Size.** No slice reaches `warn_files_per_pr` of [`.zazz/settings.yaml`](../../../settings.yaml), and no fixture count
   reaches its own warning. So none of the three specifications proposes a split. But the first estimates of these
   three were too low by a quarter to a half. By the same measure 05b and 07 would come to about the warning. Their
-  specifications make the trial first and plan a split by review concern if it is needed: 05b by reader (`digest.md` for the Agent,
-  `summary.md` for people), 07 by evaluation and output.
+  specifications make the trial first and plan a split by review concern if it is needed: 07 by evaluation and output. 05b came to 43 counted files and is one slice.
 - **What 01 edits.** `LeavesLine` in `facts/recommendation_after.go` gives the existing rule a name that another package
   can call. The [table of ecosystems](../../../../audit/internal/model/ecosystems.go) gets one field, "versions state a
   line". `digest/classes.go` reads that field and no longer asks for `python` by name. No output changes.
@@ -638,6 +637,8 @@ code. The test for a section: does it say what is wrong and what the run saw (it
 | `digest.md` | "Actions in order", "Commands and notes", the refresh, parent and override sets, "Python pins that have to move with a recommended release" | One line for each project with a plan | "Verdict", "Run conditions" (with the wheels, the floors and "Fixes too new to install"), "Support ends within twelve months or is unknown", "Left open", "Selected copies of …", workspace members, publisher advisories, "Not shown" |
 | `summary.md` | "Actions in order", "Python pins that have to move with a recommended release" | The same line | "Verdict", "Run conditions", "Left open", "Coverage", "Selected copies of …", workspace members, support dates, runtime lifecycle, "Run evidence", "Failure threshold", publisher advisories |
 | `report.html` | "Actions", "Proposed remediation plan", "Proposed changes", "Python pins that have to move with a recommended release" | The same line, in the "Remediation overview" | "Left open", "Needs a decision" (why a copy remains), "Selected copies of …", everything on findings, coverage, runtimes, sources, and **the runtimes that are at their end.** They stand today as "Phase 0" inside the section that leaves, and move to "Runtime lifecycle" |
+
+**05b is built in another way in two points:** a section leaves only for a project whose steps stand on the page, and [the list of Python pins stays](05b-digest-and-summary.md#d-3--the-list-of-python-pins-stays) in `digest.md` and `summary.md`.
 
 *Why the Python pins leave:* they say what must move together, so what to do. The record must hold that first; until it does,
 the section stays.

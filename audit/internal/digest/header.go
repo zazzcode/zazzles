@@ -50,6 +50,9 @@ type Header struct {
 	// Publisher is the check with the packages' own publishers.
 	Publisher PublisherText
 	Selection *Selection
+	// Page is the page of the remediation plan that stands beside the digest; nil when none does. The digest
+	// has no plan for a project whose steps are there.
+	Page *model.PlanPageView
 	// Notes are the warnings of Input.Notes.
 	Notes []Note
 }

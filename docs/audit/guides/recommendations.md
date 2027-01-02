@@ -98,8 +98,8 @@ when present and `raw/`. Choose the least disruptive way to answer your question
 ## Usage scan
 
 For npm, pnpm and Yarn projects with affected copies, `run` looks for references to
-the direct dependencies that reach those copies. The **Used** column of `digest.md` provides
-a hint (`confidence: hint`) about references. It cannot establish whether the
+the direct dependencies that reach those copies. `usage` in the package's record of `dependencies.jsonl` is
+a hint (`confidence: hint`) about references, and `report.html` lists the places under **Saved dependency records**. It cannot establish whether the
 vulnerable code runs.
 
 | Result | Interpretation |

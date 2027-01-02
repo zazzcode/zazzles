@@ -1,7 +1,9 @@
-// Package digest builds the per-dependency digest of an audit bundle: digest.md, an ordered
-// action table keyed by declared direct dependency, and dependencies.jsonl, one self-contained
-// record per table row, set member package and residual group. Both are pure functions of the
-// bundle's findings, companion, saved lockfile and saved candidate inputs.
+// Package digest builds the per-dependency digest of an audit bundle: digest.md, which says what was
+// found, under which conditions and what stays open, and dependencies.jsonl, one self-contained
+// record per declared direct dependency, set member package and residual group. Only for a project whose
+// steps stand on no page of a remediation plan, digest.md also has an ordered action table. The records are a
+// pure function of the bundle's findings, companion, saved lockfile and saved candidate inputs, and
+// digest.md is one of these and of that page.
 package digest
 
 import "github.com/zazzcode/zazzles/audit/internal/model"

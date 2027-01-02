@@ -130,8 +130,8 @@ contains a bounded preview. Raising the query limit cannot restore that detail.
 [Usage samples](../reference/records.md#reading-shortened-records) can be shortened
 without a counter. Use the surface totals when reporting matches.
 
-If `action.commands_more` is positive, consult the full set in
-`digest.md` and its package records before describing the commands.
+If `action.commands_more` is positive, read the commands in the `package` records of the set
+before you describe them: each has its own.
 
 ## 4. Report what is known
 

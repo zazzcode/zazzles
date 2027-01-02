@@ -2,14 +2,13 @@
 
 `zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `15`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
-Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
 ## Verdict
 
 3 affected copies in 1 project: 3 production, 0 development.
 Planned: 3 cleared by 2 rows. Left: 0 in 0 lines. Code change likely: 0 rows.
-Decision set: none.
+What to do, and in which order: `remediation-plan.html`. For a program: `audit query plan --bundle <this folder>`.
 
 Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
@@ -36,24 +35,6 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 - `.` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29.
   - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zazzles-fixture-direct`, `zazzles-fixture-parent`.
   - 1 other direct dependency: the end is unknown. That does not mean supported.
-
-## Actions in order: `.` (npm, `package.json`)
-
-| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
-| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | `set:.:refresh` | refresh set | `-` | `-` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 1 | 1 | 0 | 2 | `-` |  |
-| 2 | `dep:package.json:zazzles-fixture-direct` | `zazzles-fixture-direct` | `^1.0.0` | `1.0.0` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 0 | in #1 | 0 | 2 | `-` |  |
-| 3 | `dep:package.json:zazzles-fixture-parent` | `zazzles-fixture-parent` | `1.0.0` | `1.0.0` | prod | n/a | 0/2/0/0/0 | parent-led | `1.0.2` | 2 | 2 | 0 | 0 | `-` |  |
-
-### Commands and notes
-
-1. `set:.:refresh`: `npm update zazzles-fixture-direct`.
-2. `dep:package.json:zazzles-fixture-direct`: No package-manager command. Its copies are cleared by row 1 (`set:.:refresh`).
-3. `dep:package.json:zazzles-fixture-parent`: `npm install --save-exact zazzles-fixture-parent@1.0.2`. Code change unlikely: within the installed line.
-
-## Refresh set
-
-- `zazzles-fixture-direct` `1.0.0` to `1.1.0`, 1 location
 
 ## Left open
 

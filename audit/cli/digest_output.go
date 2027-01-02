@@ -336,6 +336,19 @@ func (d digestOutput) write(stage string) error {
 	return os.WriteFile(filepath.Join(stage, dependenciesName), d.records, 0644)
 }
 
+// drawDigestBeside writes digest.md again when the plan has a page. The page is drawn after the digest, and only
+// then is it known which projects have their steps there. The manifest gets the hash of the new file, and
+// summary.md reads the same header.
+func drawDigestBeside(page *model.PlanPageView, stage string, d *report.Digest, m *manifest) error {
+	if page == nil || d == nil || m == nil {
+		return nil
+	}
+	d.Header.Page = page
+	markdown, overCap := depdigest.Render(d.Header, d.Records)
+	m.Digest = &digestFile{Path: digestName, SHA256: digest(markdown), OverCap: overCap}
+	return os.WriteFile(filepath.Join(stage, digestName), markdown, 0644)
+}
+
 // record sets run.json's digest references, or the digest_unbalanced limit.
 func (d digestOutput) record(m *manifest) {
 	m.Digest, m.Dependencies = nil, nil

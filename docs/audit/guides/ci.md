@@ -79,7 +79,8 @@ If it did, inspect the project statuses and limits. [Failure rules](../reference
 
 ## Reading the job summary
 
-`summary.md` presents the verdict, run conditions, action tables and **Left open**.
+`summary.md` presents the verdict, run conditions and **Left open**. The verdict names the [page of the plan](remediation-plan.md), which the folder has beside
+it. A project [without steps on the page](results.md#a-project-without-steps-on-the-page) has its table of actions here.
 [What was found and what is open](results.md#what-was-found-and-what-is-open) explains the sentences.
 It also shows the `--fail-on` result with affected copies at or above the threshold
 by scope, incomplete or unaudited projects, run evidence, [support dates](../reference/rules/maintenance.md#support-dates)
@@ -93,7 +94,7 @@ comment limit. Development rows collapse first, and the list of publisher adviso
 shrinks to its counts. The run evidence, support date and runtime
 blocks then shrink to one line each. Audit cuts rows from the end of the action
 order, keeping production rows longest. Member rows may also be omitted.
-The closing line gives omitted counts by kind. Read `digest.md` for omitted rows, or `remediation-plan.html`
+The closing line gives omitted counts by kind. Read `digest.md` for omitted rows and lines, or `remediation-plan.html`
 and `remediation.json` if [the digest is absent](../reference/manifest.md#digest-availability).
 
 If a job previously searched the summary for advisories, EPSS, known exploitation

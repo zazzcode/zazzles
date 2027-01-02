@@ -314,7 +314,7 @@ func TestPageNotWrittenIsSaid(t *testing.T) {
 					exit = 1
 				}
 				whole := expect(t, exit, env, args...)
-				want := treeDigests(t, out)
+				want, manifest := treeDigests(t, out), manifestBesideDigest(t, out)
 				if want[planPageName] == "" || want[planName] == "" {
 					t.Fatal("the command without the failure wrote no page or no record")
 				}
@@ -330,11 +330,10 @@ func TestPageNotWrittenIsSaid(t *testing.T) {
 				}
 				delete(want, planPageName)
 				files := treeDigests(t, out)
-				if files["report.html"] == want["report.html"] {
-					t.Error("the report links a page that is not there")
+				otherWithoutPage(t, files, want, c.name != "enrich")
+				if got := manifestBesideDigest(t, out); got != manifest {
+					t.Errorf("run.json\n%s\nwant\n%s", got, manifest)
 				}
-				delete(want, "report.html") // Without the page the report keeps its own recommendations.
-				delete(files, "report.html")
 				if !maps.Equal(files, want) {
 					t.Errorf("files\n%v\nwant\n%v", files, want)
 				}

@@ -61,8 +61,6 @@ type projectOutcome struct {
 	targets, leaving, left int
 	// recommended is set when remediation.json holds a recommendation for the project.
 	recommended bool
-	// planned is set when the remediation plan has the steps, from one set of versions for the pins.
-	planned bool
 }
 
 // maxOutcomeProjects bounds the projects a paragraph names and maxReason a reason's length, so
@@ -98,7 +96,6 @@ func newProjectOutcome(in Input, p model.Project) projectOutcome {
 	}
 	if _, c := companionFor(in, p); c != nil {
 		o.recommended = c.Plan != nil && len(c.Plan.Actions) > 0 || len(c.Groups) > 0 || c.Recommendations != nil && len(*c.Recommendations) > 0
-		o.planned = p.PinSet.Plans() && c.Plan == nil
 	}
 	return o
 }
@@ -319,11 +316,39 @@ func imageOutcome(f model.Findings) (findings int, incomplete bool) {
 	return findings, incomplete || len(f.Platform.ImageOS.Issues) > 0
 }
 
-// uncountedOutcome counts the advisories of the projects without a plan, each once.
+// onPage are the projects whose steps stand on the plan's page.
+func (h Header) onPage() []ProjectHeader {
+	return slices.DeleteFunc(slices.Clone(h.Projects), func(p ProjectHeader) bool { return !h.Page.Has(p.Dir, p.Ecosystem) })
+}
+
+// planSentence says where the steps are, "" when none stand on a page. Its words are those of report.html.
+func planSentence(h Header) string {
+	on := h.onPage()
+	if len(on) == 0 {
+		return ""
+	}
+	text := "What to do" + forSome(on, h.Projects) + ", and in which order"
+	if slices.ContainsFunc(on, func(p ProjectHeader) bool { return p.Selection != nil }) {
+		text += ", for the whole project and not only for the selected copies"
+	}
+	return text + ": " + span(h.Page.File) + ". For a program: `audit query plan --bundle <this folder>`."
+}
+
+// forSome names the projects given when they are not all.
+func forSome(projects, all []ProjectHeader) string {
+	if len(projects) == len(all) {
+		return ""
+	}
+	return " for " + projectNames(projects)
+}
+
+// uncountedOutcome counts the advisories of the projects without counted copies, each once, and says which of
+// them have no plan.
 func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
 	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
-	var labels, without, with []string
-	var recommended []ProjectHeader
+	var labels, without []string
+	var named []ProjectHeader
+	var recommended, onPage, offPage []ProjectHeader
 	for _, p := range projects {
 		for id, band := range p.outcome.advisories {
 			advisories[id] = worse(advisories[id], band)
@@ -335,13 +360,26 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		if !slices.Contains(labels, label) {
 			labels = append(labels, label)
 		}
-		if of := map[bool]*[]string{true: &with, false: &without}[p.outcome.planned]; !slices.Contains(*of, label) {
-			*of = append(*of, label)
+		if h.Page.Has(p.Dir, p.Ecosystem) {
+			onPage = append(onPage, p)
+			continue
 		}
+		offPage = append(offPage, p)
 		if p.outcome.recommended {
 			recommended = append(recommended, p)
 		}
 	}
+	for _, p := range offPage {
+		label := noPlanLabel(p)
+		// Rule: a label that a project with steps has too would deny its plan, so the project is named.
+		if slices.ContainsFunc(onPage, func(other ProjectHeader) bool { return noPlanLabel(other) == label }) {
+			named = append(named, p)
+		} else if !slices.Contains(without, label) {
+			without = append(without, label)
+		}
+	}
+	// One list for all of them, so that its limit holds.
+	without = append(without, projectNameList(named)...)
 	for _, band := range advisories {
 		bands[band]++
 	}
@@ -364,9 +402,6 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	if len(without) > 0 {
 		o.NoPlan.Text = "This report has no step-by-step plan for " + andList(without) + "."
 	}
-	if len(with) > 0 {
-		o.NoPlan.Text = strings.TrimSpace(o.NoPlan.Text + " The step-by-step plan for " + andList(with) + " is in `remediation-plan.html`.")
-	}
 	switch {
 	case len(advisories) == 2:
 		o.Open = "Both are still open."
@@ -380,12 +415,21 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	case !slices.ContainsFunc(projects, func(p ProjectHeader) bool { return !ofInventory(p.Ecosystem) }):
 		where := targetsText(projects) + "The advisories and the fix targets are in " + FindingsPlace + "."
 		o.Where = Statement{Text: "Audit does not build recommendations for " + andList(labels) + " yet. " + where, Fact: where}
+	case len(offPage) == 0:
+		o.Where.Text = "The advisories are in `findings.json`."
 	case len(recommended) == 0:
-		o.Where.Text = "Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
+		of := pluralIt(len(advisories))
+		if len(onPage) > 0 {
+			of = projectNames(offPage)
+		}
+		o.Where.Text = "Audit recorded no recommendation for " + of + ". The advisories are in `findings.json`."
 	case len(recommended) == len(projects):
 		o.Where.Text = "Audit's recommendations are in `remediation.json`."
 	default:
 		o.Where.Text = "Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
+	}
+	if len(onPage) > 0 {
+		o.Where.Text = span(h.Page.File) + " says what the plan leaves open" + forSome(onPage, projects) + ". " + o.Where.Text
 	}
 	return o
 }
@@ -685,7 +729,10 @@ func (h Header) uncountedClauses() string {
 func ProjectNames(projects []ProjectHeader) string { return projectNames(projects) }
 
 // projectNames lists projects as "`dir` (ecosystem)", the first maxOutcomeProjects of them.
-func projectNames(projects []ProjectHeader) string {
+func projectNames(projects []ProjectHeader) string { return andList(projectNameList(projects)) }
+
+// projectNameList names the first projects and counts the rest.
+func projectNameList(projects []ProjectHeader) []string {
 	var names []string
 	for _, p := range projects[:min(len(projects), maxOutcomeProjects)] {
 		names = append(names, span(p.Dir)+" ("+codeText(p.Ecosystem)+")")
@@ -693,7 +740,7 @@ func projectNames(projects []ProjectHeader) string {
 	if extra := len(projects) - len(names); extra > 0 {
 		names = append(names, quantity(extra, "more project"))
 	}
-	return andList(names)
+	return names
 }
 
 func andList(items []string) string {

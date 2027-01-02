@@ -151,7 +151,7 @@
       "$ref": "#/$defs/File"
     },
     "digest": {
-      "description": "Path and digest of digest.md, the ordered action table per declared direct dependency; absent when the digest was not written.",
+      "description": "Path and digest of digest.md, which says what was found, under which conditions and what stays open; absent when the digest was not written.",
       "$ref": "#/$defs/DigestFile"
     },
     "dependencies": {

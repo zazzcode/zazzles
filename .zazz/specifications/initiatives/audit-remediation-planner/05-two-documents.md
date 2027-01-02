@@ -22,10 +22,17 @@ The owner, 2026-12-29, about the older plan in the report: "Yes, remove it".
 | Slice | What it does | State |
 |---|---|---|
 | **05a, this contract** | The older plan leaves `report.html` | Built |
-| 05b, later | The action tables leave `digest.md` and `summary.md`. An Agent reads them today | Not written |
-| 05c, later | The published samples in `docs/samples/dependency-audit/` are made again, with the page of the plan | Not written |
+| [05b](05b-digest-and-summary.md) | The action tables leave `digest.md` and `summary.md` for each project with steps on the page | Built, not merged. Its decisions were decided by the lead on 2027-01-01, not yet seen by the owner |
+| 05c | The published samples in `docs/samples/dependency-audit/` are made again, with the page of the plan | [Nothing is left](#what-is-left-of-05c) |
 
 Not in any of them: Maven and Gradle plans, and a change of the plan's record or page.
+
+## What is left of 05c
+
+Nothing. The lead checked it on 2027-01-01, and the owner has not seen this decision yet. The gallery was made again on 2026-12-30, from live
+audits, and has the page of the plan for ten projects. `report.html` there has no plan section since 05a. `digest.md` and `summary.md`, which 05b
+changes, were never published. `TestAuditPlanningGallery` compares each published report and plan page with what the command writes today, so a
+later change of a page brings its samples with it.
 
 ## The rule
 
@@ -182,10 +189,10 @@ Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBound
 
 - **Almost no old code can go yet.** The older cards, tables, styles and scripts still serve the projects without a plan. They can be deleted when
   each kind of project has its steps on the page, or when the owner decides that such a project gets one sentence.
-- `digest.md` and `summary.md` still have their action tables until 05b, so two plans stand in the folder until then.
-- **For 05b: some facts of the action tables stand nowhere else as a whole.** The report has the places where the code uses a dependency and the links to its
+- `digest.md` and `summary.md` had their action tables until [05b](05b-digest-and-summary.md), so two plans stood in the folder until then.
+- **For 05b: some facts of the action tables stood nowhere else as a whole.** The report has the places where the code uses a dependency and the links to its
   release notes, for projects with steps too. Only `digest.md` and `dependencies.jsonl` have the status of the search ("not found", "not assessed"), the
-  guards of a hint, the class of the change and the other releases that were tried. 05b must give each of them a place before the tables leave.
+  guards of a hint, the class of the change and the other releases that were tried. [05b names the place of each](05b-digest-and-summary.md#where-each-fact-is-afterwards).
 - The record does not save why the rule chose the line for later. When the support of every line of a runtime ends within the limit and today's version is not
   known, the page and the reports still write "enough support".
 - Support that ends within the limit, in a project without an order: the page and the reports say that support ends soon and that the plan has no upgrade. No view

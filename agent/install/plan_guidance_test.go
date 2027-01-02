@@ -28,7 +28,8 @@ func TestInstallPlanIsTheSource(t *testing.T) {
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	// Each of these sent the Agent to another plan, or gave another order.
 	old := []string{"audit query plan --bundle dir --project", "audit folder with the plan", "plan rows of `digest.md`", "`runtime` layer first", "sibling on the original base", "runtime prerequisite first",
-		"`independent` actions", "base every later draft on this one", "or on the last of the [tests and removals drafts]", "`layer: "}
+		"`independent` actions", "base every later draft on this one", "or on the last of the [tests and removals drafts]", "`layer: ",
+		"upgrade to the audit target first", "plan package work on the base", "finish a runtime upgrade first. then"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		card := readFixture(t, target, dir+"/references/dependencies.md")
 		for _, command := range []string{"audit query plan\n", "audit query plan --project FOLDER --unit ID\n", "audit query schema remediation-plan`"} {
@@ -44,13 +45,92 @@ func TestInstallPlanIsTheSource(t *testing.T) {
 			t.Errorf("%s: the rule does not name the parent", dir)
 		}
 		for _, name := range append([]string{dir + "/SKILL.md"}, referenceFiles(t, target, dir)...) {
-			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, name))), " ")
+			body := flat(readFixture(t, target, name))
 			for _, phrase := range old {
 				if strings.Contains(body, phrase) {
 					t.Errorf("%s has %q, which the plan replaced", name, phrase)
 				}
 			}
+			namesOldPlans(t, name, body, mentions[strings.TrimPrefix(strings.TrimPrefix(name, dir+"/"), "references/")])
 		}
+	}
+}
+
+// oldPlans are the files that also have a list of steps, and that the Agent once took for the plan.
+var oldPlans = regexp.MustCompile("digest\\.md|digest rows?|remediation\\.json")
+
+// mentions are all places in the cards that name one of oldPlans, and what each is for. None of them is the plan. So a
+// sentence that nobody thought of fails too, and one that is changed or gone.
+var mentions = map[string][]string{
+	"cooldown.md": {"audit names the limit in `digest.md`", "audit lists such a fix in `digest.md` under \"fixes too new to install\""},
+	"dependencies.md": {
+		"open `digest.md` in the output folder first: it has the verdict and what is left open. the plan is `remediation-plan.json`",
+		"never take the plan from the page, from `digest.md` or from another file",
+		"`source` names an action in `remediation.json`",
+		"run no command from `digest.md`",
+	},
+	"recommendations.md": {
+		"keep `findings.json`, `remediation.json`, `remediation-plan.json`, `digest.md` and `raw/` in private evidence storage",
+		"read the plan of each project not held with [`audit query plan`](dependencies.md#apply-a-plan-row), and the details of a step in its row or in the bound `remediation.json`",
+		"`conflicts` and `excluded` of `candidates[].plan` in `remediation.json`",
+	},
+	"runtimes.md":          {"read \"python wheels\", \"python floor\" and \"node floor\" in the run conditions of `digest.md`"},
+	"strategy.md":          {"read \"support ends within twelve months or is unknown\" in `digest.md` first"},
+	"ecosystems/python.md": {"read the section \"python pins that have to move with a recommended release\" in `digest.md`"},
+	"ecosystems/yarn.md":   {"follow audit's prose next steps in `digest.md`", "the project's `commands: yarn <n>` sentence of `digest.md`"},
+}
+
+// namesOldPlans holds that body names oldPlans in the allowed phrases and nowhere else.
+func namesOldPlans(t *testing.T, name, body string, allowed []string) {
+	t.Helper()
+	for _, phrase := range allowed {
+		if strings.Count(body, phrase) != 1 {
+			t.Errorf("%s does not have %q once", name, phrase)
+		}
+		body = strings.ReplaceAll(body, phrase, "")
+	}
+	for _, at := range oldPlans.FindAllStringIndex(body, -1) {
+		t.Errorf("%s names another plan than the one of audit query plan: …%s…", name, body[max(0, at[0]-80):min(len(body), at[1]+80)])
+	}
+}
+
+// TestGuidesNameOnePlan holds the guides for people to what the Agent does.
+func TestGuidesNameOnePlan(t *testing.T) {
+	root := filepath.Join("..", "..")
+	allowed := map[string][]string{
+		"README.md":                           {"it includes `findings.json`, `summary.md`, `digest.md`, `raw/` and any companion files, including `remediation.json` when available"},
+		"docs/agent/how-it-works.md":          {"`strategy[].candidates`, as `remediation.json` has it. the actions there explain a step, and their order is not the plan"},
+		"docs/agent/running-a-remediation.md": {"the `commands: yarn <n>` line of `digest.md`", "follow audit's prose next steps in `digest.md`"},
+	}
+	old := regexp.MustCompile("agent does not (read|follow|take)[^.]* (plan|page)|recommendations and the plan are still passed through|digest rows are the plan")
+	var read int
+	for _, pattern := range []string{"README.md", "docs/*.md", "docs/*/*.md", "docs/*/*/*.md", "docs/*/*/*/*.md"} {
+		files, err := filepath.Glob(filepath.Join(root, pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range files {
+			name, err := filepath.Rel(root, file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			name = filepath.ToSlash(name)
+			if strings.HasPrefix(name, "docs/samples/") {
+				continue // Saved reports of projects, which the Agent never reads.
+			}
+			read++
+			body := flat(readFixture(t, root, name))
+			if found := old.FindString(body); found != "" {
+				t.Errorf("%s has %q", name, found)
+			}
+			// The guides of Audit explain its own files. Those of the Agent name the plan.
+			if name == "README.md" || strings.HasPrefix(name, "docs/agent/") || strings.HasPrefix(name, "docs/remediation/") {
+				namesOldPlans(t, name, body, allowed[name])
+			}
+		}
+	}
+	if read < 40 {
+		t.Errorf("only %d guides were read", read)
 	}
 }
 
@@ -131,7 +211,7 @@ func TestInstallPlanStates(t *testing.T) {
 	other := []string{"project_not_audited", "evaluation_unsupported", "recommendations_not_computed"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		section := planCard(t, readFixture(t, target, dir+"/references/recommendations.md"), "### When there is no plan to follow")
-		for _, word := range append([]string{"plan_absent", "plan_not_usable", "plans_folder", `"not proven"`, "no project has an order", "missing", "another reason"}, reasons...) {
+		for _, word := range append([]string{"plan_absent", "plan_not_usable", "plans_folder", `"not proven"`, "no project has an order", "missing", "another reason", "`unknown_project`", "`unknown_unit`", "`usage`"}, reasons...) {
 			if !strings.Contains(section, word) && !slices.Contains(other, word) {
 				t.Errorf("%s: %s has no next step", dir, word)
 			}
@@ -161,10 +241,24 @@ func TestInstallPlanRules(t *testing.T) {
 				"without a `fork`, `option_b` is the later part of the one plan",
 			},
 			"references/stack.md": {
+				"**a unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`",
+				"**removals that you found** go into the unit `removals`",
+				"**a change that also needs another draft** stands on that one, such as an update that runs only on the new runtime",
+				"everything that they need must still be below them: move that too",
+				"**two drafts that need each other** become one, in the place of the lower one",
+				"if no test runs on the old runtime, the removals come right after it, and the updates on them",
+				"**projects that take their runtime from one file** and move to the same version share one runtime draft",
+				"**work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a runtime that the plan does not name, stands on the last of the tests and removals drafts",
+				"of a python project** stands on the last draft of that project",
+				"**nothing stands on a draft that may not be merged as it is:**",
 				"what needs a held unit is held with it. for a held runtime, that is each step whose `runtime.state` is `needed`",
 				"their draft comes right after the tests, and what stood on the tests stands on it",
 				"then the removals come below that draft, where the old tool still tests them, and what stood on the removals stands on that draft",
 				"the tests of the second project stand on the common updates of the first, and the runtime stands on those of the last",
+			},
+			"references/substitution.md": {"finish a runtime upgrade first only when the replacement needs the new version"},
+			"references/ecosystems/python.md": {
+				"**with a plan,** its updates come before the python version", "then the full list comes last",
 			},
 			"references/ecosystems/supervised-trials.md": {
 				"with a plan, the updates stand below the runtime upgrade. prove each advisory that they fix on their own draft",

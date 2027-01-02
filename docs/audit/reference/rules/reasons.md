@@ -396,7 +396,7 @@ and [require Audit recommendations](../../../agent/running-a-remediation.md#requ
 | `status` | Meaning |
 | --- | --- |
 | `available` | A computed assessment with no reasons. |
-| `partial` | An assessment with reasons, or one that is not computed. Recommendations and the plan are still passed through. |
+| `partial` | An assessment with reasons, or one that is not computed. Recommendations are still passed through. |
 | `missing` | No usable assessment. |
 | `unsupported` | The ecosystem or project has no candidate assessment. |
 

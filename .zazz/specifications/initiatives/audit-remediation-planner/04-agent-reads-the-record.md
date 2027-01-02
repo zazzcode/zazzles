@@ -106,6 +106,10 @@ then follows the plan. The field stays: it says how to raise a runtime, and it c
 `inspect` and `coverage` no longer print `recommendation_evidence.plan`, the list with `layer`. The Go code still reads it, for `runtime_layer` and for `plan_prerequisite_invalid`. Everything else in the output stays.
 A script outside Zazzles that reads this field loses it, and the release notes say so.
 
+**What stays** (found in review pass 1): for npm, pnpm and Yarn, `inspect` shows Audit's whole assessment in `strategy[].candidates`, as `remediation.json` has it, and its `plan.actions` are a list
+too. It explains a step, and no card takes an order from it. [How the Agent works](../../../../docs/agent/how-it-works.md) says that this order is not the plan. *Rejected:* cutting the list out. Then the
+output would no longer be what Audit saved, and an existing test holds that it is.
+
 ## Existing tests that change
 
 > **🚨 Test change requested — approved by the owner on 2026-12-31**
@@ -156,11 +160,11 @@ No byte of a plan, a report or a page changes, and `algorithm` stays.
 
 | # | What holds | Test |
 |---:|---|---|
-| 1 | The cards name `audit query plan` as the source of the plan, and none sends the Agent to `digest.md` or `remediation.json` for an order | `TestInstallPlanIsTheSource`, new. Fails when an old sentence comes back |
+| 1 | The cards name `audit query plan` as the source of the plan, and none sends the Agent to `digest.md` or `remediation.json` for an order. The guides say the same | `TestInstallPlanIsTheSource` and `TestGuidesNameOnePlan`, new. They hold every sentence that may name one of the two files, so a new one fails, also one that nobody thought of |
 | 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema. The exceptions are `plan_sha256`, `run` and `proven`, which the query adds | `TestInstallPlanFields`, new. Fails when a field is renamed |
 | 3 | `stack.md` has the rule on what a draft stands on. Each card that had a sentence of the old rule links to it, and none of these sentences is left. The test lists the cards and the sentences | `TestInstallPlanIsTheSource` |
 | 4 | Each error of the query, and each reason of `no_plan`, has a next step in `recommendations.md`. Three reasons fall under "another reason": `project_not_audited`, `evaluation_unsupported`, `recommendations_not_computed` | `TestInstallPlanStates`, new. It reads the reasons from `internal/remediationplan` and names these three, so a new reason fails |
-| 5 | `inspect` and `coverage` print no `plan`, and all else as before | `TestNoPlanInTheOutput` in `agent/internal/intake`, new. Both commands print this one type. Fails when the field comes back |
+| 5 | The `recommendation_evidence` of `inspect` and `coverage` has no `plan`, and all else is as before. The guide says that the actions in `strategy[].candidates` are not the plan | `TestNoPlanInTheOutput` in `agent/internal/intake` and `TestGuidesNameOnePlan`, new. Fails when the field or the old sentence comes back |
 | 6 | The texts are those that the owner approved | The reviewer compares them with the page |
 | 7 | The cards say: one draft for each planned pull request, also for each forced version; what needs a held runtime is held with it; new tests only for a forced version or changed code, in that draft; without a `fork` there is no option; what stands on a removals draft that the Agent finds; how a fix below the runtime is proven | `TestInstallPlanRules`, new. Fails when one of these sentences is taken out |
 | 8 | On scratch copies of juice-shop (npm, many drafts side by side), `capital` (Yarn and Python) and `vuln-symfony` (PHP), a fresh Agent names the same planned pull requests, parents and order as the plan file. For one fix of `vuln-symfony` it says how it is proven in the final result | One round, before the pull request is ready. It opens nothing on GitHub. The lead compares its list with `audit query plan` |

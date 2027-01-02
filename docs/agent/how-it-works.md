@@ -28,14 +28,14 @@ The [planning check](running-a-remediation.md#require-audit-recommendations)
 uses the validated Audit snapshot and offline replay. Each JavaScript
 coverage row and Python or Composer project reports `recommendation_evidence`.
 The source scope and companion digest identify the assessment. Read the
-runtime, recommendation IDs, conditional actions and ordered plan alongside
+runtime, recommendation IDs and conditional actions alongside
 the full companion for selectors, impacts and exclusions. A project can have
-a useful partial plan even when installed copies are unsupported. A project
-with no controller to recommend from, such as flat Python requirements, has
-no plan; its row carries the companion's exact published fixes as `groups`.
+useful recommendations even when installed copies are unsupported. A Python project
+with flat requirements has a plan when Audit finds one set of versions that fits together.
+Without one, its row can carry the companion's exact published fixes as `groups`.
 
 Follow the [runtime check](../../agent/assets/remediate/references/recommendations.md#check-the-evaluated-runtime)
-even for an empty plan. A manifest minimum can differ from the release
+even when there is nothing to upgrade. A manifest minimum can differ from the release
 running in production. Verify each runtime and its support promises. When
 an upgrade is required, use Audit's target by default and another supported line
 only for a recorded reason. Check the selected line's impact and record
@@ -48,8 +48,9 @@ companion, and the offline replay must reproduce them
 (`lifecycle_replay_mismatch` otherwise). Intake reports
 `runtime_evidence_missing` only when both the companion's runtime and the
 lifecycle rows are absent. The saved `runtime` baseline passes through the
-Audit target (`recommended`), `recommended_reason`, `upgrade` and any Python projection. The output has no
-plan: the agent takes its pull requests, their steps and their order from
+Audit target (`recommended`), `recommended_reason`, `upgrade` and any Python projection. `recommendation_evidence` has no
+plan. For npm, pnpm and Yarn, `inspect` also shows Audit's whole assessment in `strategy[].candidates`, as `remediation.json` has it. The actions
+there explain a step, and their order is not the plan. The agent takes its pull requests, their steps and their order from
 [`audit query plan`](../audit/query.md#plan). It reads the plan that `audit plan save` proved and put
 [into the project](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project), and from which the owner's page is drawn. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
@@ -249,11 +250,11 @@ projection.
 Shared children can appear under several parents. Count the association keys
 once and verify every child in the actual trial.
 
-Audit's digest rows are the plan: the agent applies each row's commands, and
-tries a row with no command in a targeted trial or holds it, as the
+The agent applies the steps of [the plan](../audit/query.md#plan): it runs each step's commands, and
+tries a step with no command in a targeted trial or holds it, as the
 [plan row card](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
 says. It first upgrades or removes the parent where that brings in a safe version.
-By default it applies the other override rows, and removes a dependency that
+By default it applies the other forced versions, each in a pull request of its own, and removes a dependency that
 nothing in code, scripts, configuration or CI references, without an owner
 decision; trials and review still check both, and an override's trial
 exercises the callers of each dependent whose range it replaces and confirms

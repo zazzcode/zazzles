@@ -5,8 +5,9 @@ import (
 	"testing"
 )
 
-// Audit's plan has one source, `audit query plan`. A second list of steps in the output of inspect and coverage would
-// let the Agent work in another order than the owner's page shows.
+// Audit's plan has one source, `audit query plan`. A second plan in the evidence that inspect and coverage print would
+// let the Agent work in another order than the owner's page shows. inspect also prints Audit's whole assessment in
+// strategy[].candidates, with its actions. The guide says that their order is not the plan.
 func TestNoPlanInTheOutput(t *testing.T) {
 	for _, fixture := range []string{"python-eol-plan", "node-ordering"} {
 		saved, id := agentIntakeBundle(t, "agent-intake", fixture)

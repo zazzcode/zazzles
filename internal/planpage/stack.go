@@ -32,23 +32,23 @@ type stackView struct {
 // orderOf gives the label of a planned pull request. One that is open after the work stands on the nearest one below it
 // that was made and is not merged. One that is decided keeps the label of the plan.
 func (p *project) orderOf(u plan.Unit) orderView {
-	on := p.standsOn(u)
+	on := p.at(u).standsOn()
 	v := orderView{ID: p.labels[u.ID], Label: line{Text: labelIndependent}}
-	if on != "" {
-		v.Stacked, v.Label = true, line{Text: labelStacked, Links: []ref{{p.short[on], "#" + p.labels[on]}}}
+	if on.in != nil {
+		v.Stacked, v.Label = true, line{Text: labelStacked, Links: []ref{p.linkTo(on)}}
 	}
 	v.Says = p.passed(u, on)
-	f, falls := p.falls(p.requests)[u.ID]
+	f, falls := p.falls(spot.request)[p.at(u)]
 	if !falls || !p.undecided(u) {
 		return v
 	}
 	var gone []string
 	for _, below := range f.gone {
 		name, says := thatPull, isClosed
-		if below.ID != on || v.Says != "" && !f.close { // a sentence about another one stands between
-			name = capital(p.short[below.ID])
+		if below != on || v.Says != "" && !f.close { // a sentence about another one stands between
+			name = capital(p.shortOf(below))
 		}
-		if p.stateOf(below) != plan.WorkClosed {
+		if below.request().State != plan.WorkClosed {
 			says = mustClose
 		}
 		gone = append(gone, fmt.Sprintf(says, name))
@@ -62,15 +62,17 @@ func (p *project) orderOf(u plan.Unit) orderView {
 }
 
 // undecided says whether a pull request exists and is neither merged nor closed.
-func (p *project) undecided(u plan.Unit) bool {
-	return p.stateOf(u) == plan.WorkOpen || p.stateOf(u) == plan.WorkReady
+func (p *project) undecided(u plan.Unit) bool { return p.at(u).undecided() }
+
+func (s spot) undecided() bool {
+	return s.request().State == plan.WorkOpen || s.request().State == plan.WorkReady
 }
 
-// standsOn gives the unit that the label of a planned pull request names, "" for an independent one.
-func (p *project) standsOn(u plan.Unit) string {
-	on := u.Parent
-	for on != "" && p.undecided(u) && passes(p.stateOf(p.unit(on))) {
-		on = p.unit(on).Parent
+// standsOn gives the one that the label of a planned pull request names, none for an independent one.
+func (s spot) standsOn() spot {
+	on := s.below()
+	for on.in != nil && s.undecided() && passes(on.request().State) {
+		on = on.below()
 	}
 	return on
 }
@@ -81,15 +83,15 @@ func passes(state string) bool { return state == plan.WorkMerged || state == pla
 
 // passed says what lies between an open pull request and the one that it stands on: the nearest of each state, and of those
 // that were not made the nearest one that it needs by the plan.
-func (p *project) passed(u plan.Unit, on string) string {
+func (p *project) passed(u plan.Unit, on spot) string {
 	var merged, notMade, needed string
-	for at := u.Parent; at != on; at = p.unit(at).Parent {
-		switch name := capital(p.short[at]); {
-		case p.stateOf(p.unit(at)) == plan.WorkMerged && merged == "":
+	for at := p.at(u).below(); at != on; at = at.below() {
+		switch name := capital(p.shortOf(at)); {
+		case at.request().State == plan.WorkMerged && merged == "":
 			merged = fmt.Sprintf(belowMerged, name)
-		case p.stateOf(p.unit(at)) == plan.WorkNotMade && needed == "" && p.needsUnit(u, p.unit(at)):
+		case at.request().State == plan.WorkNotMade && needed == "" && p.at(u).needs(at):
 			needed = sentences(fmt.Sprintf(belowNotMade, name), neededByPlan)
-		case p.stateOf(p.unit(at)) == plan.WorkNotMade && notMade == "":
+		case at.request().State == plan.WorkNotMade && notMade == "":
 			notMade = fmt.Sprintf(belowNotMade, name)
 		}
 	}
@@ -101,41 +103,54 @@ func (p *project) passed(u plan.Unit, on string) string {
 // fall says because of which closed ones a pull request cannot be merged as it was planned, the nearest first, and whether it
 // has to be closed too. Then it names only the one that was closed.
 type fall struct {
-	gone  []plan.Unit
+	gone  []spot
 	close bool
 }
 
 // falls goes through the pull requests from the first one up. One that needs a closed one has to be closed too, because the
 // owner closes whole pull requests, and from then on it counts as a closed one. Each other one is built again without every
-// closed one below it. Nothing falls because of one that was not made.
-func (p *project) falls(requests map[string]plan.Request) map[string]fall {
-	out := map[string]fall{}
-	for _, u := range p.Units {
-		if requests[u.ID].State == plan.WorkMerged || requests[u.ID].Gone() {
+// closed one below it. Nothing falls because of one that was not made. It asks all projects whose pull requests stand on each
+// other.
+func (p *project) falls(request func(spot) plan.Request) map[spot]fall {
+	out := map[spot]fall{}
+	for _, s := range p.stacked() {
+		if request(s).State == plan.WorkMerged || request(s).Gone() {
 			continue
 		}
-		var gone []plan.Unit
-		for at := u.Parent; at != "" && !out[u.ID].close; at = p.unit(at).Parent {
-			below, root := p.unit(at), []plan.Unit{p.unit(at)}
+		var gone []spot
+		for at := s.below(); at.in != nil && !out[s].close; at = at.below() {
+			root := []spot{at}
 			if out[at].close {
 				root = out[at].gone
-			} else if requests[at].State != plan.WorkClosed {
+			} else if request(at).State != plan.WorkClosed {
 				continue
 			}
-			if gone = append(gone, below); p.needsUnit(u, below) {
-				out[u.ID] = fall{root, true}
+			if gone = append(gone, at); s.needs(at) {
+				out[s] = fall{root, true}
 			}
 		}
-		if len(gone) > 0 && !out[u.ID].close {
-			out[u.ID] = fall{gone: gone}
+		if len(gone) > 0 && !out[s].close {
+			out[s] = fall{gone: gone}
 		}
 	}
 	return out
 }
 
 // closing says what follows when a planned pull request is closed.
-func (p *project) closing(u plan.Unit) map[string]fall {
-	return p.falls(map[string]plan.Request{u.ID: {State: plan.WorkClosed}})
+func (p *project) closing(u plan.Unit) map[spot]fall {
+	return p.falls(func(s spot) plan.Request {
+		if s == p.at(u) {
+			return plan.Request{State: plan.WorkClosed}
+		}
+		return plan.Request{}
+	})
+}
+
+// needs says whether a planned pull request needs one below it. Only a project that has both, or shares the lower one, can
+// have a step that does.
+func (s spot) needs(below spot) bool {
+	u, found := s.in.seen(below)
+	return found && s.in.needsUnit(s.in.unit(s.id), u)
 }
 
 // needsUnit says whether a step of a planned pull request needs a step or the new runtime of one below it.
@@ -151,23 +166,24 @@ func (p *project) needsUnit(u, below plan.Unit) bool {
 }
 
 // closedBelowOthers says which pull requests were closed although others need them or are stacked on them.
-func (p *project) closedBelowOthers(falls map[string]fall) string {
-	closed, stays := map[string][]plan.Unit{}, map[string]bool{}
+func (p *project) closedBelowOthers(falls map[spot]fall) string {
+	closed, stays := map[spot][]spot{}, map[spot]bool{}
 	for _, u := range p.Units {
-		for _, below := range falls[u.ID].gone {
-			if falls[u.ID].close {
-				closed[below.ID] = append(closed[below.ID], u)
+		f := falls[p.at(u)]
+		for _, below := range f.gone {
+			if f.close {
+				closed[below] = append(closed[below], p.at(u))
 			} else {
-				stays[below.ID] = true
+				stays[below] = true
 			}
 		}
 	}
 	var out []string
-	for _, u := range p.Units {
-		if too := closed[u.ID]; len(too) > 0 {
-			out = append(out, fmt.Sprintf(isClosed, capital(p.short[u.ID])), closeNeedy.of(len(too), p.shortly(too)))
-		} else if stays[u.ID] && !falls[u.ID].close {
-			out = append(out, fmt.Sprintf(isClosed, capital(p.short[u.ID])))
+	for _, s := range p.stacked() {
+		if too := closed[s]; len(too) > 0 {
+			out = append(out, fmt.Sprintf(isClosed, capital(p.shortOf(s))), closeNeedy.of(len(too), p.shortly(too)))
+		} else if stays[s] && !falls[s].close {
+			out = append(out, fmt.Sprintf(isClosed, capital(p.shortOf(s))))
 		}
 	}
 	if len(stays) > 0 {
@@ -200,10 +216,10 @@ func (p *project) stack() *stackView {
 		return nil
 	}
 	var trunk []string
-	others, common, falls := 0, 0, p.falls(p.requests)
+	others, common, falls := 0, 0, p.falls(spot.request)
 	for i, u := range p.Units {
 		switch {
-		case falls[u.ID].close || p.stateOf(u) == plan.WorkMerged || p.requests[u.ID].Gone():
+		case falls[p.at(u)].close || p.stateOf(u) == plan.WorkMerged || p.requests[u.ID].Gone():
 		case p.trunk(u):
 			trunk = append(trunk, strconv.Itoa(i+1)) // the trunk comes first in the record, and so on the page
 		default:
@@ -213,7 +229,7 @@ func (p *project) stack() *stackView {
 			}
 		}
 	}
-	v := &stackView{words2: words2{Strong: stackedAll, Text: p.closedBelowOthers(falls)}}
+	v := &stackView{words2: words2{Strong: stackedAll, Text: sentences(p.closedBelowOthers(falls), p.afterAnother())}}
 	numbers, rest := listed(trunk), ""
 	switch {
 	case others == 0 && len(trunk) > 0:
@@ -369,7 +385,7 @@ func (p *project) whatIsAbove(g *group) []string {
 	var out []string
 	alone := 0
 	for _, u := range g.units {
-		above := p.stackedOn(u)
+		above := p.at(u).above()
 		switch {
 		case len(above) == 0:
 			alone++
@@ -390,10 +406,10 @@ func (p *project) whatIsAbove(g *group) []string {
 }
 
 // shortly names some pull requests inside a sentence.
-func (p *project) shortly(units []plan.Unit) string {
+func (p *project) shortly(spots []spot) string {
 	var out []string
-	for _, u := range units {
-		out = append(out, p.short[u.ID])
+	for _, s := range spots {
+		out = append(out, p.shortOf(s))
 	}
 	return someNames(out)
 }

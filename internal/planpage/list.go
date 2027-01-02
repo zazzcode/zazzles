@@ -61,6 +61,9 @@ func (v *listView) add(p *project) {
 	of := plan.WorkProject{Dir: clean(p.Dir), Ecosystem: clean(p.Ecosystem)}
 	for _, g := range p.groups {
 		for _, u := range g.units {
+			if !p.has(u) {
+				continue // its entry stands in the project that has it
+			}
 			entry := p.entry(u)
 			entry.Name, entry.Title = clean(p.names[u.ID]), clean(p.titleOfRequest(g, u))
 			of.Requests = append(of.Requests, entry)

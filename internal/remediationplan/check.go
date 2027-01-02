@@ -236,6 +236,9 @@ func runtimeProblem(r Runtime) string {
 	if r.ID == "" || r.Name == "" || r.Source == "" {
 		return "it has no ID, no name or no source"
 	}
+	if r.StatedFile != "" && !InProject(r.StatedFile) {
+		return fmt.Sprintf("stated_file is %q", r.StatedFile)
+	}
 	build := r.Change == ChangeBuild
 	if build && r.TargetLine != r.Line {
 		return "it changes the build and does not keep the line"

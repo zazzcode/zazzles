@@ -14,51 +14,64 @@ import (
 // a pull request that does the same, the entry is about that one. Every other entry goes into Earlier with the reason, and one
 // that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan. Only one that was done
 // does not go back: its work had ended, and a plan in between did not ask for it, so the plan that asks again needs it again.
-// Every plan with a pull request asks for the tests, so that says nothing about them.
+// Every plan with a pull request asks for the tests, so that says nothing about them. An entry of a shared pull request is
+// about every project that shares it, and stands where the new plan has it.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
-	out := Work{Projects: []WorkProject{}}
-	at := func(r Record, p WorkProject) Project {
-		i := slices.IndexFunc(r.Projects, func(o Project) bool { return p.same(WorkProject{Dir: o.Dir, Ecosystem: o.Ecosystem}) })
-		if i < 0 {
-			return Project{NoPlan: &Open{}}
-		}
-		return r.Projects[i]
+	out := Work{Projects: slices.Clone(work.Projects)}
+	for i := range out.Projects {
+		out.Projects[i].Requests, out.Projects[i].Earlier = []Request{}, nil
 	}
-	for _, p := range work.Projects {
-		was, is := at(old, p), at(now, p)
-		does := map[string]string{}
-		for _, u := range is.Units {
-			does[u.ID] = is.does(u)
-		}
-		var entries []Earlier
-		for _, r := range p.Requests {
-			if r.Begun() {
-				entries = append(entries, Earlier{Request: r, Does: was.does(was.unit(r.Unit))})
-			}
-		}
-		to := WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Requests: []Request{}}
-		for _, e := range append(entries, p.Earlier...) {
-			e.Name = ""
-			free := func(u Unit) bool {
-				return does[u.ID] == e.Does && !slices.ContainsFunc(to.Requests, func(r Request) bool { return r.Unit == u.ID })
-			}
-			i := slices.IndexFunc(is.Units, func(u Unit) bool { return u.ID == e.Unit && free(u) })
-			if i < 0 {
-				i = slices.IndexFunc(is.Units, free)
-			}
-			if i >= 0 && (!e.done() || is.Units[i].Kind == UnitTests) {
-				e.Unit, e.Title = is.Units[i].ID, ""
-				to.Requests = append(to.Requests, e.Request)
+	// place gives an entry to the first pull request of the projects that does the same and has none yet.
+	place := func(e Earlier, projects ...ProjectName) bool {
+		for _, name := range projects {
+			at := now.at(name)
+			if at < 0 {
 				continue
 			}
-			if !e.done() {
-				e.Reason = is.without(e.Request)
+			seen := now.Seen(at)
+			slices.SortStableFunc(seen, func(a, b SeenUnit) int { // the one with the same ID comes first
+				return falseFirst(a.Named != e.Unit, b.Named != e.Unit)
+			})
+			for _, u := range seen {
+				of := now.Projects[u.Project]
+				to := out.of(of.name())
+				taken := to >= 0 && slices.ContainsFunc(out.Projects[to].Requests, func(r Request) bool { return r.Unit == u.Named })
+				if taken || of.does(of.unit(u.Named)) != e.Does || e.done() && of.unit(u.Named).Kind != UnitTests {
+					continue
+				}
+				if to < 0 {
+					to, out.Projects = len(out.Projects), append(out.Projects, WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem, Requests: []Request{}})
+				}
+				e.Unit, e.Title = u.Named, ""
+				out.Projects[to].Requests = append(out.Projects[to].Requests, e.Request)
+				return true
 			}
-			to.Earlier = append(to.Earlier, e)
 		}
-		if len(to.Requests)+len(to.Earlier) > 0 {
-			out.Projects = append(out.Projects, to)
+		return false
+	}
+	carry := func(i int, e Earlier, projects ...ProjectName) {
+		e.Name = ""
+		if !place(e, projects...) {
+			if !e.done() {
+				e.Reason = now.without(projects[0], e.Request)
+			}
+			out.Projects[i].Earlier = append(out.Projects[i].Earlier, e)
+		}
+	}
+	for i, p := range work.Projects {
+		for _, r := range p.Requests {
+			if r.Begun() {
+				was := old.Projects[old.at(p.name())]
+				unit := was.unit(r.Unit)
+				carry(i, Earlier{Request: r, Does: was.does(unit)}, slices.Concat([]ProjectName{p.name()}, unit.SharedWith)...)
+			}
+		}
+	}
+	// What an earlier plan left comes after all of these, because another project can have its pull request.
+	for i, p := range work.Projects {
+		for _, e := range p.Earlier {
+			carry(i, e, p.name())
 		}
 	}
 	return out.Once().Projects
@@ -74,25 +87,35 @@ func (e Earlier) done() bool { return e.Reason == EarlierDone && e.ended() }
 func (w Work) StillAsked(r Record) []string {
 	var out []string
 	for _, p := range w.Projects {
-		for _, of := range r.Projects {
-			for _, e := range p.Requests {
-				if p.same(WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem}) && e.ended() && of.unit(e.Unit).Kind != UnitTests {
-					out = append(out, fmt.Sprintf("project %q (%s), unit %q (%s)", p.Dir, p.Ecosystem, e.Unit, e.State))
-				}
+		for _, e := range p.Requests {
+			if e.ended() && r.Projects[r.at(p.name())].unit(e.Unit).Kind != UnitTests {
+				out = append(out, fmt.Sprintf("project %q (%s), unit %q (%s)", p.Dir, p.Ecosystem, e.Unit, e.State))
 			}
 		}
 	}
 	return out
 }
 
+// at gives the position of a project, -1 when the record does not have it.
+func (r Record) at(name ProjectName) int {
+	return slices.IndexFunc(r.Projects, func(p Project) bool { return p.name() == name })
+}
+
+func (w Work) of(name ProjectName) int {
+	return slices.IndexFunc(w.Projects, func(p WorkProject) bool { return p.name() == name })
+}
+
+func (p WorkProject) name() ProjectName { return ProjectName{p.Dir, p.Ecosystem} }
+
 // without says why an entry has no place among the pull requests of a project.
-func (p Project) without(r Request) string {
+func (r Record) without(project ProjectName, entry Request) string {
+	at := r.at(project)
 	switch {
-	case p.NoPlan != nil && p.NoPlan.Reason != NoPlanNothingAffected:
+	case at < 0 || r.Projects[at].NoPlan != nil && r.Projects[at].NoPlan.Reason != NoPlanNothingAffected:
 		return EarlierNoOrder
-	case r.ended():
+	case entry.ended():
 		return EarlierDone
-	case p.unit(r.Unit).ID != "":
+	case slices.ContainsFunc(r.Seen(at), func(u SeenUnit) bool { return u.ID == entry.Unit }):
 		return EarlierReplaced
 	}
 	return EarlierNotNeeded
@@ -125,13 +148,26 @@ func (w Work) Once() Work {
 	return w
 }
 
-// ParentsFirst tells whether what each planned pull request stands on comes before it. So nothing stands on itself, on a later
-// one or on one that is missing.
-func (r Record) ParentsFirst() bool {
+// Stands tells whether one reaches the end from each planned pull request when one follows what it stands on. So none is
+// missing, and nothing stands on itself, also through another project.
+func (r Record) Stands() bool {
+	all := 0
 	for _, p := range r.Projects {
-		for i, u := range p.Units {
-			if u.Parent != "" && !slices.ContainsFunc(p.Units[:i], func(o Unit) bool { return o.ID == u.Parent }) {
-				return false
+		all += len(p.Units)
+	}
+	for _, p := range r.Projects {
+		for _, u := range p.Units {
+			for steps, in := 0, p; u.Parent != ""; steps++ {
+				if u.ParentProject != nil {
+					at := r.at(*u.ParentProject)
+					if at < 0 {
+						return false
+					}
+					in = r.Projects[at]
+				}
+				if u = in.unit(u.Parent); u.ID == "" || steps > all {
+					return false
+				}
 			}
 		}
 	}

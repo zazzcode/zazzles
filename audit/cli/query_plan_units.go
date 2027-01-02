@@ -69,51 +69,64 @@ func (r provenRecord) answer(o queryOptions) ([]outLine, error) {
 
 // lines are the lines of audit query plan. Each names its project by folder and ecosystem, because one
 // folder can hold two projects, and an ID is unique only inside a project. Values stand as they are
-// saved, so the published schema explains them.
+// saved, so the published schema explains them. A pull request that another project has for the one that
+// the caller names is printed too, after its own ones and under the name of that other project.
 func (r provenRecord) lines(project, unit string) []outLine {
 	var out []outLine
-	for _, p := range r.record.Projects {
+	add := func(p remediationplan.Project, kind string, rest ...entry) {
+		out = append(out, outLine{obj: append(object{{"kind", kind}, {"dir", p.Dir}, {"ecosystem", p.Ecosystem}}, rest...)})
+	}
+	for i, p := range r.record.Projects {
 		if project != "" && p.Dir != project {
 			continue
 		}
-		add := func(kind string, rest ...entry) {
-			out = append(out, outLine{obj: append(object{{"kind", kind}, {"dir", p.Dir}, {"ecosystem", p.Ecosystem}}, rest...)})
-		}
-		if unit != "" {
-			i := slices.IndexFunc(p.Units, func(u remediationplan.Unit) bool { return u.ID == unit })
-			if i < 0 {
-				continue
+		if unit == "" {
+			head := []entry{{"plan_sha256", r.sha256}, {"shape", p.Shape}}
+			if p.NoPlan != nil {
+				head = append(head, entry{"no_plan", p.NoPlan})
 			}
-			u := p.Units[i]
-			add("unit", entry{"unit", u})
-			for _, runtime := range p.Runtimes {
-				if runtime.ID == u.Runtime {
-					add("runtime", entry{"runtime", runtime})
+			add(p, "project", append(head, entry{"open", p.Open})...)
+		}
+		units := func(of remediationplan.Project, id string) {
+			for _, u := range of.Units {
+				if id != "" && u.ID != id {
+					continue
+				}
+				add(of, "unit", entry{"unit", u})
+				if unit != "" {
+					addParts(add, of, u)
 				}
 			}
-			for _, id := range u.Steps {
-				for _, s := range p.Steps {
-					// Two places can have a step with the same ID.
-					if s.ID == id && s.Place == u.Place {
-						add("step", entry{"step", s})
-					}
-				}
+		}
+		units(p, unit)
+		for _, u := range r.record.Seen(i) {
+			of := r.record.Projects[u.Project]
+			if project != "" && of.Dir != project && (unit == "" || unit == u.Named) {
+				units(of, u.Named)
 			}
-			continue
 		}
-		head := []entry{{"plan_sha256", r.sha256}, {"shape", p.Shape}}
-		if p.NoPlan != nil {
-			head = append(head, entry{"no_plan", p.NoPlan})
-		}
-		add("project", append(head, entry{"open", p.Open})...)
-		for _, u := range p.Units {
-			add("unit", entry{"unit", u})
-		}
-		if p.Beside != nil {
+		if unit == "" && p.Beside != nil {
 			for _, s := range p.Beside.StaysOpen {
-				add("stays_open", entry{"stays_open", s})
+				add(p, "stays_open", entry{"stays_open", s})
 			}
 		}
 	}
 	return out
+}
+
+// addParts adds the runtime that a pull request changes and its steps.
+func addParts(add func(remediationplan.Project, string, ...entry), p remediationplan.Project, u remediationplan.Unit) {
+	for _, runtime := range p.Runtimes {
+		if runtime.ID == u.Runtime {
+			add(p, "runtime", entry{"runtime", runtime})
+		}
+	}
+	for _, id := range u.Steps {
+		for _, s := range p.Steps {
+			// Two places can have a step with the same ID.
+			if s.ID == id && s.Place == u.Place {
+				add(p, "step", entry{"step", s})
+			}
+		}
+	}
 }

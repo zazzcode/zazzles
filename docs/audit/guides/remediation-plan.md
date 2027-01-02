@@ -476,6 +476,20 @@ work: remediation-work.json was not used: it is about plan 1a2b3c4d5e6f, and rem
 A repository with several directories that have their own dependencies, such as a backend and a frontend, has one page.
 Each directory has its own part, with links at the top. The page does not add up their numbers.
 
+**Directories that take their runtime from one file share its upgrade.** An example is a backend and a frontend that run in the image
+of one `Dockerfile`. When Audit knows that file and both move to the same version, the plan has one pull request for it:
+
+- **It has a box in each directory,** with one name: "Pull request 3 of `.`, also for `frontend`". It counts only in the directory that
+  the name begins with. In the plan, the box of the other one has the link "See its state at `.`". After the work both boxes show the state.
+- **The tests of both must pass on the new version.** So the first pull request of the second directory is stacked on the
+  updates of the first one, and the upgrade is stacked on the updates of the last. The path of the second directory says so.
+- **Closing it counts in both.** "Decision required" names what you must close in each directory, and how many of its fixes are missing.
+- **For different versions there are two pull requests.** The higher version is stacked on the lower one, because both change the same line.
+
+If Audit does not know the file, each directory has an upgrade of its own. That is so too when you gave Audit a
+[measured release](maintenance.md#where-audit-looks-for-the-runtime-version), because it comes from no file. "Warnings requiring attention" then says that several
+parts raise it.
+
 A part without a plan says "No ordered plan." and why. The [record's reasons](../reference/records.md#remediation-plan)
 explain each case.
 

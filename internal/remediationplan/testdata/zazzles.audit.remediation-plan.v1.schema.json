@@ -832,6 +832,10 @@
           "description": "Who publishes the build after the change. Left out when the change does not name one.",
           "type": "string"
         },
+        "stated_file": {
+          "description": "The file that states the version of today, and that the change is made in, relative to the target. Left out when it is not known.",
+          "type": "string"
+        },
         "source": {
           "description": "The row or the entry that the change was made from.",
           "type": "string"
@@ -875,6 +879,25 @@
       ],
       "additionalProperties": false
     },
+    "ProjectName": {
+      "description": "Names a project of this record.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "The directory of the project.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Its ecosystem.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem"
+      ],
+      "additionalProperties": false
+    },
     "Unit": {
       "description": "One planned pull request.",
       "type": "object",
@@ -906,6 +929,18 @@
         "parent": {
           "description": "The unit that this one stands on. Left out for the first.",
           "type": "string"
+        },
+        "parent_project": {
+          "description": "The project that has parent. Left out when it is this project.",
+          "$ref": "#/$defs/ProjectName"
+        },
+        "shared_with": {
+          "description": "The other projects that this unit changes the runtime of. It stands in the first of them only. Left out when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ProjectName"
+          }
         },
         "steps": {
           "description": "The IDs of its steps, in order.",

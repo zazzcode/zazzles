@@ -275,7 +275,7 @@ Each line is JSON and says in `kind` what it is:
 |---|---|
 | `source` | `run` names the audit that the plan came from. `proven` is always `false` here: `audit plan save` proved the plan before it saved it |
 | `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks to choose from. With any other shape there is nothing to choose: prepare every unit, and write no "Option B" and no "merge only one". `no_plan` says why there is no order |
-| `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
+| `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on), in the project that `parent_project` names if there is one), `shared_with` (the other projects that the same runtime change is for), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
 | `runtime` | The new version of Node.js, Python or PHP for a unit of kind `runtime` |
 | `step` | One change. `edits` has the file, the value and the release (`target`). `commands` are Audit's. `needs` are the steps without which it does not hold. `forced` is not `no` when it forces a version. `installed_after` says what must be there afterwards. `open` lists what Audit does not know, why, and where to look |
 | `stays_open` | Affected packages that no step repairs, the reason and the `way` on |
@@ -293,7 +293,7 @@ details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
 
-Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. A unit whose `parent` has no draft yet waits for that one. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
 merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
@@ -403,7 +403,7 @@ Only the lead writes this file, in the checkout that has the plan. An entry stan
   {"unit": "option_b", "state": "open", "url": "https://github.com/OWNER/REPO/pull/12", "tests": "passed", "note": ""}]}
 ```
 
-`dir`, `ecosystem` and `unit` are those of the plan. Each time, set `read_at` to the time now in UTC, such as
+`dir`, `ecosystem` and `unit` are those of the plan. A unit with `shared_with` has one entry, in the project where the plan has the unit. Each time, set `read_at` to the time now in UTC, such as
 `2027-01-01T12:00:00Z`, and read the states of your other pull requests from the host too. Change nothing else.
 
 | `state` | When |

@@ -9,7 +9,7 @@ const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 7
+	Algorithm = 8
 )
 
 // Where the steps of a project come from.
@@ -348,7 +348,8 @@ type StepRuntime struct {
 
 // Runtime is a change of the runtime: of its line, or of who publishes it. Upgrade says why its line
 // changes. LineEOL and TargetEOL are the first days or months without security fixes, and Newest is the
-// newest supported line when that is not the target. An older record has none of the four.
+// newest supported line when that is not the target. An older record has none of the four. StatedFile is the
+// file that states the version of today, when it is known: that one line is changed.
 type Runtime struct {
 	ID              string       `json:"id"`
 	Name            string       `json:"name"`
@@ -363,6 +364,7 @@ type Runtime struct {
 	Publisher       string       `json:"publisher,omitempty"`
 	PublisherStatus string       `json:"publisher_status"`
 	TargetPublisher string       `json:"target_publisher,omitempty"`
+	StatedFile      string       `json:"stated_file,omitempty"`
 	Source          string       `json:"source"`
 	Open            []Open       `json:"open"`
 }
@@ -374,13 +376,23 @@ type RuntimeLine struct {
 }
 
 // Unit is one planned pull request. Parent is the unit that it stands on, and
-// Marks says what kind of change is in it or below it.
+// Marks says what kind of change is in it or below it. ParentProject is the project
+// of Parent when that is another one, and SharedWith are the other projects that this
+// unit changes the runtime of.
 type Unit struct {
-	ID      string   `json:"id"`
-	Kind    string   `json:"kind"`
-	Place   string   `json:"place"`
-	Parent  string   `json:"parent,omitempty"`
-	Steps   []string `json:"steps"`
-	Runtime string   `json:"runtime,omitempty"`
-	Marks   []string `json:"marks"`
+	ID            string        `json:"id"`
+	Kind          string        `json:"kind"`
+	Place         string        `json:"place"`
+	Parent        string        `json:"parent,omitempty"`
+	ParentProject *ProjectName  `json:"parent_project,omitempty"`
+	SharedWith    []ProjectName `json:"shared_with,omitempty"`
+	Steps         []string      `json:"steps"`
+	Runtime       string        `json:"runtime,omitempty"`
+	Marks         []string      `json:"marks"`
+}
+
+// ProjectName names a project of the record.
+type ProjectName struct {
+	Dir       string `json:"dir"`
+	Ecosystem string `json:"ecosystem"`
 }

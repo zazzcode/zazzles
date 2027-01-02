@@ -47,6 +47,7 @@ type box struct {
 	State       string    // of a planned pull request that was not begun
 	Made        *madeView // what became of it, nil when it was not begun
 	Drawn       string    // after the work, what the list of pull requests said of it when the page was drawn
+	There       *ref      // on the page of a plan, the box of another project that shows the state of this pull request
 }
 
 // askView is a decision: whether it is still to be made, the trade, and what follows from each answer, "" when no pull
@@ -142,13 +143,13 @@ func (p *project) notes(g *group) []string {
 	case u.Kind == plan.UnitRuntime:
 		if due := p.dueNote(p.runtime(u.Runtime)); due != "" {
 			out = append(out, due)
-		} else if end := p.supportEnd(u.Runtime); end != "" && len(p.stackedOn(u)) == 0 {
+		} else if end := p.supportEnd(u.Runtime); end != "" && len(p.at(u).above()) == 0 {
 			out = append(out, fmt.Sprintf(supportSaid, capital(end)))
 		}
-		if p.set() == nil || len(p.stackedOn(u)) > 0 { // Else the set comes first.
+		if p.set() == nil || len(p.at(u).above()) > 0 { // Else the set comes first.
 			out = append(out, runtimeIsEarly)
 		}
-		out = append(out, p.whatIsAbove(g)...)
+		out = slices.Concat(out, p.whyOneRuntime(u), p.whatIsAbove(g))
 	case g.forced() || p.upgrades(u):
 		out = slices.Concat(out, p.whyStacked(g), p.whatIsAbove(g))
 	case !p.trunk(u) && !p.trunk(p.unit(u.Parent)):
@@ -295,7 +296,11 @@ func (p *project) box(u plan.Unit) box {
 		}
 	}
 	p.made(&b, u)
-	b.Drawn = p.drawn(u)
+	if s := p.at(u); s.in != p {
+		b.There = p.stateOfShared(s)
+	} else {
+		b.Drawn = p.drawn(u)
+	}
 	return b
 }
 
@@ -377,13 +382,13 @@ func (p *project) askForced(g *group) *askView {
 	alone := true // no pull request of another step has to be closed too
 	for _, u := range g.units {
 		falls := p.closing(u)
-		for _, above := range p.stackedOn(u) {
-			alone = alone && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return u.ID == above.ID })
+		for _, above := range p.at(u).above() {
+			alone = alone && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return p.at(u) == above })
 			words := buildWithout
-			if falls[above.ID].close {
+			if falls[above].close {
 				words = closeTogether
 			}
-			a.Close = sentences(a.Close, fmt.Sprintf(words, inSentence(p.names[u.ID]), inSentence(p.names[above.ID])))
+			a.Close = sentences(a.Close, fmt.Sprintf(words, inSentence(p.names[u.ID]), inSentence(p.names[above.id])))
 		}
 	}
 	if n := p.stepFixes(steps); alone && n != nil && *n > 0 && len(g.units) > 1 {
@@ -432,18 +437,32 @@ func (p *project) askRuntime(g *group) *askView {
 		}
 	}
 	falls := p.closing(g.first())
-	closed := slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return !falls[u.ID].close })
-	if len(closed) == 0 {
-		a.Close = sentences(p.stayOn(r), p.countedOn(r))
-		return a
+	a.Close = p.stayOn(r)
+	again := len(falls)
+	for _, of := range append([]*project{p}, p.others()...) {
+		closed := slices.DeleteFunc(p.stacked(), func(s spot) bool { return s.in != of || !falls[s].close })
+		if len(closed) == 0 {
+			if of == p {
+				a.Close = sentences(a.Close, p.countedOn(r))
+			}
+			continue
+		}
+		again -= len(closed)
+		var waiting []plan.Step
+		for _, s := range closed {
+			waiting = append(waiting, of.stepsOfUnit(of.unit(s.id))...)
+		}
+		needs := distinct(stepNames(slices.DeleteFunc(slices.Clone(waiting), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })).Items)
+		a.Close = sentences(a.Close, closeRuntime.of(len(needs), p.shortly(closed), someNames(needs)))
+		if n := of.stepFixes(waiting); n != nil && *n > 0 {
+			missing := capital(of.shareOf(*n, waiting[0].Place))
+			if of != p {
+				missing = fmt.Sprintf(shareElsewhere, missing, of.called)
+			}
+			a.Close = sentences(a.Close, closeMissing.of(*n, missing))
+		}
 	}
-	waiting := p.stepsOfUnits(closed)
-	needs := distinct(stepNames(slices.DeleteFunc(slices.Clone(waiting), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })).Items)
-	a.Close = sentences(p.stayOn(r), closeRuntime.of(len(needs), p.shortly(closed), someNames(needs)))
-	if n := p.stepFixes(waiting); n != nil && *n > 0 {
-		a.Close = sentences(a.Close, closeMissing.of(*n, capital(p.shareOf(*n, waiting[0].Place))))
-	}
-	if len(falls) > len(closed) {
+	if again > 0 {
 		a.Close = sentences(a.Close, buildAbove)
 	}
 	return a

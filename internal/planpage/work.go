@@ -238,8 +238,8 @@ func (p *project) planned(mark, place string) string {
 
 // closedBelow says whether a pull request below another one was closed.
 func (p *project) closedBelow(u plan.Unit) bool {
-	for u.Parent != "" {
-		if u = p.unit(u.Parent); p.stateOf(u) == plan.WorkClosed {
+	for at := p.at(u).below(); at.in != nil; at = at.below() {
+		if at.request().State == plan.WorkClosed {
 			return true
 		}
 	}
@@ -289,6 +289,7 @@ func (p *project) made(b *box, u plan.Unit) {
 	for _, option := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
 		told := toldView{When: placeClass(option), Says: b.Made.Says}
 		switch {
+		case u.Place != plan.PlaceCommon && u.Place != option && len(p.sharers(u)) > 0: // another project can want it
 		case u.Place != plan.PlaceCommon && u.Place != option:
 			told.Says, told.Close = boxClose, true
 		case !p.closedBelow(u):
@@ -339,6 +340,11 @@ func (p *project) ready(places ...string) []plan.Unit {
 	return out
 }
 
+// toClose gives the links of those of an option that go when the other one is chosen. What another project shares stays.
+func (p *project) toClose(option string) []ref {
+	return p.links(slices.DeleteFunc(p.ready(option), func(u plan.Unit) bool { return len(p.sharers(u)) > 0 }))
+}
+
 func (p *project) links(units []plan.Unit) []ref {
 	var out []ref
 	for _, u := range units {
@@ -358,7 +364,7 @@ func (p *project) choice() *choiceView {
 	for i, option := range options {
 		other, units := options[1-i], p.ready(plan.PlaceCommon, option)
 		o := choiceOption{Class: placeClass(option), Title: p.heading(option, plan.PlaceCommon, option), First: merged(option) && !merged(other),
-			Made: fmt.Sprintf(choiceMade, p.stopName(option)), Still: p.stillToDecide(units), Close: p.links(p.ready(other))}
+			Made: fmt.Sprintf(choiceMade, p.stopName(option)), Still: p.stillToDecide(units), Close: p.toClose(other)}
 		o.Review = p.links(slices.DeleteFunc(slices.Clone(units), p.closedBelow))
 		o.Check = p.links(slices.DeleteFunc(units, func(u plan.Unit) bool { return !p.closedBelow(u) }))
 		v.Options = append(v.Options, o)
@@ -391,7 +397,7 @@ func (p *project) stillToDecide(units []plan.Unit) string {
 
 // leftOut is the line above an option for when the other one is chosen.
 func (p *project) leftOut(option, other string) *leftOutView {
-	v := &leftOutView{When: placeClass(other), words2: words2{Strong: notChosen}, List: p.links(p.ready(option))}
+	v := &leftOutView{When: placeClass(other), words2: words2{Strong: notChosen}, List: p.toClose(option)}
 	switch n := len(v.List); {
 	case n == 1:
 		v.Text = closeThisOne

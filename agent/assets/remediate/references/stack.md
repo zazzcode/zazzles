@@ -104,7 +104,9 @@ trial, before you publish.
   removals come right after it, and the updates on them.
 - **Projects that take their runtime from one file** and move to the same version share one runtime draft. The tests of
   the second project stand on the common updates of the first, and the runtime stands on those of the last. If they move
-  to different versions, there are two runtime drafts, the higher version on the lower one.
+  to different versions, there are two runtime drafts, the higher version on the lower one. Where the plan knows the file, it
+  has this already: `shared_with` names the other projects of a runtime unit, and `parent_project` the project of a
+  `parent` that is not in the unit's own one. Otherwise decide it yourself. Run the tests of all these projects on a shared runtime draft.
 - **Work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a
   runtime that the plan does not name, stands on the last of the tests and removals drafts, or on the draft
   whose change it needs.

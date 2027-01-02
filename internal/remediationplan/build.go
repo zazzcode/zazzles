@@ -49,6 +49,7 @@ func Build(in Input) (Record, error) {
 		}
 		r.Projects = append(r.Projects, buildProject(p))
 	}
+	joinRuntimes(r.Projects)
 	return r, nil
 }
 

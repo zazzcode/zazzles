@@ -142,10 +142,10 @@
 {{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{with .Tag}} <span class="tag tests">{{.}}</span>{{end}}{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
 {{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p>{{if .Merge}}<strong>Merge or close?</strong> {{end}}{{template "text" .Trade}}</p>{{if .Merge}}
 <ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul>{{end}}</div></details></div>
-{{end}}<div class="requests">{{range .Boxes}}<div class="request"{{with .Drawn}} data-drawn="{{.}}"{{end}}><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{template "order" .Order}}{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
+{{end}}<div class="requests">{{range .Boxes}}<div class="request"{{with .Drawn}} data-drawn="{{.}}"{{end}}><p><strong>{{template "text" .Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}{{if .There}}{{template "ref" .There}}{{else}}<span class="tag planned">{{.State}}</span>{{end}} <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{template "order" .Order}}{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
 {{end}}</ol>{{end -}}
 
-{{define "order"}}<p class="order" id="{{.ID}}"><b class="{{if .Stacked}}st{{else}}ind{{end}}">{{template "line" .Label}}</b>{{with .Says}} {{.}}{{end}}</p>{{end -}}
+{{define "order"}}<p class="order" id="{{.ID}}"><b class="{{if .Stacked}}st{{else}}ind{{end}}">{{template "line" .Label}}</b>{{with .Says}} {{template "text" .}}{{end}}</p>{{end -}}
 
 {{define "stacked"}}<details><summary>What stacked means</summary>
 <p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
@@ -167,7 +167,7 @@
 {{define "rows"}}<p class="sub">{{.Counts}}</p>
 <div class="scroll" role="region" aria-label="Each pull request{{.In}}" tabindex="0"><table class="wide">
 <thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it fixes</th><th scope="col" class="w12">Size</th></tr></thead>
-<tbody>{{range .Rows}}<tr><th scope="row"><span class="tag {{.Class}}">{{.Name}}</span><br>{{template "text" .Title}}<br><span class="sub">{{.On}}</span>{{with .Note}}<p>{{.}}</p>{{end}}</th>
+<tbody>{{range .Rows}}<tr><th scope="row"><span class="tag {{.Class}}">{{template "text" .Name}}</span><br>{{template "text" .Title}}<br><span class="sub">{{template "text" .On}}</span>{{with .Note}}<p>{{.}}</p>{{end}}</th>
 <td>{{if .What}}{{template "lines" .What}}{{end}}{{if .Steps}}<details{{if le (len .Steps) 3}} open{{end}}><summary>{{.StepsTitle}}</summary><ol class="steps">{{range .Steps}}{{template "step" .}}{{end}}</ol></details>{{end}}{{if .Open}}{{template "lines" .Open}}{{end}}</td>
 <td>{{template "lines" .Clears}}</td><td>{{.Size}}</td></tr>
 {{end}}</tbody></table></div>{{end -}}

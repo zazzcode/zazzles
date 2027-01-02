@@ -1,0 +1,534 @@
+{
+ "schema": "zazzles.audit.remediation-plan/v1",
+ "algorithm": 8,
+ "identity": {
+  "target": "corner-bakery",
+  "revision": null,
+  "evaluator": null,
+  "build": {
+   "audit_version": "0.0.0"
+  },
+  "inputs": [],
+  "facts_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+ },
+ "projects": [
+  {
+   "dir": ".",
+   "ecosystem": "tin",
+   "source": "rows",
+   "versions_state_lines": true,
+   "shape": "one_stack",
+   "option_a": "derived",
+   "affected": {
+    "value": 20,
+    "of": "affected_copies",
+    "basis": "evaluated"
+   },
+   "ends": [
+    {
+     "place": "common",
+     "cleared": {
+      "value": 2,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     }
+    }
+   ],
+   "parts": [
+    {
+     "place": "common",
+     "clears": {
+      "value": 2,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "forced_clears": {
+      "value": 0,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     }
+    }
+   ],
+   "written_by_both": [],
+   "steps": [
+    {
+     "id": "coin",
+     "place": "common",
+     "source": "row of coin",
+     "kind": "change",
+     "name": "coin",
+     "forced": "no",
+     "line": "inside",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "coin",
+       "absent": false,
+       "removes": false,
+       "forces": false,
+       "before": "1.0.0",
+       "after": "1.0.1",
+       "target": "1.0.1"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "coin",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-coin"
+     },
+     "runtime": {
+      "state": "met"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    },
+    {
+     "id": "receipt",
+     "place": "common",
+     "source": "row of receipt",
+     "kind": "change",
+     "name": "receipt",
+     "forced": "no",
+     "line": "inside",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "receipt",
+       "absent": false,
+       "removes": false,
+       "forces": false,
+       "before": "1.0.0",
+       "after": "1.0.1",
+       "target": "1.0.1"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "receipt",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-receipt"
+     },
+     "runtime": {
+      "state": "needed",
+      "runtime": "engine",
+      "requires": "17"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    }
+   ],
+   "runtimes": [
+    {
+     "id": "engine",
+     "name": "engine",
+     "change": "raise",
+     "line": "11",
+     "line_status": "eol",
+     "target_line": "17",
+     "publisher_status": "unknown",
+     "stated_file": "deploy/base.image",
+     "source": "row of engine",
+     "open": [
+      {
+       "about": "publisher",
+       "reason": "publisher_not_read",
+       "look": "the images of the project"
+      }
+     ]
+    }
+   ],
+   "units": [
+    {
+     "id": "tests",
+     "kind": "tests",
+     "place": "common",
+     "steps": [],
+     "marks": []
+    },
+    {
+     "id": "common",
+     "kind": "steps",
+     "place": "common",
+     "parent": "tests",
+     "steps": [
+      "coin"
+     ],
+     "marks": []
+    },
+    {
+     "id": "runtime:engine",
+     "kind": "runtime",
+     "place": "common",
+     "parent": "common",
+     "parent_project": {
+      "dir": "oven",
+      "ecosystem": "clay"
+     },
+     "shared_with": [
+      {
+       "dir": "oven",
+       "ecosystem": "clay"
+      }
+     ],
+     "steps": [],
+     "runtime": "engine",
+     "marks": [
+      "runtime"
+     ]
+    },
+    {
+     "id": "common-on-runtime",
+     "kind": "steps",
+     "place": "common",
+     "parent": "runtime:engine",
+     "steps": [
+      "receipt"
+     ],
+     "marks": [
+      "runtime"
+     ]
+    }
+   ],
+   "open": []
+  },
+  {
+   "dir": "oven",
+   "ecosystem": "clay",
+   "source": "rows",
+   "versions_state_lines": true,
+   "shape": "migration_on_top",
+   "option_a": "derived",
+   "affected": {
+    "value": 20,
+    "of": "affected_copies",
+    "basis": "evaluated"
+   },
+   "ends": [
+    {
+     "place": "option_b",
+     "cleared": {
+      "value": 4,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     }
+    }
+   ],
+   "parts": [
+    {
+     "place": "common",
+     "clears": {
+      "value": 2,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "forced_clears": {
+      "value": 0,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     }
+    },
+    {
+     "place": "option_b",
+     "clears": {
+      "value": 2,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "forced_clears": {
+      "value": 0,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     }
+    }
+   ],
+   "written_by_both": [],
+   "steps": [
+    {
+     "id": "tray",
+     "place": "common",
+     "source": "row of tray",
+     "kind": "remove",
+     "name": "tray",
+     "forced": "no",
+     "line": "no_value",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "tray",
+       "absent": false,
+       "removes": true,
+       "forces": false,
+       "before": "1.0.0"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "tray",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-tray"
+     },
+     "runtime": {
+      "state": "met"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    },
+    {
+     "id": "timer",
+     "place": "common",
+     "source": "row of timer",
+     "kind": "change",
+     "name": "timer",
+     "forced": "no",
+     "line": "inside",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "timer",
+       "absent": false,
+       "removes": false,
+       "forces": false,
+       "before": "1.0.0",
+       "after": "1.0.1",
+       "target": "1.0.1"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "timer",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-timer"
+     },
+     "runtime": {
+      "state": "met"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    },
+    {
+     "id": "glass",
+     "place": "option_b",
+     "source": "row of glass",
+     "kind": "change",
+     "name": "glass",
+     "forced": "no",
+     "line": "leaves",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "glass",
+       "absent": false,
+       "removes": false,
+       "forces": false,
+       "before": "1.0.0",
+       "after": "1.0.1",
+       "target": "1.0.1"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "glass",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-glass"
+     },
+     "runtime": {
+      "state": "met"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    },
+    {
+     "id": "probe",
+     "place": "option_b",
+     "source": "row of probe",
+     "kind": "change",
+     "name": "probe",
+     "forced": "no",
+     "line": "leaves",
+     "needs": [],
+     "edits": [
+      {
+       "file": "wanted.txt",
+       "value": "probe",
+       "absent": false,
+       "removes": false,
+       "forces": false,
+       "before": "1.0.0",
+       "after": "1.0.1",
+       "target": "1.0.1"
+      }
+     ],
+     "commands": [],
+     "moves": [
+      {
+       "name": "probe",
+       "from": "1.0.0",
+       "to": "1.0.1",
+       "line": "inside"
+      }
+     ],
+     "installed_after": {
+      "form": "package_digest",
+      "digest": "d-probe"
+     },
+     "runtime": {
+      "state": "needed",
+      "runtime": "engine",
+      "requires": "17"
+     },
+     "clears": {
+      "value": 1,
+      "of": "affected_copies",
+      "basis": "credited_in_audit_order"
+     },
+     "open": []
+    }
+   ],
+   "runtimes": [
+    {
+     "id": "engine",
+     "name": "engine",
+     "change": "raise",
+     "line": "11",
+     "line_status": "eol",
+     "target_line": "17",
+     "publisher_status": "unknown",
+     "stated_file": "deploy/base.image",
+     "source": "row of engine",
+     "open": [
+      {
+       "about": "publisher",
+       "reason": "publisher_not_read",
+       "look": "the images of the project"
+      }
+     ]
+    }
+   ],
+   "units": [
+    {
+     "id": "tests",
+     "kind": "tests",
+     "place": "common",
+     "parent": "common",
+     "parent_project": {
+      "dir": ".",
+      "ecosystem": "tin"
+     },
+     "steps": [],
+     "marks": []
+    },
+    {
+     "id": "removals",
+     "kind": "removals",
+     "place": "common",
+     "parent": "tests",
+     "steps": [
+      "tray"
+     ],
+     "marks": []
+    },
+    {
+     "id": "common",
+     "kind": "steps",
+     "place": "common",
+     "parent": "removals",
+     "steps": [
+      "timer"
+     ],
+     "marks": []
+    },
+    {
+     "id": "option_b",
+     "kind": "steps",
+     "place": "option_b",
+     "parent": "common",
+     "steps": [
+      "glass"
+     ],
+     "marks": [
+      "migration"
+     ]
+    },
+    {
+     "id": "option_b-on-runtime",
+     "kind": "steps",
+     "place": "option_b",
+     "parent": "runtime:engine",
+     "parent_project": {
+      "dir": ".",
+      "ecosystem": "tin"
+     },
+     "steps": [
+      "probe"
+     ],
+     "marks": [
+      "runtime",
+      "migration"
+     ]
+    }
+   ],
+   "open": []
+  }
+ ]
+}

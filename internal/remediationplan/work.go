@@ -222,6 +222,14 @@ func (w Work) Check(r Record) error {
 		}
 		planned.Projects = append(planned.Projects, of)
 	}
+	for _, p := range w.Projects {
+		for _, request := range p.Requests {
+			if of := r.otherProject(p.name(), request.Unit); of != nil {
+				return fmt.Errorf("project %q (%s), unit %q: the plan has it in project %q (%s), so its entry belongs there",
+					p.Dir, p.Ecosystem, request.Unit, of.Dir, of.Ecosystem)
+			}
+		}
+	}
 	return w.fits(planned)
 }
 

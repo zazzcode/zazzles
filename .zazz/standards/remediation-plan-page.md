@@ -116,7 +116,9 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
 - **What it costs:** when one in the middle is closed, those above it must be built again without it, or closed too when they need it. So a change that the owner may
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
-  the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
+  the new runtime MUST NOT wait for it. Directories that take the runtime from one file, to one
+  version, share that pull request. Each of them MUST show its box, under one name, and it MUST count once. What follows from closing it MUST
+  be said for every directory that shares it. The page MUST NOT tell a reader to close it because one directory chose another option.
 - **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that was made and is not merged.
 - **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
 - **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person

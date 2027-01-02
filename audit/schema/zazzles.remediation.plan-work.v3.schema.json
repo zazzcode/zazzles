@@ -196,11 +196,12 @@
           "type": "string"
         },
         "reason": {
-          "description": "Why the plan does not have it. done: it was merged or not made. replaced: the plan has other steps under its id. not_needed: the plan does not have it. no_order: Audit has no order for the project now, so nobody knows.",
+          "description": "Why the plan does not have it. done: it was merged or not made. replaced: the plan has other steps under its id. duplicate: another pull request has or gets its place in the plan. not_needed: the plan does not have it. no_order: Audit has no order for the project now, so nobody knows.",
           "type": "string",
           "enum": [
             "done",
             "replaced",
+            "duplicate",
             "not_needed",
             "no_order"
           ]
@@ -209,6 +210,10 @@
           "description": "SHA-256 that names what it does: its kind, its steps with package, files and target versions, and the change of a runtime. By it a later plan that has the same one again is found. Do not change it.",
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "stated_file": {
+          "description": "The file whose runtime version it changes. Left out when the plan did not say it, and for a pull request without a change of a runtime. Two upgrades in different files are not the same. Do not change it.",
+          "type": "string"
         }
       },
       "additionalProperties": false

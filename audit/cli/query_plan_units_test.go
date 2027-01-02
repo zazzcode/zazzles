@@ -286,6 +286,68 @@ func TestQueryPlanSameFolder(t *testing.T) {
 	}
 }
 
+// sharedPlan is the saved record of two projects that take the runtime from one file, as one of today's.
+func sharedPlan(t *testing.T) []byte {
+	t.Helper()
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, get(t, "../../internal/remediationplan/testdata/shared-runtime.json")); err != nil {
+		t.Fatal(err)
+	}
+	return append(bytes.Replace(compact.Bytes(), []byte(algorithmIs(8)), []byte(algorithmIs(remediationplan.Algorithm)), 1), '\n')
+}
+
+// A pull request that two projects share is printed once in the whole list, under the project that has it. Who asks for the
+// other project gets it too, under the same name.
+func TestQueryPlanSharedRuntime(t *testing.T) {
+	parallel(t)
+	data := sharedPlan(t)
+	units := func(project, unit string) []string {
+		var out []string
+		for _, line := range printedPlan(t, data, project, unit) {
+			var got struct {
+				Kind, Dir, Ecosystem string
+				Unit, Runtime, Step  struct {
+					ID            string
+					Parent        string
+					ParentProject *remediationplan.ProjectName `json:"parent_project"`
+				}
+			}
+			if err := json.Unmarshal([]byte(line), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Kind == "project" {
+				continue
+			}
+			text := got.Kind + " " + got.Dir + " " + got.Ecosystem + " " + got.Unit.ID + got.Runtime.ID + got.Step.ID
+			if got.Unit.ParentProject != nil {
+				text += " on " + got.Unit.ParentProject.Dir + " " + got.Unit.Parent
+			}
+			out = append(out, text)
+		}
+		return out
+	}
+	first := []string{"unit . tin tests", "unit . tin common", "unit . tin runtime:engine on oven common", "unit . tin common-on-runtime"}
+	second := []string{"unit oven clay tests on . common", "unit oven clay removals", "unit oven clay common", "unit oven clay option_b",
+		"unit oven clay option_b-on-runtime on . runtime:engine"}
+	runtime := []string{first[2], "runtime . tin engine"}
+	for _, tc := range []struct {
+		project, unit string
+		want          []string
+	}{
+		{"", "", slices.Concat(first, second)},
+		{".", "", first},
+		{"oven", "", append(slices.Clone(second), first[2])},
+		{"", "runtime:engine", runtime},
+		{".", "runtime:engine", runtime},
+		{"oven", "runtime:engine", runtime},
+		{"oven", "common", []string{"unit oven clay common", "step oven clay timer"}},
+	} {
+		if got := units(tc.project, tc.unit); !slices.Equal(got, tc.want) {
+			t.Errorf("--project %q --unit %q:\n%s\nwant\n%s", tc.project, tc.unit, strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+		}
+	}
+}
+
 // Nothing of a plan is printed that is not proven. The refusal has the line of audit query validate.
 func TestQueryPlanRefuses(t *testing.T) {
 	const mine, other = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -412,5 +474,23 @@ func TestQueryPlanReadsOnly(t *testing.T) {
 	}
 	if read[planName] != 1 {
 		t.Errorf("the plan is read %d times", read[planName])
+	}
+}
+
+// The change of a runtime names the file of today's version. A release that somebody measured comes from no file, also when a
+// file names the same one. So such a project shares no pull request.
+func TestPlanNamesTheFileOfTheRuntime(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		name, file string
+		flags      []string
+	}{
+		{"a version file", ".nvmrc", nil},
+		{"the same release, measured", "", measuredFlags(t, "node", "18.19.0")},
+	} {
+		runtimes := savedPlan(t, nodeFixtureRun(t, "node-ordering", nil, tc.flags...)).Projects[0].Runtimes
+		if len(runtimes) != 1 || runtimes[0].StatedFile != tc.file {
+			t.Errorf("%s: %+v", tc.name, runtimes)
+		}
 	}
 }

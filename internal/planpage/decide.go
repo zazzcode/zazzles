@@ -358,7 +358,7 @@ func (p *project) secondCard() card {
 		c.Under = p.underCount(plan.PlaceOptionB)
 	}
 	places := p.columns()[1]
-	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, len(p.Units)))
+	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, p.count(p.Units)))
 	c.Rows = append(p.costRows(places, review), p.openRow(plan.PlaceOptionB))
 	return c
 }
@@ -425,18 +425,21 @@ func (p *project) raised(places ...string) []*group {
 
 // reviewText counts the planned pull requests of some places.
 func (p *project) reviewText(places []string, statement string, what noun) string {
-	count, onlyHere := 0, 0
+	count, onlyHere, there := 0, 0, ""
 	for _, g := range p.groupsIn(places...) {
-		count += len(g.units)
+		count += p.count(g.units)
 		if p.leftOutLater(g) {
-			onlyHere += len(g.units)
+			onlyHere += p.count(g.units)
+		}
+		if u := g.first(); !p.has(u) {
+			there = fmt.Sprintf(reviewThere, capital(p.short[u.ID]))
 		}
 	}
 	text := fmt.Sprintf(statement, what.count(count))
 	if onlyHere > 0 {
 		text = sentences(text, reviewForStop.of(onlyHere, onlyHere))
 	}
-	return text
+	return sentences(text, there)
 }
 
 // lineNotKnown says whether the versions leave open that a step crosses a line, by itself or with a package that it moves.
@@ -513,6 +516,9 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 				row.Text = sentences(row.Text, said[0])
 			}
 		}
+	}
+	if places[0] != plan.PlaceOptionB {
+		row.Text = sentences(row.Text, p.changesToo(places))
 	}
 	return row
 }

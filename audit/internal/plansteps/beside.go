@@ -610,17 +610,26 @@ func UpgradeWaits(base *facts.RuntimeBaseline) bool {
 		})
 }
 
+// statedFile is the file that states the version of today. It is empty for a measured release. It is false when the run
+// does not say what states the version, or names no file of the project.
+func statedFile(base *facts.RuntimeBaseline) (string, bool) {
+	if base.StatedBy == nil || base.Current == "" {
+		return "", false
+	}
+	if file := model.CleanTextUnbounded(base.StatedBy.File); base.StatedBy.File == "" || remediationplan.InProject(file) {
+		return file, true
+	}
+	return "", false
+}
+
 // statedBy says what states the version of today, and what names another one. It is nil when the run does not say it. A
 // file whose name does not print as a path is not named.
 func (b *shown) statedBy(base *facts.RuntimeBaseline) *remediationplan.StatedBy {
-	by := base.StatedBy
-	if by == nil || base.Current == "" {
+	file, named := statedFile(base)
+	if !named {
 		return nil
 	}
-	file, text := model.CleanTextUnbounded(by.File), model.CleanTextUnbounded(by.Text)
-	if by.File != "" && !remediationplan.InProject(file) {
-		return nil
-	}
+	text := model.CleanTextUnbounded(base.StatedBy.Text)
 	out := &remediationplan.StatedBy{File: file, Others: []remediationplan.InFile{}}
 	if base.Current != freshness.LineKey(base.Runtime, base.Current) {
 		out.Version = model.CleanTextUnbounded(base.Current)

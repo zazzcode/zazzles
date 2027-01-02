@@ -73,11 +73,6 @@ func (p *project) unit(id string) plan.Unit {
 	return p.Units[slices.IndexFunc(p.Units, func(u plan.Unit) bool { return u.ID == id })]
 }
 
-// stackedOn gives the planned pull requests right above another one.
-func (p *project) stackedOn(u plan.Unit) []plan.Unit {
-	return slices.DeleteFunc(slices.Clone(p.Units), func(above plan.Unit) bool { return above.Parent != u.ID })
-}
-
 // allAbove gives the planned pull requests above another one, also through others.
 func (p *project) allAbove(u plan.Unit) []plan.Unit {
 	on := map[string]bool{u.ID: true}
@@ -110,15 +105,19 @@ func (p *project) name(id string) {
 		}
 		g.title = p.titleOf(g)
 		for _, u := range g.units {
+			p.labels[u.ID] = fmt.Sprintf("%s-%d", id, len(p.labels)+1)
+			if !p.has(u) {
+				continue // it has its number in the project that has it
+			}
 			pull++
-			p.short[u.ID], p.labels[u.ID] = fmt.Sprintf(requestShortly, pull), fmt.Sprintf("%s-%d", id, len(p.labels)+1)
+			p.short[u.ID] = fmt.Sprintf(requestShortly, pull)
 			switch {
 			case !fork:
-				p.names[u.ID] = fmt.Sprintf(requestOf, pull, len(p.Units))
+				p.names[u.ID] = fmt.Sprintf(requestOf, pull, p.count(p.Units))
 			case place == plan.PlaceCommon:
 				p.names[u.ID] = fmt.Sprintf(requestInBoth, pull)
 			default:
-				of := len(slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return u.Place != place }))
+				of := p.count(slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return u.Place != place }))
 				p.names[u.ID] = fmt.Sprintf(requestInOne, p.stopName(place), pull, of)
 				p.short[u.ID] = p.names[u.ID]
 			}
@@ -241,7 +240,9 @@ func stepsAt(steps []plan.Step, place string) []plan.Step {
 }
 
 // waitingFor gives the steps that stand above a runtime, in the order of the record.
-func (p *project) waitingFor(g *group) []plan.Step { return p.stepsOfUnits(p.allAbove(g.first())) }
+func (p *project) waitingFor(runtime plan.Unit) []plan.Step {
+	return p.stepsOfUnits(p.allAbove(runtime))
+}
 
 // leftOutLater says whether a group is merged only when the owner stops after Phase 1.
 func (p *project) leftOutLater(g *group) bool {

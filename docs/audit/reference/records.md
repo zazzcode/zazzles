@@ -155,15 +155,17 @@ Composer or Python project has none. Use the page or the record. `audit report -
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 7 |
+| `algorithm` | The number of the rules that made the record. It is now 8 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
 | `identity.audit_run.data_sha256` | The [hash of the audit data](#the-hash-of-the-audit-data) |
 | `identity.facts_sha256` | The digest of what was taken from `findings.json`, `raw/run.json` and, for the packages that a release names as its peers, `raw/remediation-inputs.json.gz`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
-| `runtimes[]` | In a project: the change of a runtime, with its `line`, `target_line` and `line_status`. `upgrade` says [why](rules/runtime.md#runtime-target): `ended`, `within_limit` or `needed_by_step`. `line_eol` and `target_eol` are the ends of the two lines, and `newest` is the newest supported line with its `end`, when that is not the target. A record of an older build has none of these four |
+| `runtimes[]` | In a project: the change of a runtime, with its `line`, `target_line` and `line_status`. `upgrade` says [why](rules/runtime.md#runtime-target): `ended`, `within_limit` or `needed_by_step`. `line_eol` and `target_eol` are the ends of the two lines, and `newest` is the newest supported line with its `end`, when that is not the target. A record of an older build has none of these four. `stated_file` is the file that states the version. Left out when it is not known, and for a measured release, which comes from no file |
 | `units[]` | `parent` is the planned pull request that this one is stacked on. Without it, it is independent |
+| `units[].parent_project` | The `dir` and `ecosystem` of the project that has the `parent`. Left out when it is the unit's own project |
+| `units[].shared_with` | The other projects that the pull request of a runtime is for, because one `stated_file` states the version of all of them. Only the first project has the unit, and the others do not repeat it. Left out when no other project shares it |
 | `steps[].order_unknown` | The steps of which Audit does not know whether this one needs them. It is then stacked on one of them [as a precaution](../how-it-works.md#the-dependency-remediation-plan). Left out when there is none, and in records of an older build |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
 | `beside` | In a project: what the page shows beside the plan. Its fields are [below](#run-and-beside). No planning rule reads it |
@@ -217,15 +219,17 @@ saved plan was not changed.
 | `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
 | `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why: the work failed, it is held, or there was nothing to do |
 | `earlier[]` | Optional. What became of pull requests of earlier plans that this plan does not have, the newest first. `audit plan save` writes it. An entry has the fields of `requests[]`, and `title` is the one of the old page. When you write the pull request into `requests` again, the page leaves its entry here out, and the next `save` removes it |
-| `earlier[].reason` | `done`: it was merged or not made, and the plan did not ask for it any more. `save` leaves it here also when a later plan asks for the same, apart from the tests. `replaced`: the plan has other steps under its `unit`. `not_needed`: the plan does not have it. `no_order`: Audit has no order for the project now, so nobody knows |
+| `earlier[].reason` | `done`: it was merged or not made, and the plan did not ask for it any more. `save` leaves it here also when a later plan asks for the same, apart from the tests. `replaced`: the plan has other steps under its `unit`. `duplicate`: another pull request has or gets its place in the plan. `not_needed`: the plan does not have it. `no_order`: Audit has no order for the project now, so nobody knows |
 | `earlier[].does` | The SHA-256 that names what the pull request does: its kind, its steps with package, files and target versions, and the change of a runtime. By it `save` finds a pull request that a later plan has again. Leave it as it is |
+| `earlier[].stated_file` | Optional. The file whose runtime version the pull request changes. Two upgrades in different files are not the same. Leave it as it is |
 | `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
 
 **The list in the page is this record**, with an entry for each planned pull request. Audit fills it from the plan, or from
 `remediation-work.json` when that file is there.
 
 Audit refuses a file over 1 MiB, an unknown or repeated key, a unit in `requests` that the plan does not have, a project that the plan does not have without `earlier`, two entries for
-one unit. Two units can have one real pull request, such as the runtime that two projects share. Then their `url`, `state`, `tests` and number
+one unit. A unit with `shared_with` has one entry, in the project that has the unit. Audit refuses an entry for it in another project, and names the right one.
+Two units can have one real pull request, such as two updates that only work together. Then their `url`, `state`, `tests` and number
 are exactly the same, and Audit refuses anything else. Two addresses are also one when only capitals or a slash at the end differ.
 The message names a wrong key by its place: `projects/0/requests/3/note` is the note of the fourth entry of the first project.
 

@@ -74,9 +74,11 @@ fix, save that last audit too: the page then says so.
 <a id="when-work-on-an-earlier-plan-has-begun"></a>**When work on an earlier plan has begun,** `save` carries it over to the new plan, and says in one line how many entries still fit and how many do not:
 
 - **The new plan has the same pull request:** the entry stays as it is. Two are the same when they make the same change: the same packages, files and target versions, or
-  the same change of a runtime. The name that the plan gives them does not count.
+  the same change of a runtime in the same file. The name that the plan gives them does not count.
 - **The new plan does not have it:** the entry goes into the list `earlier` of the work file. The page shows it under "Pull requests of an earlier plan", with its link, its state and
   the reason. Audit closes and changes no pull request: closing one is your decision.
+- **Two entries have the same place in the new plan,** such as when two directories share one upgrade now: one that is open, ready or merged keeps its place before one that is
+  closed or not made. The other goes into `earlier`, and the page says that the plan has another pull request in its place.
 - **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed. Only one that is listed as `done`, because it was merged or not made, stays there, apart from the tests: the new plan needs it again, so it begins without an entry.
 - **It is merged or not made, and the new plan still asks for it:** the entry stays, and `save` names it. See whether the commit that Audit read has the merge. If not, audit one that has it. If it has, the change was lost again or did not help.
   For one that was not made, see whether its note still holds.
@@ -475,6 +477,24 @@ work: remediation-work.json was not used: it is about plan 1a2b3c4d5e6f, and rem
 
 A repository with several directories that have their own dependencies, such as a backend and a frontend, has one page.
 Each directory has its own part, with links at the top. The page does not add up their numbers.
+
+**Directories that take their runtime from one file share its upgrade.** An example is a backend and a frontend that run in the image
+of one `Dockerfile`. When Audit knows that file and both move to the same version, the plan has one pull request for it:
+
+- **It has a box in each directory,** with one name: "Pull request 3 of `.`, also for `frontend`". It counts only in the directory that
+  the name begins with. In the plan, the box of the other one has the link "See its state at `.`". After the work both boxes show the state.
+- **The tests of each must pass on the new version.** So the first pull request of the second directory is stacked on the
+  updates of the first one, and the upgrade is stacked on the updates of the last. The path of each later directory says so.
+- **Closing it counts in both.** "Decision required" names what you must close in each directory, and how many of its fixes are missing.
+- **Stopping early in one directory does not stop the upgrade.** Its card then says: "The Node version changes here too when pull request 3 is merged for `frontend`."
+- **For different versions there are two pull requests.** The higher version is stacked on the lower one, because both change the same line.
+  Each of them changes the version for all these directories, and its step names the others. When you close the higher one, you stay on the lower
+  version if that one is merged, or else on today's.
+- **With two options,** "Review and merge, in this order" also has the pull requests of other directories that come first, such as "#12 of `frontend`".
+
+If Audit does not know the file, each directory has an upgrade of its own. That is so too when you gave Audit a
+[measured release](maintenance.md#where-audit-looks-for-the-runtime-version), because it comes from no file. "Warnings requiring attention" then says that several
+parts raise it.
 
 A part without a plan says "No ordered plan." and why. The [record's reasons](../reference/records.md#remediation-plan)
 explain each case.

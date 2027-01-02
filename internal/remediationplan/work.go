@@ -62,18 +62,19 @@ const TimeForm = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-
 var (
 	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
-	earlierWhy  = []string{EarlierDone, EarlierReplaced, EarlierNotNeeded, EarlierNoOrder}
+	earlierWhy  = []string{EarlierDone, EarlierReplaced, EarlierDuplicate, EarlierNotNeeded, EarlierNoOrder}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	addressForm = regexp.MustCompile(AddressForm)
 	timeForm    = regexp.MustCompile(TimeForm)
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
-// Why an entry of an earlier plan stands in Earlier: its work ended, the plan has other steps under its ID, the plan does not
-// have it, or the project has no order now, so nobody knows.
+// Why an entry of an earlier plan stands in Earlier: its work ended, the plan has other steps under its ID, another entry has the
+// planned pull request that does the same, the plan does not have it, or the project has no order now, so nobody knows.
 const (
 	EarlierDone      = "done"
 	EarlierReplaced  = "replaced"
+	EarlierDuplicate = "duplicate"
 	EarlierNotNeeded = "not_needed"
 	EarlierNoOrder   = "no_order"
 )
@@ -111,11 +112,13 @@ type Request struct {
 }
 
 // Earlier is what became of a pull request of an earlier plan that the plan does not have, the newest first. Unit is its ID in
-// that plan, and Does names what it does, so that a later plan which has the same one again is found.
+// that plan, and Does names what it does, so that a later plan which has the same one again is found. StatedFile is the file whose
+// runtime version it changes, where the plan said it.
 type Earlier struct {
 	Request
-	Reason string `json:"reason"`
-	Does   string `json:"does"`
+	Reason     string `json:"reason"`
+	Does       string `json:"does"`
+	StatedFile string `json:"stated_file,omitempty"`
 }
 
 // Untouched is the entry of a planned pull request that nobody began.
@@ -221,6 +224,14 @@ func (w Work) Check(r Record) error {
 			of.Requests = append(of.Requests, Request{Unit: u.ID})
 		}
 		planned.Projects = append(planned.Projects, of)
+	}
+	for _, p := range w.Projects {
+		for _, request := range p.Requests {
+			if of := r.otherProject(p.name(), request.Unit); of != nil {
+				return fmt.Errorf("project %q (%s), unit %q: the plan has it in project %q (%s), so its entry belongs there",
+					p.Dir, p.Ecosystem, request.Unit, of.Dir, of.Ecosystem)
+			}
+		}
 	}
 	return w.fits(planned)
 }
@@ -328,6 +339,8 @@ func (e Earlier) problem() string {
 		return "it has no title"
 	case !sha256Form.MatchString(e.Does):
 		return "its does is no SHA-256 in small letters"
+	case e.StatedFile != "" && !InProject(e.StatedFile):
+		return fmt.Sprintf("its stated_file is %q", e.StatedFile)
 	}
 	return cmp.Or(outside(word{"reason", e.Reason, earlierWhy}), e.Request.problem())
 }

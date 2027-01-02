@@ -76,10 +76,30 @@ func (p *project) acrossLine() (warning, bool) {
 	return w, len(w.Lines) > 0
 }
 
-// raises says whether the plan of a project has a planned raise of a runtime. A project without a plan
-// has none, and a change of the build keeps the line.
-func raises(p plan.Project, name string) bool {
-	return p.NoPlan == nil && slices.ContainsFunc(p.Runtimes, func(r plan.Runtime) bool { return r.Name == name && r.Change == plan.ChangeRaise })
+// raised is how many projects have a planned raise of a runtime, and whether the file that states it is known for each.
+type raised struct {
+	parts int
+	known bool
+}
+
+// raisedIn counts the raises by the name of the runtime. A project without a plan has none, and a change of the build keeps
+// the line.
+func raisedIn(r plan.Record) map[string]raised {
+	out := map[string]raised{}
+	for _, p := range r.Projects {
+		of := map[string]bool{}
+		for _, rt := range p.Runtimes {
+			if p.NoPlan == nil && rt.Change == plan.ChangeRaise {
+				by, before := out[rt.Name]
+				by.known = (by.known || !before) && rt.StatedFile != ""
+				if !of[rt.Name] {
+					by.parts++
+				}
+				of[rt.Name], out[rt.Name] = true, by
+			}
+		}
+	}
+	return out
 }
 
 // runtimeWarning states each runtime: those that the plan changes, and those that it leaves.
@@ -92,8 +112,12 @@ func (p *project) runtimeWarning() (warning, bool) {
 			move = fmt.Sprintf(runtimeInNoPlan, runtimeMove(r))
 		}
 		w.Lines = append(append(w.Lines, line{Text: move}), p.runtimeLines(r)...)
-		if n := p.raising[r.Name]; p.NoPlan == nil && n > 1 && r.Change == plan.ChangeRaise {
-			w.Lines = append(w.Lines, line{Text: fmt.Sprintf(runtimeRaisedByParts, n)})
+		if by := p.raising[r.Name]; p.NoPlan == nil && by.parts > 1 && r.Change == plan.ChangeRaise {
+			statement := runtimeRaisedByParts
+			if by.known {
+				statement = runtimeRaisedKnown
+			}
+			w.Lines = append(w.Lines, line{Text: fmt.Sprintf(statement, by.parts)})
 		}
 	}
 	if p.Beside != nil {

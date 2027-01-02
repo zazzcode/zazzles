@@ -116,7 +116,12 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
 - **What it costs:** when one in the middle is closed, those above it must be built again without it, or closed too when they need it. So a change that the owner may
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
-  the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
+  the new runtime MUST NOT wait for it. Directories that take the runtime from one file, to one
+  version, share that pull request. Each of them MUST show its box, under one name, and it MUST count once. What follows from closing it MUST
+  be said for every directory that shares it. The page MUST NOT tell a reader to close it because one directory chose another option.
+- **A file that states a runtime changes it for every directory that takes it from there.** So each pull request that changes the file MUST name
+  the other directories. A card without that change MUST say that the version changes here too when the pull request is merged. Closing a higher version leaves
+  the lower one where that is merged, and the page MUST say so.
 - **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that was made and is not merged.
 - **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
 - **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
@@ -205,7 +210,7 @@ remediation writes the record since
 - **With two options the owner can choose one on the page** (owner decision, 2026-12-29). The choice stands there only when
   the work is finished and the pull requests exist, never on a plan. After it, each pull request says what to do:
   "review and merge" for those of the chosen option and of both, "close this one" for those of the other. The page lists
-  both in order. The choice stands where the path splits, directly above the two options. The other option turns grey, but
+  both in order. That list MUST also have each undecided pull request of another directory that stands below one of them, with its directory, and before it. The choice stands where the path splits, directly above the two options. The other option turns grey, but
   its links and "close this one" keep their color, and a line above it says to close its pull requests, to clean up.
   "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes no pull request. The sentence names no host.
 - Only a plain HTTPS address is a link. A number without a saved address is text.

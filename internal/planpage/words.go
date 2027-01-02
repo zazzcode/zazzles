@@ -237,22 +237,25 @@ const (
 	labelStop     = "If you stop"
 	labelOpen     = "Still open"
 
-	rootDirectory  = "Root directory"
-	directoryOf    = "%s directory"
-	projectAtTop   = "the project at the top of the repository (.)" // the folder "." alone would read as a full stop
-	projectIn      = "project %s"
-	requestOf      = "Pull request %d of %d"
-	requestShortly = "pull request %d"
-	requestInBoth  = "Pull request %d, in both options"
-	requestInOne   = "%s, %d of %d"
-	stepNumber     = "Step %d"
-	andLast        = "%s and %s"
-	andMore        = "%s and %d more"
-	withKind       = "%s (%s)" // two parts can stand in one directory
-	partHeading    = "%s · %s"
-	allOf          = "All %s"
-	savedCutMore   = "and %d more, which the saved list left out"
-	advisoriesMore = "%s, and %d more, which the saved list left out"
+	rootDirectory    = "Root directory"
+	directoryOf      = "%s directory"
+	projectAtTop     = "the project at the top of the repository (.)" // the folder "." alone would read as a full stop
+	projectIn        = "project %s"
+	requestOf        = "Pull request %d of %d"
+	requestShortly   = "pull request %d"
+	requestInBoth    = "Pull request %d, in both options"
+	requestInOne     = "%s, %d of %d"
+	requestOfProject = "%s of %s" // of another project of the page
+	requestShared    = "%s, also for %s"
+	stateShownAt     = "See its state at %s"
+	stepNumber       = "Step %d"
+	andLast          = "%s and %s"
+	andMore          = "%s and %d more"
+	withKind         = "%s (%s)" // two parts can stand in one directory
+	partHeading      = "%s · %s"
+	allOf            = "All %s"
+	savedCutMore     = "and %d more, which the saved list left out"
+	advisoriesMore   = "%s, and %d more, which the saved list left out"
 )
 
 var (
@@ -374,6 +377,7 @@ const (
 	reviewFirst = "%s, the first one for tests."
 	reviewMore  = "%s."
 	reviewTotal = "%d total for both phases."
+	reviewThere = "%s is also for this part, and counts there."
 )
 
 var reviewForStop = plural{"%d is only for a stop after Phase 1.", "%d are only for a stop after Phase 1."}
@@ -516,6 +520,11 @@ const (
 	runtimeFindFirst = "First find out which %s version runs. Name it in a version file, or measure it and pass it with %s. Then run Audit again."
 	evidenceOption   = "--runtime-evidence"
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
+	runtimeShared    = "%s also states the %s version of %s, so they share this pull request."
+	runtimeAgain     = "%s also states the %s version of %s, which goes to %s first. Both change the same line, so this pull request is stacked on that one."
+	runtimeAlso      = "This also changes the %s version of %s, which %s states too."
+	changesHere      = "The %s version changes here too when %s is merged."
+	changesHereFor   = "The %s version changes here too when %s is merged for %s."
 	upgradeOfRuntime = "the %s upgrade"
 	otherChange      = "the other change of %s"
 	shareOneRequest  = "%s are linked, so they share one pull request."
@@ -540,10 +549,11 @@ var (
 
 // How the pull requests of a part are merged. The last two places are filled with one of the statements below them.
 const (
-	stackedAll = "These are stacked branches and stacked pull requests."
-	mergeThen  = "Then %s."
-	mergeNow   = "Now %s."
-	buildAbove = "What is stacked on a closed one must be built again without it, before you merge it."
+	stackedAll       = "These are stacked branches and stacked pull requests."
+	headAfterAnother = "All of these come after %s: %s states the %s version of %s, and the tests of each must pass when it changes."
+	mergeThen        = "Then %s."
+	mergeNow         = "Now %s."
+	buildAbove       = "What is stacked on a closed one must be built again without it, before you merge it."
 
 	mergeOption          = "merge those of the option you choose, each after the one that it names"
 	mergeCommonAndOption = "merge the others of both options and those of the option you choose, each after the one that it names"
@@ -594,10 +604,15 @@ const (
 	mergeRuntime       = "the application runs on %s."
 	mergeSupported     = "%s gets security fixes until %s."
 	mergeNewest        = "%s gets them until %s."
+	shareElsewhere     = "%s for %s"
 	stayOnLine         = "you stay on %s %s."
 	stayOnUntil        = "you stay on %s %s, without security fixes after %s."
 	stayOnToday        = "you stay on the %s version of today."
 	stayOnBuild        = "you stay on the %s build of today."
+	stayOnLower        = "you stay on %s."
+	stayIfMerged       = "if %s is merged, you stay on %s."
+	stayIfNext         = "If not, and %s is merged, you stay on %s."
+	stayIfNot          = "If not, %s"
 	countsOnNew        = "Audit worked the counts of this part out for %s %s, so they can differ."
 	countsOnNewNoToday = "Audit worked the counts of this part out for %s %s and does not know the version of today, so they can differ."
 )
@@ -808,6 +823,7 @@ const (
 	runtimeChange        = "%s."
 	runtimeInNoPlan      = "%s: in no plan, so no pull request is planned for it."
 	runtimeRaisedByParts = "%d parts of this page raise it. Whether that is one change is not in the saved data."
+	runtimeRaisedKnown   = "%d parts of this page raise it. The path of each says whether they share one pull request."
 	runtimeNoMove        = "No change of %s is planned."
 	runtimeKeepsLine     = "Change the build, keep the line."
 	runtimeKeepsLineOf   = "Change the build, keep the line: line %s of %s, %s."
@@ -1030,6 +1046,7 @@ var testWords = map[string]string{
 var earlierWords = map[string]string{
 	plan.EarlierDone:      "Its work ended with an earlier plan. If the plan below asks for the same, it is needed again.",
 	plan.EarlierReplaced:  "The plan below has other changes in its place.",
+	plan.EarlierDuplicate: "The plan below has another pull request in its place.",
 	plan.EarlierNotNeeded: "The plan below does not need it.",
 	plan.EarlierNoOrder:   "Audit has no order for this project now, so whether it is still needed is not known.",
 }

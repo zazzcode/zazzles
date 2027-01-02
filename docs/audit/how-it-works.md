@@ -285,7 +285,8 @@ rest. All of them change the same lockfile, so after each merge the next one is 
 phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
 show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
 
-**4. The page.** Audit draws it from `remediation-plan.json`. Each planned pull request has one box. Every number is
+**4. The page.** Audit draws it from `remediation-plan.json`. Each planned pull request has one box, and [a shared runtime upgrade](guides/remediation-plan.md#several-directories-or-no-plan)
+one in each directory that it is for. Every number is
 from the saved run: the share of a phase or a step, such as "4 of the plan's 51 fixes", is shown only when all shares add
 up to the plan's total. What Audit does not know, the page says in words.
 

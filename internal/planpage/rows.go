@@ -49,8 +49,12 @@ func (p *project) rows() []rowView {
 
 func (p *project) row(g *group, u plan.Unit) rowView {
 	r := rowView{Name: p.names[u.ID], Title: p.titleOfRequest(g, u), Class: placeClass(u.Place), On: onToday, Clears: []line{{Text: fixesNothing}}}
-	if u.Parent != "" {
-		r.On = fmt.Sprintf(onRequest, inSentence(p.names[u.Parent]))
+	if on := p.at(u).below(); on.in != nil {
+		name := p.shortOf(on)
+		if below, found := p.seen(on); found {
+			name = inSentence(p.names[below.ID])
+		}
+		r.On = fmt.Sprintf(onRequest, name)
 	}
 	if p.leftOutLater(g) {
 		r.Note = onlyIfYouStop
@@ -91,15 +95,25 @@ func (p *project) titleOfRequest(g *group, u plan.Unit) string {
 	return fmt.Sprintf(titleMajorOf, listed(distinct(stepNames(steps).Items)))
 }
 
-// waitLines lists the steps that wait for a runtime, those of each part for themselves.
+// waitLines lists the steps that wait for a runtime, those of each part for themselves, and then those of the projects that
+// share its pull request.
 func (p *project) waitLines(g *group) []line {
-	var out []line
-	for _, part := range p.byPart(p.waitingFor(g)) {
-		n := len(part.steps)
-		out = append(out, line{Text: stepsWait.of(n, part.says, n), Names: p.namesOf(part.steps)})
+	out := p.waiting(g.first(), "")
+	for _, other := range p.sharers(g.first()) {
+		u, _ := other.seen(p.at(g.first()))
+		out = append(out, other.waiting(u, fmt.Sprintf(saysPart, other.called))...)
 	}
 	if len(out) == 0 {
 		return []line{{Text: noStepNeeds}}
+	}
+	return out
+}
+
+func (p *project) waiting(runtime plan.Unit, where string) []line {
+	var out []line
+	for _, part := range p.byPart(p.waitingFor(runtime)) {
+		n := len(part.steps)
+		out = append(out, line{Text: stepsWait.of(n, where+part.says, n), Names: p.namesOf(part.steps)})
 	}
 	return out
 }

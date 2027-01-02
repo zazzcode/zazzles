@@ -121,12 +121,18 @@ type project struct {
 	names   map[string]string // the name of each planned pull request, by its ID
 	short   map[string]string // the same without how many there are
 	labels  map[string]string // the place on the page where its label stands
-	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
+	raising map[string]raised // the projects with a planned raise of a runtime, by its name
 	looked  string            // when Audit looked, "" when it is not saved
 	id      string            // its place on the page
 	// entries has what the record of the work says of each planned pull request, by its ID, and requests has those that
 	// were begun. Both are nil before the work.
 	entries, requests map[string]plan.Request
+	// Units are those of the project alone, with the one that another project has for both. spots says where the record has each
+	// one, and line has the projects whose pull requests stand on each other. See shared.go.
+	spots  map[string]spot
+	line   []*project
+	saved  []plan.Unit // those that the record has in this project
+	called string      // the project inside a sentence
 }
 
 type stepKey struct{ place, id string }
@@ -144,17 +150,12 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 	if run := r.Identity.AuditRun; run != nil {
 		v.Run = []string{fmt.Sprintf(auditRun, code(run.ID)), fmt.Sprintf(runMade, moment(run.GeneratedAt)), w.checkout(run.Worktree)}
 	}
-	raising := map[string]int{}
-	for _, p := range r.Projects {
-		for _, rt := range p.Runtimes {
-			raising[rt.Name] = len(slices.DeleteFunc(slices.Clone(r.Projects), func(o plan.Project) bool { return !raises(o, rt.Name) }))
-		}
-	}
+	raising := raisedIn(r)
 	shares := map[bool]bool{} // by whether an option has them
+	var all []*project
 	for i, p := range r.Projects {
-		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising,
+		in := &project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising,
 			id: fmt.Sprintf("p%d", i+1), entries: writtenOf(work, p)}
-		in.requests = begun(in.entries)
 		if r.Run != nil && r.Run.AssessedAt != nil {
 			in.looked = *r.Run.AssessedAt
 		}
@@ -165,12 +166,21 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 			in.steps[stepKey{s.Place, s.ID}] = s
 			in.counts[stepsLike{s.Place, isForced(s)}]++
 		}
-		in.groups = in.group()
+		all = append(all, in)
+	}
+	join(r, all)
+	for _, in := range all {
+		in.requests, in.groups = begun(in.entries), in.group()
 		in.name(in.id)
+	}
+	for _, in := range all {
+		in.nameShared()
+	}
+	for _, in := range all { // A pull request can stand on one of any project, so all have their names now.
 		v.Projects = append(v.Projects, in.view(in.id))
-		v.List.add(&in)
+		v.List.add(in)
 		if in.hasShares() {
-			shares[p.Shape == plan.ShapeFork] = true
+			shares[in.Shape == plan.ShapeFork] = true
 		}
 	}
 	if i := slices.IndexFunc(v.Projects, func(p projectView) bool { return p.Stack != nil }); i >= 0 {

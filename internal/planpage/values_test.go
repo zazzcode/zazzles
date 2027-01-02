@@ -397,6 +397,8 @@ func TestWhatStaysOpenBeforeARuntime(t *testing.T) {
 	has(t, "only a lowest version", firstPart(t, lowest, "-open"), "What stays open was worked out for Python 3.9.x, the lowest version that the project allows. "+
 		"For these the plan also has a step that waits for the change of Python: zz-tool 1.0.0, zz-web 1.0.0")
 
+	lacks(t, "worked out for another line", firstPart(t, changed(t, lowest, func(b *plan.Beside) { b.JudgedOn.Line = ptr("3.13") }), "-open"), "the lowest version that the project allows")
+
 	// In a fork a package that is open after Option B only is not that of a step of Option A. Another
 	// version and another runtime are not those of the step either.
 	step := func(id string, change ...func(*plan.Step)) plan.Step { return madeStep(id, append(change, waits)...) }

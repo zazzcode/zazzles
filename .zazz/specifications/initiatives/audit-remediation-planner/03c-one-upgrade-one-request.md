@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the branch before
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03c-1 is built on `planner-one-upgrade` and not reviewed. [The table](#existing-tests-and-saved-outputs-that-change) waits for the owner's word. 03c-3 is a draft
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03c-1 is built on `planner-one-upgrade` and not reviewed. [The table](#existing-tests-and-saved-outputs-that-change) waits for the owner's word. 03c-3 is built on `shared-runtime-request` and repaired after review pass 1. [What the build decided](#built-03c-3-on-2027-01-01)
 **Follows:** [03b](03b-page-form.md), [09a](09a-page-after-the-work.md), and [03f-0, 03f-1 and 03f-4](03f-runtime-sources.md#the-slices). [03f-5](03f-runtime-sources.md#the-slices) comes after
 **Mockup:** [maple-shop](mockups/runtime-near-eol-maple-shop.html)
 
@@ -244,8 +244,8 @@ So there is no optional one. Each has a number, and `group.optional` goes.
 | `parent_project` | A unit | The project of `parent`, when that is another one |
 | `order_unknown` | A step | The IDs of steps for which D-1 knows no answer. Comes with 03c-1, the other three with 03c-3 |
 
-`Build` places each project as today and then joins them in a second pass. `Check` does the same, so it still proves each record from its own inputs. **`algorithm` rises from 3 to 4**, because
-the same evidence gives other bytes. (03f-4 took 3.) The schema stays v1: the fields are optional.
+`Build` places each project as today and then joins them in a second pass. `Check` does the same, so it still proves each record from its own inputs. **`algorithm` rises from 3 to 4** with 03c-1, because
+the same evidence gives other bytes. (03f-4 took 3.) With 03c-3 it rises from 7 to 8. The schema stays v1: the fields are optional.
 
 **Unit IDs.** A single major upgrade keeps `option_b` or `option_b-on-runtime`. With more than one group in a place, each is `major:<place>:<ID of its first step>`. The kind stays
 `steps`. 09a ties the record of the work to the plan by its hash, so an ID must be unique in one plan only. A shared unit is named there once, under its own directory.
@@ -256,6 +256,31 @@ the same evidence gives other bytes. (03f-4 took 3.) The schema stays v1: the fi
 - "of 21" counts the units of the directory, the runtime included. A shared runtime is a box in each directory, with the same name in both: "Pull request 3 of `.`, also for `frontend`". It
   counts in the first one only, so the total for the repository is the number of real pull requests.
 - Phases do not change. Each major upgrade is in Phase 2, and "stop after Phase 1" means what it means today.
+
+### Built: 03c-3, on 2027-01-01
+
+Each line here is decided by the implementer on 2027-01-01, and those on living entries, two targets, cards and the merge list by the lead on 2027-01-02, after review pass 1. The owner has not seen any of them yet.
+
+| Subject | What was built, and why |
+|---|---|
+| `algorithm` | 7 → 8. D-5 was written when it was 3, and other slices took 4 to 7. This slice raises it once |
+| The runtime that is shared | One with a known `stated_file` and a known target. For a change of the build, the target has its line and its publisher. An unknown file or target shares nothing |
+| A measured release | It comes first since [03f-3](03f-runtime-sources.md#built-03f-3-on-2027-01-01), and from no file. D-5 asks for the file of `stated_by`, so a project with one shares nothing, also when a file that both projects have stands beside it. Nobody knows then which file sets the version that runs |
+| One line for each project | The first pull request of a project can stand on one other project only. So a project joins one line, with the first of its runtimes that can be shared. Audit plans at most one runtime for a project today, so nothing is lost |
+| A project without a change of the runtime | It is not linked, although its runtime comes from the same file: its plan says nothing of the new version. This can matter for a directory whose updates need nothing and whose support date is not read |
+| Who has the entry of the work | The project that has the unit. `Check` refuses an entry in another one, and names the right one. When a new plan shares a runtime that had several entries, one that lives (`merged`, `ready`, `open`) has the place before one that is `closed` or `not_made`. The order of the record decides only between equals. The others go to `earlier` with the new reason `duplicate`: another one has its place ([D-4 of 00](../scan-remediation/00-plans-folder.md#d-4-audit-carries-the-work-over-00b)) |
+| The same upgrade | One in the same file, in whichever project the new plan has it. Two upgrades in different files are not the same, also when they go to the same version: the next audit would find today's version again. So an entry of `earlier` has its `stated_file` too. When one plan does not say the file, the entry stays with its own project, as before, and one with a known file comes before it. **Limit:** a plan that does not say the file also makes an entry of `requests` forget it. (After review passes 2 and 3) |
+| A new plan without sharing | The entry goes to the project whose version still comes from that file. When none does, it is `replaced` in the project that had it, and the Agent brings its draft up to the new file |
+| Two drafts and one planned pull request that does something else | The first one is `replaced`, and the others are `duplicate`. So the Agent changes one draft and not two |
+| An `open` or `ready` draft that more projects share now | The Agent sets it back to `open` and runs the tests of each. Audit cannot know which tests ran |
+| Two targets in one file | Each of the two pull requests names every other directory whose version it changes. Closing the higher one leaves the version of the lower one if that is merged, or else today's. The Agent runs the tests of every project on that file, on both drafts |
+| A card that leaves the runtime as it is | It says that the version changes here too when a pull request for another directory is merged. So Option A, and the card of Phase 1, no longer promise today's version |
+| "Review and merge, in this order" | The list follows the parents: each undecided pull request below one of its members stands before it, also one of another directory, which has its name beside it. One that nobody began has no number and is not in the list |
+| The names | "pull request 3 of `.`" is the short name in sentences of another directory. Two projects in one directory get their ecosystem in brackets. The names of D-6 stay |
+| The box in the second directory | On the page of a plan it has no state, but a link to the box that shows it. The list at the beginning of the page has one entry for one pull request, and its script fills one box. So the script, and with it the published pages, stay as they are |
+| What falls when the runtime is closed | What needs it, in every directory that shares it. The rule of [04b D-8](04b-plan-and-work-files.md) goes across directories: one in the second directory that has to be closed counts as closed, and what stands on it is built again without both. Nothing falls when the runtime was not made |
+| Two options | A shared runtime is not among those to close when its option is not chosen, because the other directory can want it. Its box keeps its state |
+| The warning "N parts of this page raise it" | Its second sentence is now "The path of each says whether they share one pull request." where the file of each is known |
 
 ### D-7 — gh-stack
 
@@ -364,13 +389,22 @@ What changes against its base, `planner-python-set-page`. New tests are not list
 
 ### Slice 03c-3: the shared runtime
 
-Not tried: `stated_by` of 03f is not in the code yet.
+Corrected after the build (decided by the implementer on 2027-01-01, not yet seen by the owner). The first version said that no saved output changes. That did not count the rise of `algorithm`, which D-5
+asks for, and a saved runtime has a file since 03f-1. No unit of a sample changed.
 
 | Test or file | Exact change |
 |---|---|
-| The schema of the plan in `audit/schema/`, its copy in `docs/audit/schema/`, the draft in `internal/remediationplan/testdata/` | The three optional fields. `order_unknown` comes already with 03c-1 |
-| A new record in `internal/remediationplan/testdata/records/`, made up | Two directories, one file |
-| Existing tests and saved outputs | None by the rule: no saved project has a file for its runtime, and without one nothing is shared. When a run shows another one, stop |
+| The schema of the plan in `audit/schema/`, its copy in `docs/audit/schema/`, the draft in `internal/remediationplan/testdata/` | The three optional fields. `order_unknown` came with 03c-1 |
+| `internal/remediationplan/testdata/shared-runtime.json` | **New,** made up: two directories of different ecosystems, one file. It stands beside the folder `records/`, because `TestSwappingTheEcosystemLabelChangesNoResult` and `TestRecordsWrittenByHand` read that folder as records of one ecosystem |
+| `internal/planpage/testdata/records/`, 7 files, and `work/verademo.json` | `algorithm` 7 → 8. In python-eol-plan also `stated_file` |
+| `internal/planpage/testdata/work/`, 3 files `*.work.json` | `plan_sha256` |
+| `audit/internal/plansteps/testdata/python-eol-plan/plan.jsonl` | `stated_file` |
+| `audit/testdata/remediation-plan/expected/8/` | **New:** three records, written by `TestPlanBytesChangeOnlyWithAlgorithm` with `-update`. Folders 1 to 7 stay |
+| `TestQueryPlan…`, the case "future version" in `audit/cli/query_plan_test.go` | The number that no build knows yet: 8 → 9 |
+| `TestInstallPlanRules` and `TestInstallPlanProgress` in `agent/install` | Six more sentences of three cards. None that stood there before this slice goes |
+| `TestAnEntryComesBack` in `internal/remediationplan` | The reason of a closed entry beside a new one for the same change: `replaced` → `duplicate` |
+| `zazzles.remediation.plan-work.v3.schema.json` in `audit/schema/` and its copy in `docs/audit/schema/` | One more value of `reason`: `duplicate`. Version 3 is not released |
+| Published samples and mockups | None |
 
 ### What the first trial could not tell, and what the build showed
 
@@ -383,16 +417,16 @@ Not tried: `stated_by` of 03f is not in the code yet.
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
 | 03c-1 | `planner-one-upgrade` | The last slice before it in [the order](implementation-plan.md), 13-1 | 57 counted, 22 fixtures, 1 mirror | The owner's word on the table, then the mockups approved | Each major upgrade is alone, unless a fact links it. Each box has one of two labels |
-| 03c-3 | `planner-shared-runtime` | 03f-5 | 14, 2 fixtures, 1 mirror | `stated_by` of 03f-1 | One runtime request for two directories |
+| 03c-3 | `shared-runtime-request` | 03f-3, the last slice before it | 46 counted, 17 fixtures, 2 mirrors | `stated_by` of 03f-1 | One runtime request for two directories |
 
 **Build order:** 03e, 03d-1, 03f-0, 03f-1, 03f-4, 13, then 03c-1 with 03c-2 in one pull request, 03f-2, 03f-5, and last 03c-3. The names 03c-1 and 03c-2 were the planner and the labels; [the table](#existing-tests-and-saved-outputs-that-change) says why they are one. The shared runtime keeps the number 03c-3.
 
-03c-1 is counted, 03c-3 is an estimate. 03c-1 is over the warning of 50 in [PR slices](../../../standards/pr-slices.md) and under the limit of 75. The three guides of Audit can be a slice of their own, after it: then 54 are left. The peers and the other facts of `needs` cannot go first without another change of `algorithm`.
+Both are counted. 03c-1 is over the warning of 50 in [PR slices](../../../standards/pr-slices.md) and under the limit of 75. The three guides of Audit can be a slice of their own, after it: then 54 are left. The peers and the other facts of `needs` cannot go first without another change of `algorithm`.
 
 | Slice | Files |
 |---|---|
 | 03c-1 | `internal/remediationplan/units.go`, `place.go`, `check.go`, `build.go`, `record.go`, three tests · `audit/internal/plansteps/links.go`, `actions.go`, `plansteps.go`, two tests · `audit/cli/plan_peers.go`, which reads the peers, `plan_output.go`, `candidate_evidence.go`, `query_bundle.go`, three tests · `internal/planpage/stack.go`, `groups.go`, `path.go`, `rows.go`, `work.go`, `decide.go`, `view.go`, `words.go`, `page.html`, `page.css`, ten tests · the schema · seven mockups and their README · the documents below |
-| 03c-3 | `internal/remediationplan/build.go`, `check.go`, `record.go`, a new test · `plansteps.go` · `internal/planpage/path.go`, `groups.go`, `words.go`, tests · the schema · the documents below |
+| 03c-3 | `internal/remediationplan/shared.go` (new), `build.go`, `carry.go`, `check.go`, `record.go`, `work.go`, a new test · `plansteps.go`, a new test · `audit/cli/query_plan_units.go`, two tests · the schema of the work file · `internal/planpage/shared.go` (new), `stack.go`, `path.go`, `groups.go`, `rows.go`, `work.go`, `decide.go`, `list.go`, `view.go`, `warnings.go`, `words.go`, `page.html`, a new test · the cards `stack.md`, `dependencies.md` and `recovery.md` · the schema · the documents below |
 
 **Documents that the build brings up to date:**
 
@@ -448,11 +482,11 @@ contradicts itself. Forks in which a third step needs two upgrades of the common
 | 10 | 03c-1 | Need, choice and precaution each give their own words | `TestEachStackHasItsReason`: one made plan for each. `TestNoPackageStandsOnItself` |
 | 11 | 03c-1 | After the work, the cases of D-4 give their words. The head, the box and the decision say the same of a closed one | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestAWholePullRequestFalls`, `TestTheHeadSaysWhatTheBoxesSay` |
 | 12 | 03c-1 | The page names no host and no tool, and explains "stacked" once | `TestStackedIsExplainedOnce` |
-| 13 | 03c-3 | Same file and target: one unit, a box in both directories, counted once | A made record with two directories |
-| 14 | 03c-3 | Other file, or no file known: two units. Other target: two, stacked | The same |
-| 15 | 03c-3 | No update stands on the runtime. Without the runtime only what waits for it falls | The same |
-| 16 | 03c-3 | A record with a wrong `shared_with` or `parent_project` is refused | `check_test.go` |
-| 17 | All | Another ecosystem name with equal facts gives equal units | A table test over the ecosystems |
+| 13 | 03c-3 | Same file and target: one unit, a box in both directories, counted once | `TestProjectsShareTheRuntimeOfOneFile`, `TestEachProjectSeesTheSharedRuntime`, `TestASharedRuntimeIsReplayed`. In `planpage`: `TestSharedRuntimeOnThePage`, `TestThreeDirectoriesOnOneFile`, `TestSharedRuntimeInTheList`, `TestSharedRuntimeInRandomPages`, `TestMergeListAcrossDirectories` |
+| 14 | 03c-3 | Other file, or no file known: two units. Other target: two, stacked | `TestWhatIsNotShared`, `TestTwoTargetsOfOneFileStandOnEachOther`. For a measured release `TestAMeasuredRuntimeIsNotShared` in `plansteps` and `TestPlanNamesTheFileOfTheRuntime` in `audit/cli`. In `planpage`: `TestTwoTargetsOnThePage`, `TestWhatClosingTheHigherTargetLeaves`, `TestTheRuntimeChangesHereToo`, `TestNoSharedRuntimeWithoutAFile` |
+| 15 | 03c-3 | No update stands on the runtime. Without the runtime only what waits for it falls | `TestSharedRuntimeInRandomPlans`. In `planpage`: `TestSharedRuntimeAfterTheWork`, `TestWhatNeedsAClosedSharedRuntimeCountsAsClosed` |
+| 16 | 03c-3 | A record with a wrong `shared_with` or `parent_project` is refused | `TestCheckRefusesAWrongShare` |
+| 17 | All | Another ecosystem name with equal facts gives equal units | `TestSharingAsksNoEcosystem` |
 
 ## Order of work and stop conditions
 

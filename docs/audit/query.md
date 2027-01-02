@@ -253,7 +253,7 @@ as a whole, and a single step does not always hold alone. Every line has `kind`,
 | `kind` | Printed | Value |
 |---|---|---|
 | `project` | In the list | `plan_sha256`, the SHA-256 of the file, which a [record of the work](reference/records.md#the-record-of-the-work) names. `shape`, `open`, and `no_plan` when the project has no order |
-| `unit` | In both | One planned pull request. `parent` is the one that it is stacked on, and `steps` has the IDs of its steps |
+| `unit` | In both | One planned pull request. `parent` is the one that it is stacked on, in the project that `parent_project` names if it is another one. `steps` has the IDs of its steps |
 | `stays_open` | In the list | Affected packages that no step repairs, with the reason and the way on |
 | `runtime` | With `--unit` | The runtime that the unit changes, if it changes one |
 | `step` | With `--unit` | One change, with its edits and commands |
@@ -266,6 +266,10 @@ The values stand as they are in the file. `audit query schema remediation-plan` 
 
 An ID is unique only in its project. If several projects have the unit, each is printed, so use `--project` to get one. When one
 folder holds two projects, such as npm and Composer, `ecosystem` tells them apart. An unknown ID exits 2 with `unknown_unit`.
+
+Projects that take their runtime from one file [can share its pull request](guides/remediation-plan.md#several-directories-or-no-plan).
+The list prints it once, with the other projects in `shared_with`. With `--project`, also for one of these others, it is printed
+after the project's own units, and `dir` and `ecosystem` name the project that has it.
 
 **With `--bundle`, each call first proves the plan** as [`validate`](#remediation-plan-record) does. If it is not proven, nothing of it is printed, and the call exits 3:
 

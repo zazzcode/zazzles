@@ -400,6 +400,7 @@ func (p *planner) raise(source, target string) {
 	base := cmp.Or(p.Candidates.Runtime, &facts.RuntimeBaseline{})
 	r := remediationplan.Runtime{ID: name, Name: name, Change: remediationplan.ChangeRaise, Line: lineLike(base.Current, target),
 		LineStatus: remediationplan.StatusUnknown, TargetLine: target, PublisherStatus: remediationplan.StatusUnknown, Source: source}
+	r.StatedFile, _ = statedFile(base)
 	// A run of an older build does not say why it has the upgrade, and its plan stays as it was.
 	if upgrade := cmp.Or(base.Upgrade, p.RuntimeDue); upgrade != "" {
 		r.Upgrade, r.LineEOL, r.TargetEOL = upgrade, base.CurrentEOL, base.RecommendedEOL

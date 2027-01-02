@@ -171,6 +171,7 @@ No byte of a plan, a report or a page changes, and `algorithm` stays.
 
 ## Not verified
 
-- No Agent has worked with these texts yet. Row 8 is that proof.
+- The three Agents of row 8 worked with the cards before the corrections of 2027-01-01. No Agent has followed those corrections yet.
+- No Agent has made a repair with these texts yet: row 8 is about the plan that it names.
 - Whether the commands of 22 refreshes, one after another, leave the same lockfile as one command for all. The round looks at it.
 - A plan with two options: no sample has one before 07.

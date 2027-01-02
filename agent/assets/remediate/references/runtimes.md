@@ -9,8 +9,9 @@ making changes, including both dependency scopes and their original advisory IDs
 ## Start from Audit's lifecycle evidence
 
 - Run `audit query runtime --bundle DIR` on the baseline capture and read
-  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or in
-  `coverage` where `inventory` refuses the project. Each row names the project, runtime, environment and context,
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or for
+  Python and Composer projects in `coverage`. An npm, pnpm or Yarn project in a repository that `inventory` refuses has neither. There, the
+  plan's unit of kind `runtime` and the rows of `audit query runtime` decide. Each row names the project, runtime, environment and context,
   its status (`supported`, `ending`, `eol` or `unknown`), end dates and the
   suggested target, its reason and the fallback from the saved schedule.
   With a companion, use its lock-aware `runtime.recommended`,

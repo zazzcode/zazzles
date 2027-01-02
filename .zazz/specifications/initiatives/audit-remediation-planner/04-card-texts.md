@@ -183,8 +183,7 @@ one package at a time. Keep the whole folder unchanged: it is the evidence from 
 
 ````text
    package manager. Then, for confirmed end of
-   life, make the runtime upgrade the first implementation layer for the work that needs the new version. The
-   plan's other updates stand below it. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
    measure the release first. Hold only `dependent` actions until the layer is verified.
@@ -355,7 +354,7 @@ class this way:
 **Proposed:**
 
 ````text
-Take the projects in the order in which the query prints them. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
 merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
@@ -753,7 +752,7 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 | What `audit query plan` says | Next step |
 |---|---|
-| `plan_absent` | The plan is not there. If the plans folder still has `remediation-work.json`, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without a work file, [run Audit](dependencies.md#run-audit) and save its plan |
+| `plan_absent` | The plan is not there. If the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without entries, [run Audit](dependencies.md#run-audit) and save its plan |
 | `plan_not_usable` | `message` says what is wrong. If the plan was changed, take it from Git, or run `audit plan save` again with the audit that it came from: both keep the work file. If the work file has a mistake, correct it. Never delete it |
 | `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
 | `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
@@ -1443,11 +1442,12 @@ New:
 
 ````text
    inspect, passing the repository so a Yarn project's committed settings are read. If `inventory` refuses the
-   repository because it also has Python or Composer projects, use `coverage` and
-   [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) for all its projects.
+   repository because it also has Python or Composer projects, use `coverage` for those. It does not read the npm, pnpm and
+   Yarn projects, also when it ends with exit 0. For them, use the saved plan and `audit query runtime`, and write in the work record that
+   their strict check was not possible. [Prove a fix](ecosystems/supervised-trials.md#prove-a-fix) with `audit compare` in all of them.
 ````
 
-**Why:** `inventory` refuses such a repository, for example capital. No card said what to do then.
+**Why:** `inventory` refuses such a repository, for example capital. No card said what to do then. Review pass 3: `coverage` reads only the Python and Composer projects, so it can end with exit 0 although another project was never read.
 
 ### The place of the runtime
 
@@ -1462,8 +1462,7 @@ Old:
 New:
 
 ````text
-   life, make the runtime upgrade the first implementation layer for the work that needs the new version. The
-   plan's other updates stand below it. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
 ````
 
 `agent/assets/remediate/references/runtimes.md`
@@ -1495,10 +1494,10 @@ Make one draft for each unit, in their order, under
 New:
 
 ````text
-Take the projects in the order in which the query prints them. Make one draft for each unit, in their order, under
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under
 ````
 
-**Why:** No card said which project comes first.
+**Why:** No card said which project comes first. Review pass 3: a runtime that projects share stands on the last of them.
 
 ### A fix that is only too new
 
@@ -1552,8 +1551,9 @@ Old:
 New:
 
 ````text
-  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or in
-  `coverage` where `inventory` refuses the project. Each row
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or for
+  Python and Composer projects in `coverage`. An npm, pnpm or Yarn project in a repository that `inventory` refuses has neither. There, the
+  plan's unit of kind `runtime` and the rows of `audit query runtime` decide. Each row
 ````
 
 **Why:** `inspect` does not work for Composer and Python, and for npm the Agent did not find it in `coverage`.
@@ -1634,7 +1634,7 @@ Old:
 New:
 
 ````text
-| `plan_absent` | The plan is not there. If the plans folder still has `remediation-work.json`, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without a work file, [run Audit](dependencies.md#run-audit) and save its plan |
+| `plan_absent` | The plan is not there. If the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without entries, [run Audit](dependencies.md#run-audit) and save its plan |
 ````
 
 Old:

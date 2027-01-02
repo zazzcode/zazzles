@@ -77,8 +77,9 @@ versions.
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
    inspect, passing the repository so a Yarn project's committed settings are read. If `inventory` refuses the
-   repository because it also has Python or Composer projects, use `coverage` and
-   [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) for all its projects.
+   repository because it also has Python or Composer projects, use `coverage` for those. It does not read the npm, pnpm and
+   Yarn projects, also when it ends with exit 0. For them, use the saved plan and `audit query runtime`, and write in the work record that
+   their strict check was not possible. [Prove a fix](ecosystems/supervised-trials.md#prove-a-fix) with `audit compare` in all of them.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
@@ -87,8 +88,7 @@ versions.
 2. Make the [tests work](tests.md) before the first upgrade. Then
    [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
    package manager. Then, for confirmed end of
-   life, make the runtime upgrade the first implementation layer for the work that needs the new version. The
-   plan's other updates stand below it. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
    measure the release first. Hold only `dependent` actions until the layer is verified.
@@ -288,7 +288,7 @@ details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
 
-Take the projects in the order in which the query prints them. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
 merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):

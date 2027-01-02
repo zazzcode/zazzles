@@ -36,7 +36,7 @@ The repository's own review and authorization rules still apply.
    the implementation. Record planned size or depth exceptions with reasons.
 3. Obtain independent review of the design and its review-unit plan and pin
    the reviewed revision.
-   For an end-of-life runtime, plan the upgrade before package changes.
+   For an end-of-life runtime, plan the upgrade together with the package changes, in the order of Audit's plan.
    The draft PR is the owner review gate. Implement and test authorized
    proposals without prior owner approval unless explicit target rules
    require it. Preserve required human reviews and signed decision gates.

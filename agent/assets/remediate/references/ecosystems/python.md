@@ -13,11 +13,11 @@ digest cannot authenticate a compiler. A result from generated pins stays
 [unsigned](supervised-trials.md) until a trusted issuer binds the committed inputs, compiler, options, environment,
 outputs and scopes.
 
-After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, upgrade the Python
-version, write down the full installed list, then upgrade packages. Each section below
-is one of them. **With a plan,** its updates come before the Python version, because they were chosen for today's
-version, and only updates that need the new version come after it. Then the full list comes last, and packages that only the list names
-are upgraded on it.
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, make the plan's updates, upgrade the
+Python version, make the updates that need it, and write down the full installed list. Packages that only the list names
+are upgraded on it. The plan's updates come before the Python version, because they were chosen for today's version. **Without a
+plan,** upgrade the Python version and write down the list first, and then upgrade packages. If the new Python version is held, write
+the list down on today's version. The sections below explain the steps.
 
 ## Find what nothing uses
 

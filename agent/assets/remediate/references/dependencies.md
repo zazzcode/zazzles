@@ -24,12 +24,12 @@ nothing, use the commit that it read:
 
 ```sh
 ./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
-  --scope all --remediation-facts --package-freshness --no-input
+  --publisher-advisories --scope all --remediation-facts --package-freshness --no-input
 ```
 
-Add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it, and
-[use its result](publisher-advisories.md#let-audit-look-first). For a Python or
-Composer project, repeat the command with `--scope prod` and another folder.
+[Use the publishers' advisories](publisher-advisories.md#let-audit-look-first) that it finds. To an audit that you start in another
+way, add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it. For a Python or
+Composer project, repeat the command with `--scope prod` and the folder `.zazzles/runs/audit-before-prod`.
 
 Open `digest.md` in the output folder first: it has the verdict and what is left open. The
 plan is `remediation-plan.json`, and [Apply a plan row](#apply-a-plan-row) says how to
@@ -76,7 +76,9 @@ versions.
    [recommendation evidence](recommendations.md). Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
-   inspect, passing the repository so a Yarn project's committed settings are read.
+   inspect, passing the repository so a Yarn project's committed settings are read. If `inventory` refuses the
+   repository because it also has Python or Composer projects, use `coverage` and
+   [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) for all its projects.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
@@ -85,7 +87,8 @@ versions.
 2. Make the [tests work](tests.md) before the first upgrade. Then
    [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
    package manager. Then, for confirmed end of
-   life, make the runtime upgrade the first implementation layer for affected work. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. The
+   plan's other updates stand below it. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
    measure the release first. Hold only `dependent` actions until the layer is verified.
@@ -261,7 +264,7 @@ Never take the plan from the page, from `digest.md` or from another file. Ask fo
 
 The first command lists each project, its planned pull requests in their order, and the packages that
 stay open. The second gives one planned pull request with its steps, so read one at a time. In a worktree
-for a draft, add `--target` with the checkout that has the plan. Both refuse a plan that was
+for a draft, call the program by its full path, because Git does not copy it there, and add `--target` with the checkout that has the plan. Both refuse a plan that was
 changed after it was saved. If they refuse, or a project has no order,
 [see here](recommendations.md#when-there-is-no-plan-to-follow).
 Each line is JSON and says in `kind` what it is:
@@ -285,7 +288,7 @@ details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
 
-Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Take the projects in the order in which the query prints them. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
 merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
@@ -314,7 +317,8 @@ Use each kind of step this way:
 
 - **A package without a step** (row class `none`): another step clears its copies, or they stay open.
   The lines `stays_open` list the open ones with the reason and the `way` on. Try a way that is not `replace`
-  as work without a unit, or list the package under "Not fixed, and why". A project without an
+  as work without a unit, or list the package under "Not fixed, and why". A fix that is only too new to install gets
+  [its own draft](cooldown.md#when-the-only-fix-is-younger). A project without an
   order has no such lines: [read them here](recommendations.md#when-there-is-no-plan-to-follow).
 - **An edit with `removes` and `forces`,** in a step of any kind: delete that entry, also when the
   step has commands, because no command does it. Look for it where the installed version reads it, as the
@@ -356,7 +360,8 @@ Use each kind of step this way:
   lockfile. The target must be there, and nothing else may have moved without a
   reason. A command that ends with exit 0 proves nothing. Set the
   [cooldown period](cooldown.md) for each command.
-- **No command** (`command_reason`): `no_command_for_class` means the class
+- **No command:** a Composer or Python step never has one. Make its `edits` with the [manager's card](ecosystems/index.md),
+  and steps that need each other in one command. For npm, pnpm and Yarn the row says why in `command_reason`: `no_command_for_class` means the class
   has no command of its own (`none`, `replace`, the runtime row, a row a set
   clears); follow that class's bullet. For `template_not_implemented`,
   `template_unverified`, `opaque_declaration` or

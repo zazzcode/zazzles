@@ -5,9 +5,9 @@
 ## Keep each pull request small
 
 **What the agent does.** It plans the drafts before it writes code. Each draft has one topic, installs
-and passes its checks alone. A draft builds on another one only when it needs that change. Independent
-changes stand side by side. Each draft opens as soon as its part is done, in your project's own
-repository and nowhere else.
+and passes its checks alone. A draft builds on another one only when it needs that change, or when
+the plan of the dependency repair puts it there. Independent changes stand side by side. Each draft
+opens as soon as its part is done, in your project's own repository and nowhere else.
 
 **Why.** A small change can be reviewed carefully and undone alone.
 

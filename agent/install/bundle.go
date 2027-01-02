@@ -48,7 +48,7 @@ Start here for every audit, scan and repair in this project.
 %[1]ssh
 ./.zazzles/bin/audit tools
 ./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
-  --scope all --remediation-facts --package-freshness --no-input
+  --publisher-advisories --scope all --remediation-facts --package-freshness --no-input
 %[1]s
 
 4. Remediate from that saved folder in the order of the guide: [working tests](docs/remediation/references/tests.md),

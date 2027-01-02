@@ -9,8 +9,8 @@ making changes, including both dependency scopes and their original advisory IDs
 ## Start from Audit's lifecycle evidence
 
 - Run `audit query runtime --bundle DIR` on the baseline capture and read
-  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect` or
-  `coverage`. Each row names the project, runtime, environment and context,
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or in
+  `coverage` where `inventory` refuses the project. Each row names the project, runtime, environment and context,
   its status (`supported`, `ending`, `eol` or `unknown`), end dates and the
   suggested target, its reason and the fallback from the saved schedule.
   With a companion, use its lock-aware `runtime.recommended`,
@@ -106,7 +106,7 @@ This card is about runtimes. For packages, read
   Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
-  layer for affected work, after the [tests work](tests.md). [One rule](stack.md#what-a-draft-stands-on)
+  layer for the work that needs the new version, after the [tests work](tests.md). [One rule](stack.md#what-a-draft-stands-on)
   says what each draft stands on. Include
   the minimum dependency or caller changes needed to build and run that layer. If compatibility requires intermediate
   steps, identify the blockers and keep the path to the maintained release explicit.

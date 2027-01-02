@@ -29,7 +29,7 @@ func TestInstallPlanIsTheSource(t *testing.T) {
 	// Each of these sent the Agent to another plan, or gave another order.
 	old := []string{"audit query plan --bundle dir --project", "audit folder with the plan", "plan rows of `digest.md`", "`runtime` layer first", "sibling on the original base", "runtime prerequisite first",
 		"`independent` actions", "base every later draft on this one", "or on the last of the [tests and removals drafts]", "`layer: ",
-		"upgrade to the audit target first", "plan package work on the base", "finish a runtime upgrade first. then"}
+		"upgrade to the audit target first", "implementation layer for affected work", "plan the upgrade before package changes", "plan package work on the base", "finish a runtime upgrade first. then"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		card := readFixture(t, target, dir+"/references/dependencies.md")
 		for _, command := range []string{"audit query plan\n", "audit query plan --project FOLDER --unit ID\n", "audit query schema remediation-plan`"} {
@@ -44,7 +44,7 @@ func TestInstallPlanIsTheSource(t *testing.T) {
 		if !strings.Contains(rule, "a draft stands on the draft of its unit's `parent`") {
 			t.Errorf("%s: the rule does not name the parent", dir)
 		}
-		for _, name := range append([]string{dir + "/SKILL.md"}, referenceFiles(t, target, dir)...) {
+		for _, name := range append([]string{dir + "/SKILL.md", setupPath, targetSpecPath + "/README.md"}, referenceFiles(t, target, dir)...) {
 			body := flat(readFixture(t, target, name))
 			for _, phrase := range old {
 				if strings.Contains(body, phrase) {
@@ -94,7 +94,7 @@ func namesOldPlans(t *testing.T, name, body string, allowed []string) {
 	}
 }
 
-// TestGuidesNameOnePlan holds the guides for people to what the Agent does.
+// TestGuidesNameOnePlan holds the guides for people to what the Agent does. In docs/audit it knows only some old phrases.
 func TestGuidesNameOnePlan(t *testing.T) {
 	root := filepath.Join("..", "..")
 	allowed := map[string][]string{
@@ -239,6 +239,10 @@ func TestInstallPlanRules(t *testing.T) {
 				"and with a runtime those whose `runtime.state` is `needed`",
 				"with any other shape there is nothing to choose: prepare every unit",
 				"without a `fork`, `option_b` is the later part of the one plan",
+				"take the projects in the order in which the query prints them", "call the program by its full path", "a composer or python step never has one",
+				"for the work that needs the new version. the plan's other updates stand below it",
+				"a fix that is only too new to install gets [its own draft]", "if `inventory` refuses the repository because it also has python or composer projects, use `coverage`",
+				"--publisher-advisories --scope all --remediation-facts",
 				"only when you had to audit again before the first repair, such as after a failed project or a missing lockfile, save that new audit",
 			},
 			"references/stack.md": {
@@ -257,10 +261,14 @@ func TestInstallPlanRules(t *testing.T) {
 				"then the removals come below that draft, where the old tool still tests them, and what stood on the removals stands on that draft",
 				"the tests of the second project stand on the common updates of the first, and the runtime stands on those of the last",
 			},
-			"references/recommendations.md": {"if the plan was changed or is missing, take it from git, or run `audit plan save` again with the audit that it came from: both keep the work file"},
-			"references/substitution.md":    {"finish a runtime upgrade first only when the replacement needs the new version"},
+			"references/recommendations.md": {"if the plan was changed, take it from git, or run `audit plan save` again with the audit that it came from: both keep the work file",
+				"if the plans folder still has `remediation-work.json`, take `remediation-plan.json` from git, or run `audit plan save` again with the audit that it came from"},
+			"references/runtimes.md":            {"for the work that needs the new version, after the [tests work]", "in `coverage` where `inventory` refuses the project"},
+			"references/ecosystems/composer.md": {"chooses releases for the php in `config.platform.php`", "run it on the php line of the application"},
+			"references/substitution.md":        {"finish a runtime upgrade first only when the replacement needs the new version"},
 			"references/ecosystems/python.md": {
-				"**with a plan,** its updates come before the python version", "then the full list comes last",
+				"remove what nothing uses, make the plan's updates, upgrade the python version, make the updates that need it, and write down the full installed list",
+				"if the new python version is held, write the list down on today's version",
 			},
 			"references/ecosystems/supervised-trials.md": {
 				"with a plan, the updates stand below the runtime upgrade. prove each advisory that they fix on their own draft",

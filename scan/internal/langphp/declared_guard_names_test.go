@@ -117,7 +117,7 @@ func TestPHPGuardControls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []analysis.DeserializationControl{{Context: 1, Kind: "unkeyed_hash"}, {Context: 2, Kind: "integrity_check"}}
+	want := []analysis.DeserializationControl{{Context: 3, Kind: "unkeyed_hash"}, {Context: 4, Kind: "integrity_check"}}
 	conditions := []string{"(md5($d) !== $a)", "(hash_equals($d, $b))"}
 	count := 0
 	for _, u := range r.Uses {

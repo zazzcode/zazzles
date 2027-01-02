@@ -95,8 +95,9 @@ func TestWarningsOfRowsOnThePage(t *testing.T) {
 	}
 	both := removal("a", "zz-both")
 	addUndated(&both, &row{undated: []string{"zz-new 1.0.0"}})
-	var many []Record
+	var many, family []Record
 	for i := range 7 {
+		family = append(family, member(fmt.Sprintf("zz-kid%d", i), "set:refresh", "zz-new 1.0.0"))
 		many = append(many, removal("a", fmt.Sprintf("zz-%d", i)))
 	}
 	npm := func(dir string) ProjectHeader { return ProjectHeader{Dir: dir, Ecosystem: "npm"} }
@@ -120,7 +121,10 @@ func TestWarningsOfRowsOnThePage(t *testing.T) {
 			[]string{"- refresh set: " + undated}},
 		{"more than five", []ProjectHeader{npm("a")}, pageFor(page("a")), many,
 			[]string{"- `zz-0`: " + script, "- `zz-1`: " + script, "- `zz-2`: " + script, "- `zz-3`: " + script, "- `zz-4`: " + script,
-				"- and 2 more: `audit query deps --bundle <this folder>`"}},
+				"- and 2 more: `audit query deps --kind dependency,package,runtime,set --bundle <this folder>`"}},
+		{"more than five of one set", []ProjectHeader{npm("a")}, pageFor(page("a")), append([]Record{set("zz-new 1.0.0")}, family...),
+			[]string{"- `zz-kid0`: " + undated, "- `zz-kid1`: " + undated, "- `zz-kid2`: " + undated, "- `zz-kid3`: " + undated, "- `zz-kid4`: " + undated,
+				"- and 2 more: `audit query deps --kind dependency,package,runtime,set --bundle <this folder>`"}},
 		{"no page", []ProjectHeader{npm("a")}, nil, []Record{both}, nil},
 		{"no such row", []ProjectHeader{npm("a")}, pageFor(page("a")), []Record{{Kind: KindDependency, Name: "zz-a", Project: ProjectRef{Dir: "a", Ecosystem: "npm"}}}, nil},
 	} {

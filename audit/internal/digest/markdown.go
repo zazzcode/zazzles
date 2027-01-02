@@ -221,7 +221,9 @@ func writeChecks(b *strings.Builder, h Header, views []view) {
 		return
 	}
 	if extra := len(lines) - maxChecks; extra > 0 {
-		lines = append(lines[:maxChecks], fmt.Sprintf("- and %d more: `audit query deps --bundle <this folder>`", extra))
+		// The command has to print every kind that warned gives. Without --kind it leaves out the packages of a set.
+		kinds := strings.Join([]string{KindDependency, KindPackage, KindRuntime, KindSet}, ",")
+		lines = append(lines[:maxChecks], fmt.Sprintf("- and %d more: `audit query deps --kind %s --bundle <this folder>`", extra, kinds))
 	}
 	fmt.Fprintf(b, "## Check before you follow the page\n\n%s\n\n", strings.Join(lines, "\n"))
 }

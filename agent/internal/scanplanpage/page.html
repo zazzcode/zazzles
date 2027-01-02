@@ -6,18 +6,33 @@
 <meta http-equiv="Content-Security-Policy" {{csp}}>
 <title>{{.Title}} · Code Scan Remediation Plan</title>
 <script type="application/json" id="scan-plan-data">{{jsonJS .DataJSON}}</script>
-{{template "icon"}}<style>
-{{styles}}</style>
+{{with .Progress}}<script type="application/json" id="remediation-work">{{jsonJS .WorkJSON}}</script>
+{{end}}{{template "icon"}}<style>
+{{styles}}{{if .Progress}}
+{{workStyles}}{{end}}</style>
 </head>
 <body>
 <header>
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
 <h1>{{.Title}}</h1>
-<p class="sub">Plan {{.PlanSHA12}}{{with .CommitShort}} · Commit {{.}}{{end}} · Drawn from saved scan records alone. Nothing here starts any work.</p>
+<p class="sub">Plan {{.PlanSHA12}}{{with .CommitShort}} · Commit {{.}}{{end}}{{with .Progress}}{{with .ReadAt}} · Work read {{.}}{{end}}{{end}} · Drawn from saved scan records alone. Nothing here starts any work.</p>
 </header>
 <main id="build">
-<p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
-{{range .Parts}}<section class="ways {{.Side}}"><h2>{{.Heading}}</h2>
+{{if .Progress}}<p class="sub">The plan never changes. Progress, pull requests, answers, and scan results come from <code>remediation-work.json</code> (read-only copy embedded at the top of this file). What changed in the phases counts for the Agent at its next <code>show</code>.</p>
+{{else}}<p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
+{{end}}{{with .Progress}}{{if .ToLookAt}}<section class="top-panel warn-panel" id="to-look-at" aria-label="To look at"><h2>To look at</h2>
+<p class="sub">The last whole scan missed findings in these items that the Agent has not looked at yet.</p>
+<ul>{{range .ToLookAt}}<li><strong>{{.ItemNumber}}. {{.ItemName}}</strong>{{if .Findings}} — missing: {{range $i, $f := .Findings}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}{{end}}</li>{{end}}</ul>
+</section>
+{{end}}{{if .OpenDecisions}}<section class="top-panel warn-panel" id="open-decisions" aria-label="Open decisions"><h2>Open decisions</h2>
+<p class="sub">Decisions waiting for the owner.</p>
+<ul>{{range .OpenDecisions}}<li><strong>{{.ItemNumber}}. {{.ItemName}}</strong> ({{.ScopeLabel}}): {{.Question}}</li>{{end}}</ul>
+</section>
+{{end}}{{if .NewFindings}}<section class="top-panel" id="new-since-plan" aria-label="New since the plan"><h2>New since the plan</h2>
+<p class="sub">Findings seen by a later scan that were not in this plan. They enter the next plan and hold nothing back.</p>
+<ul>{{range .NewFindings}}<li><strong>{{.Type}}</strong> in <code>{{.File}}{{if .Line}}:{{.Line}}{{end}}</code>{{with .ItemName}} ({{.}}){{end}}</li>{{end}}</ul>
+</section>
+{{end}}{{end}}{{range .Parts}}<section class="ways {{.Side}}"><h2>{{.Heading}}</h2>
 <p class="sub">In {{.Where}}. Each one is counted once, by its worst result. Confirmed means Vulnerable or Exposed.</p>
 <div class="counts">
 <div class="count"><b>{{.ConfirmedCount}}</b>{{.ConfirmedLabel}}</div>
@@ -25,8 +40,9 @@
 <div class="count"><b>{{.ReviewOnlyCount}}</b>{{.ReviewOnlyLabel}}</div>
 <div class="count"><b>{{.CleanCount}}</b>{{.CleanLabel}}</div>
 </div>
-<p class="sub">To investigate here: <strong>{{.ReviewFindingsStr}}</strong>. These are findings, so one {{.ReviewScope}} can have several.</p></section>
-{{end}}<noscript><div class="note"><p><strong>Choosing phases needs this page's script.</strong> Without a script you can still read the counts and the full list of items below.</p></div></noscript>
+{{if .Progress.HasProgress}}<p class="sub progress-line"><strong>Progress:</strong> Shared code {{.Progress.SharedDone}} of {{.Progress.SharedTotal}} done · Entry points {{.Progress.EntryDone}} of {{.Progress.EntryTotal}} done · Review items {{.Progress.ReviewDone}} of {{.Progress.ReviewTotal}} answered.</p>
+{{end}}<p class="sub">To investigate here: <strong>{{.ReviewFindingsStr}}</strong>. These are findings, so one {{.ReviewScope}} can have several.</p></section>
+{{end}}<noscript><div class="note"><p><strong>Choosing phases needs this page's script.</strong> Without a script you can still read the counts, pull requests, answers, decisions, and full list of items below.</p></div></noscript>
 <div id="interactive" hidden>
 <div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each {{.IntroTargets}} into a phase — phases are the ordered batches of work to implement in sequence.</p>
 <p class="sub">This page does not rank one kind of weakness above another. That is your choice. If you have no preference, start from the suggestion: shared code first, because one repair there helps many places.</p><p><button type="button" id="suggest">Start from the suggestion</button></p></div>
@@ -65,15 +81,18 @@
 <section id="static-plan" class="static-plan" aria-label="Plan items">
 <h2>Plan items</h2>
 <div class="scroll" role="region" aria-label="Plan items" tabindex="0"><table class="wide">
-<thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Part</th><th scope="col">Kind</th><th scope="col">Phase</th><th scope="col">Weaknesses</th><th scope="col">Rework</th></tr></thead>
-<tbody>{{range .StaticItems}}<tr><th scope="row">{{.Number}}</th><td><strong>{{.Name}}</strong>{{if .Files}}<br><span class="sub">{{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</span>{{end}}</td><td>{{.PartName}}</td><td>{{.KindLabel}}</td><td>{{.PhaseLabel}}</td><td>{{range $i, $w := .Weaknesses}}{{if $i}}, {{end}}{{$w}}{{end}}</td><td>{{.Rework}}</td></tr>
+<thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Part</th><th scope="col">Kind</th><th scope="col">Phase</th><th scope="col">Weaknesses &amp; progress</th><th scope="col">Rework</th></tr></thead>
+<tbody>{{range .StaticItems}}<tr><th scope="row">{{.Number}}</th><td><strong>{{.Name}}</strong>{{if .Files}}<br><span class="sub">{{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</span>{{end}}</td><td>{{.PartName}}</td><td>{{.KindLabel}}</td><td>{{.PhaseLabel}}</td><td>{{range $i, $w := .Weaknesses}}{{if $i}}, {{end}}{{$w}}{{end}}{{with .Work}}<br><span class="tag">{{.StateLabel}}</span>{{with .Spec}}<div class="pr-row"><strong>Specification:</strong> {{if .URL}}<a class="tag pr" href="{{.URL}}">{{.Label}}</a> {{else if .Label}}<span class="tag pr">{{.Label}}</span> {{end}}<span class="tag {{.State}}">{{.StateLabel}}</span>{{if and .Tests (ne .Tests "not_run")}} <span class="tag tests {{.Tests}}">{{.TestsLabel}}</span>{{end}}{{with .Note}} <span class="sub">{{.}}</span>{{end}}</div>{{end}}{{range .Fixes}}<div class="pr-row"><strong>{{.Unit}}:</strong> {{if .URL}}<a class="tag pr" href="{{.URL}}">{{.Label}}</a> {{else if .Label}}<span class="tag pr">{{.Label}}</span> {{end}}<span class="tag {{.State}}">{{.StateLabel}}</span>{{if and .Tests (ne .Tests "not_run")}} <span class="tag tests {{.Tests}}">{{.TestsLabel}}</span>{{end}}{{with .Note}} <span class="sub">{{.}}</span>{{end}}</div>{{end}}{{range .Decisions}}{{if .Answer}}<div class="decided"><strong>Decided{{with .Date}} ({{.}}){{end}} ({{.ScopeLabel}}):</strong> {{.Question}} — {{.Answer}}</div>{{else}}<div class="ask"><details open><summary>Decision required</summary><div><p>{{.Question}} ({{.ScopeLabel}})</p></div></details></div>{{end}}{{end}}{{if .Answers}}<ul>{{range .Answers}}<li><code>{{.Finding}}</code> {{.Type}}{{with .AnswerText}}: {{.}}{{end}}{{with .Settled}} ({{.}}){{end}}{{with .Note}} — {{.}}{{end}}{{if .EntryPts}} <span class="sub">Reached by: {{range $j, $e := .EntryPts}}{{if $j}}, {{end}}{{$e}}{{end}}</span>{{end}}</li>{{end}}</ul>{{end}}{{end}}</td><td>{{.Rework}}</td></tr>
 {{end}}</tbody></table></div>
+{{with .Progress}}{{if .StillRelease}}<section class="top-panel" id="static-still-to-release" aria-label="Still to release"><h3>Still to release</h3>
+<ul>{{range .StillRelease}}<li><strong>{{.ItemNumber}}. {{.ItemName}}</strong> ({{.Unit}}): {{if .PRURL}}<a class="tag pr" href="{{.PRURL}}">{{.PRLabel}}</a> {{else if .PRLabel}}{{.PRLabel}} {{end}}<span class="tag {{.State}}">{{.StateLabel}}</span>{{with .Tests}} <span class="tag tests">{{.}}</span>{{end}}{{with .Note}} — {{.}}{{end}}</li>{{end}}</ul>
 </section>
+{{end}}{{end}}</section>
 <footer>One file, one script of its own, no network.</footer>
 </main>
 <main id="plan" hidden>
 <p><button type="button" id="back">Back to the phases</button></p>
-<p class="sub">Drawn from your phases and the saved scan. No model is asked.</p>
+<p class="sub">Drawn from your phases and the saved scan. No model is asked.{{if .Progress}} What changed in the phases counts for the Agent at its next <code>show</code>.{{end}}</p>
 <div id="drawn"></div>
 <footer>One file, one script of its own, no network.</footer>
 </main>

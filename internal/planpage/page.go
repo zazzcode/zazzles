@@ -48,6 +48,9 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 // Styles returns the shared stylesheet used by remediation plan pages.
 func Styles() template.CSS { return reportview.Styles() + template.CSS(pageStyles) }
 
+// WorkStyles returns the stylesheet added to remediation plan pages after work starts.
+func WorkStyles() template.CSS { return template.CSS(workStyles) }
+
 // SanitizeHTML drops non-printable and bidi-control runes while normalizing spaces,
 // keeping line breaks intact.
 func SanitizeHTML(data []byte) []byte { return bytes.Map(printable, data) }

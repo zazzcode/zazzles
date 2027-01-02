@@ -146,7 +146,7 @@ function restore(s){
   if(f.bad)return f.bad+' Your phases did not change.';
   wave.clear();
   for(const [n,p] of f.next)wave.set(n,p);
-  count=f.top;active=1;draw();
+  count=f.top;enforceLockedPhases();active=1;draw();
   return 'Opened: '+many(f.next.size,'item','items')+' in '+many(f.phases,'phase','phases')+'.';
 }
 const same=f=>f.next.size===wave.size&&[...f.next].every(([n,p])=>wave.get(n)===p);
@@ -314,6 +314,7 @@ $('file').onchange=async()=>{
   $('file').value='';
 };
 
+enforceLockedPhases();
 draw();
 const before=recall(memory);
 if(before){

@@ -394,6 +394,8 @@ var (
 	forcedMoves      = plural{"%d forced version crosses a major version.", "%d forced versions cross a major version."}
 	majorNotKnown    = plural{"The versions do not say whether %d step is a major upgrade.", "The versions do not say whether %d steps are a major upgrade."}
 	moveAcrossInStep = plural{"%d package moves across a version line as part of a step.", "%d packages move across a version line as part of a step."}
+	runtimeNeededToo = plural{"%s needs it too.", "%s need it too."}
+	supportEndsIn    = plural{"%s, in %d month.", "%s, in %d months."}
 )
 
 // What happens to the runtime. The names of a runtime and of its change fill places of other statements.
@@ -407,6 +409,7 @@ const (
 	moveNewer          = "A newer %s"
 	runtimeNeeded      = "%s," // the first words of the next one
 	runtimeNeededBy    = "needed by %s."
+	runtimeBecause     = "because %s."
 	runtimeFromFirst   = "Needs %s from Phase 1, for %s."
 	runtimeNoChange    = "No change needed."
 	runtimeNonePlanned = "No change is planned."
@@ -415,6 +418,13 @@ const (
 	runtimeStays       = "Stays on %s %s."
 	runtimeStaysEnded  = "Stays on %s %s, whose support has ended."
 	runtimeStaysEndOn  = "Stays on %s %s, whose support ended on %s."
+	runtimeFrom        = "%s %s, from %s."
+	runtimeMeasured    = "%s %s, from a measured release."
+	runtimeOthers      = "Not used, and different: %s."
+	runtimeOther       = "%s in %s"
+	runtimeOtherOpen   = "%s (without a version)"
+	runtimeOtherSeen   = "%s (measured)"
+	runtimeNotUsable   = "%s names %s, which is no exact version line."
 	decisionMove       = "%s."
 	decisionForced     = "%s: %s."
 	supportSaid        = "%s."
@@ -498,6 +508,7 @@ const (
 	mustClose    = "%s has to be closed."
 	closeThis    = "Close this one too: it needs that one."
 
+	stepRecommended  = "recommended" // beside the title of a step
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	upgradeOfRuntime = "the %s upgrade"
 	otherChange      = "the other change of %s"
@@ -576,6 +587,7 @@ const (
 	tradeOfRuntime     = "Your builds and servers then run on %s. All tests of the application run on it first. No merge if they fail."
 	mergeRuntime       = "the application runs on %s."
 	mergeSupported     = "%s gets security fixes until %s."
+	mergeNewest        = "%s gets them until %s."
 	stayOnLine         = "you stay on %s %s."
 	stayOnUntil        = "you stay on %s %s, without security fixes after %s."
 	stayOnToday        = "you stay on the %s version of today."

@@ -415,7 +415,8 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := rowsProject()
-	s.Candidates.Runtime = &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentEOL: "2024-10", Evaluated: "17", Recommended: "17", RecommendedEOL: "2029-09-30"}
+	s.Candidates.Runtime = &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentEOL: "2024-10", Evaluated: "17", Recommended: "17", RecommendedEOL: "2029-09-30",
+		StatedBy: &facts.StatedBy{RuntimeStatement: facts.RuntimeStatement{File: "a", Text: "11", Place: "pin"}, Others: []facts.RuntimeStatement{{File: "b", Text: "12", Place: "ci"}}, OthersMore: 2}}
 	encoded, err := remediationplan.Encode(with(s))
 	if err != nil {
 		t.Fatal(err)
@@ -426,7 +427,9 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 		t.Fatal("no JSON")
 	}
 	// No run fills this field any more. The record still has it.
-	saved["projects"].([]any)[0].(map[string]any)["beside"].(map[string]any)["support"].([]any)[0].(map[string]any)["fallback"] = map[string]any{"line": "15", "status": "supported", "end": "2028-01"}
+	support := saved["projects"].([]any)[0].(map[string]any)["beside"].(map[string]any)["support"].([]any)[0].(map[string]any)
+	support["upgrade_months"] = 6.0 // a run has it only without an upgrade
+	support["fallback"] = map[string]any{"line": "15", "status": "supported", "end": "2028-01"}
 	// And what an advisory says of a release, for which the project has no example.
 	{
 		project := saved["projects"].([]any)[0].(map[string]any)

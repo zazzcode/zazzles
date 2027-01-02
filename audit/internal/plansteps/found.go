@@ -21,6 +21,8 @@ type Found struct {
 	ExploitedRead bool `json:"exploited_read"`
 	// RuntimeFiles are the files of the repository that name a runtime.
 	RuntimeFiles []RuntimeFile `json:"runtime_files"`
+	// NoLine are those of them that name no version line. It is left out when there is none.
+	NoLine []RuntimeText `json:"no_line,omitempty"`
 	// FailedInPart says that the project failed, so that its findings can be those of a part. It is left
 	// out for every other project.
 	FailedInPart bool `json:"failed_in_part,omitempty"`
@@ -37,6 +39,9 @@ type Found struct {
 	// RuntimeDue says why the runtime needs an upgrade that Audit saved without an order. With a set it has
 	// one. It is a reason of facts.RuntimeBaseline.Upgrade, and is left out without such an upgrade.
 	RuntimeDue string `json:"runtime_due,omitempty"`
+	// UpgradeMonths is how many months before the end of support Audit adds the upgrade of the runtime. It is left out
+	// where UpgradeWaits does not hold.
+	UpgradeMonths int `json:"upgrade_months,omitempty"`
 	// Undecided are the advisories whose text does not settle whether they name an installed version.
 	Undecided []model.PublisherUndecided `json:"undecided,omitempty"`
 }
@@ -71,6 +76,16 @@ type RuntimeFile struct {
 	Runtime string `json:"runtime"`
 	File    string `json:"file"`
 }
+
+// RuntimeText is the text by which a file names a runtime.
+type RuntimeText struct {
+	RuntimeFile
+	Text string `json:"text"`
+}
+
+// noLineKinds are the kinds of a declaration that Audit read and that leave the version line open. The text
+// of every other kind without a line was not read, so it can name one.
+var noLineKinds = []string{"floating", "missing_minimum"}
 
 // FoundIn reads what the findings say of one of their projects.
 func FoundIn(f model.Findings, p model.Project) Found {
@@ -119,6 +134,11 @@ func FoundIn(f model.Findings, p model.Project) Found {
 			file := RuntimeFile{Runtime: d.Runtime, File: model.CleanTextUnbounded(d.File)}
 			if d.Project == p.Dir && d.File != "" && !slices.Contains(out.RuntimeFiles, file) {
 				out.RuntimeFiles = append(out.RuntimeFiles, file)
+			}
+			text := RuntimeText{file, model.CleanTextUnbounded(d.Text())}
+			if d.Project == p.Dir && remediationplan.InProject(file.File) && len(d.Normalized) == 0 && slices.Contains(noLineKinds, d.Kind) &&
+				!slices.Contains(out.NoLine, text) {
+				out.NoLine = append(out.NoLine, text)
 			}
 		}
 	}

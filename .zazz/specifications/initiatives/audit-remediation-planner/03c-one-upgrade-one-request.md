@@ -178,7 +178,7 @@ label of that box. The ID stands on the label line and not on the box, so that t
 Title of the majors: "7 major upgrades, one pull request each". An update whose line is not known counts apart: "1 major upgrade and 1 update, one pull request each". All stand in one step, also those that need the runtime. In the table of details each has its own title: "Major upgrade of `pdfkit`".
 "Stands on step 2.", "You can take or leave it", "You can take or leave each one", "No later step needs them.", "The next step needs it." and "Optional" go.
 
-The words of support in the card and in the step ("because support of Node 22.x ends on …", "in 4 months", the tag "recommended") come with 03f-5. Until then a runtime on which nothing is stacked keeps today's sentence about the end of support, because it is the only reason to take it. The card then names both reasons: the end of support, and what needs the upgrade.
+The words of support in the card and in the step ("because support of Node 22.x ends on …", "in 4 months", the tag "recommended") came with [03f-5](03f-runtime-sources.md#built-03f-5-on-2027-01-01). A record that does not say why the runtime changes keeps the sentence about the end of support where nothing is stacked on it, because it is the only reason to take it. The card then names both reasons: the end of support, and what needs the upgrade.
 
 **One explanation, once on the page,** folded under the head of the first part, titled "What stacked means":
 

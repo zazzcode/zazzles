@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -192,7 +193,13 @@ func TestAuditPlanningGalleryAfterTheWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := t.TempDir()
-	for name, data := range map[string][]byte{planName: get(t, filepath.Join(sample, planName)), planWorkName: work} {
+	// The work names the plan by its hash, and so does the page: the published one, not the copy that this test reads.
+	published, read := sha256Text(get(t, filepath.Join(sample, planName))), publishedPlan(t, "vuln-yarn-classic")
+	if !bytes.Contains(work, published) {
+		t.Fatal("the work is not of the published plan")
+	}
+	work = bytes.ReplaceAll(work, published, sha256Text(read))
+	for name, data := range map[string][]byte{planName: read, planWorkName: work} {
 		if err := os.WriteFile(filepath.Join(out, name), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -201,8 +208,10 @@ func TestAuditPlanningGalleryAfterTheWork(t *testing.T) {
 	if err := drawPlanWork(out, &page); err != nil {
 		t.Fatal(err)
 	}
-	sampleFile(t, filepath.Join(sample, "after-the-work", planPageName), page.Bytes())
+	sampleFile(t, filepath.Join(sample, "after-the-work", planPageName), bytes.ReplaceAll(page.Bytes(), sha256Text(read), published))
 }
+
+func sha256Text(data []byte) []byte { return fmt.Appendf(nil, "%x", sha256.Sum256(data)) }
 
 // The schema has the fields, states and results that the reader has, and the list in every published page fits it.
 func TestSchemaOfTheWork(t *testing.T) {
@@ -257,7 +266,7 @@ func TestSchemaOfTheWork(t *testing.T) {
 		t.Errorf("the schema has the time form %s, want %s", got, want)
 	}
 	// An address and a time that the reader takes fit the schema, and one that it refuses does not.
-	plan := get(t, filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic", planName))
+	plan := publishedPlan(t, "vuln-yarn-classic")
 	agrees := func(name, address, at string, taken bool) {
 		record, work := workOn(t, plan)
 		work.ReadAt, work.Projects[0].Requests[0].URL = at, address

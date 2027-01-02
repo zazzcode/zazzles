@@ -12,6 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/plansteps"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -94,8 +95,8 @@ func endOfLifeNote(base *facts.RuntimeBaseline, months int) (ends, planned strin
 		return fixes, " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
 	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
 		return fixes, " " + remediationplan.NoLongerSupport
-	case base.CurrentStatus == "ending":
-		return fixes, " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
+	case plansteps.UpgradeWaits(base):
+		return fixes, " " + remediationplan.NoUpgradeYet(months, base.CurrentEOL)
 	}
 	return "", ""
 }

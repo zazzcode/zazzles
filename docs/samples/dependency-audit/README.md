@@ -144,7 +144,9 @@ line: Damn-Vulnerable-GraphQL-Application has a Git dependency, and vuln-django-
 
 vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same revision. The gallery draws each report from
-the published JSON, without the lockfile. The plan pages are drawn from the plans that the runs saved. The raw run folders and
+the published JSON, without the lockfile. The plan pages are drawn from the plans that the runs saved. A plan keeps the number of the rules
+that made it, here `"algorithm":6`, and a newer Audit does not read it. The build of January 1, 2027 drew three pages again, with the reason for a
+new runtime version: vuln-symfony, capital and Damn-Vulnerable-GraphQL-Application. The raw run folders and
 dependency streams are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their

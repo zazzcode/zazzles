@@ -32,7 +32,7 @@ func lowerNo(text string) string { return regexp.MustCompile(`^N`).ReplaceAllStr
 
 // ---- the path ----
 
-func pathText(p plan.Project, id string) string {
+func pathText(p plan.Project, id, looked string) string {
 	names, stretches := boxNames(p), pathOf(p)
 	today := "how many are affected today was not worked out"
 	if p.Affected.Value != nil {
@@ -41,7 +41,7 @@ func pathText(p plan.Project, id string) string {
 	text := " {ol} {path} {dot} Today: " + today
 	draw := func(steps []*toldStep, class string) {
 		for _, s := range steps {
-			text += pathStepText(p, s, id, class, names)
+			text += pathStepText(p, s, id, class, looked, names)
 		}
 	}
 	reached := func(place string) string {
@@ -81,9 +81,12 @@ func pathText(p plan.Project, id string) string {
 	return text
 }
 
-func pathStepText(p plan.Project, s *toldStep, id, class string, names map[string]string) string {
+func pathStepText(p plan.Project, s *toldStep, id, class, looked string, names map[string]string) string {
 	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + "} {no} " + fmt.Sprintf("Step %d ", s.number) + titleText(p, s)
-	for _, note := range notesOf(p, s) {
+	if s.kind() == plan.UnitRuntime && dueOf(p, runtimeOf(p, s.units[0].Runtime)) != "" {
+		text += " {tag tests} recommended"
+	}
+	for _, note := range notesOf(p, s, looked) {
 		text += " {sub} " + note
 	}
 	if asks(s) {
@@ -403,7 +406,7 @@ func closedAlone(p plan.Project, s *toldStep) []string {
 }
 
 // notesOf says how much a step fixes, on what it stands and why, and what stands on it.
-func notesOf(p plan.Project, s *toldStep) []string {
+func notesOf(p plan.Project, s *toldStep, looked string) []string {
 	var out []string
 	if fixesAddUp(p) && len(s.units[0].Steps) > 0 && !leftOutLater(p, s.place()) {
 		n, _ := creditOf(unitSteps(p, s.units...))
@@ -411,7 +414,13 @@ func notesOf(p plan.Project, s *toldStep) []string {
 	}
 	switch u := s.units[0]; {
 	case s.kind() == plan.UnitRuntime:
-		if p.Beside != nil && !carries(p, u.ID) {
+		if due := dueOf(p, runtimeOf(p, u.Runtime)); due != "" {
+			n := 0
+			if end := due[strings.LastIndex(due, " ")+1:]; strings.Contains(due, " ends on ") {
+				n = monthsUntil(looked, end)
+			}
+			out = append(out, upper(due)+when(n > 0, ", in "+many(n, "month", "months"))+".")
+		} else if p.Beside != nil && !carries(p, u.ID) {
 			for _, line := range p.Beside.Support {
 				if line.Runtime != nil && *line.Runtime == u.Runtime && line.Today != nil && line.Today.End != nil {
 					ends := map[bool]string{true: "ended", false: "ends"}[line.Today.Status == plan.StatusEOL]
@@ -429,6 +438,41 @@ func notesOf(p plan.Project, s *toldStep) []string {
 		out = append(out, onlyInA)
 	}
 	return out
+}
+
+// dueOf says until when the line of today is supported, where that is why the runtime changes.
+func dueOf(p plan.Project, r plan.Runtime) string {
+	if p.Beside == nil || r.Change == plan.ChangeBuild || !slices.Contains([]string{plan.UpgradeEnded, plan.UpgradeWithinLimit}, r.Upgrade) {
+		return ""
+	}
+	for _, line := range p.Beside.Support {
+		if line.Runtime != nil && *line.Runtime == r.ID && line.Today != nil && line.Today.End != nil {
+			return "support of " + titled(line.Name) + " " + line.Today.Line + map[bool]string{true: " ended", false: " ends"}[line.Today.Status == plan.StatusEOL] + " on " + *line.Today.End
+		}
+	}
+	return ""
+}
+
+// monthsUntil walks from the day on which Audit looked, month by month, as long as the end is not passed.
+func monthsUntil(looked, end string) int {
+	at, err := time.Parse(time.RFC3339, looked)
+	if len(end) == len("2006-01") {
+		end += "-01"
+	}
+	if err != nil {
+		return 0
+	}
+	at = at.UTC()
+	for n := 1; ; n++ {
+		first := time.Date(at.Year(), at.Month()+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
+		day := first.AddDate(0, 0, at.Day()-1)
+		if day.Month() != first.Month() { // a shorter month
+			day = first.AddDate(0, 1, -1)
+		}
+		if day.Format(time.DateOnly) > end {
+			return n - 1
+		}
+	}
 }
 
 // tradeOf gives the three sentences of a decision.
@@ -503,6 +547,9 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 	merge = "the application runs on " + newText(r) + "."
 	if end != "" {
 		merge = newText(r) + " gets security fixes until " + end + "."
+		if r.Newest != nil {
+			merge += " " + titled(r.Name) + " " + r.Newest.Line + " gets them until " + r.Newest.End + "."
+		}
 	}
 	switch {
 	case r.Change == plan.ChangeBuild:
@@ -1072,7 +1119,43 @@ func supportedText(s plan.Support, raised bool) string {
 	if n := len(s.DeclaredIn); n > 0 {
 		text += " " + many(n, "file names", "files name") + " " + titled(s.Name) + ": " + listText(s.DeclaredIn, "file", "files")
 	}
-	return flat(text)
+	return flat(text + " " + sourceOf(s) + othersOf(s))
+}
+
+// sourceOf says from what the version of today comes, or what each file names instead.
+func sourceOf(s plan.Support) string {
+	var out []string
+	for _, one := range s.NotUsable {
+		out = append(out, one.File+" names "+one.Text+", which is no exact version line.")
+	}
+	if by := s.StatedBy; by != nil {
+		out = append(out, titled(s.Name)+" "+cmp.Or(by.Version, s.Today.Line)+", from "+cmp.Or(by.File, "a measured release")+".")
+	}
+	return strings.Join(out, " ")
+}
+
+// othersOf lists once what else names a version.
+func othersOf(s plan.Support) string {
+	if s.StatedBy == nil || len(s.StatedBy.Others) == 0 {
+		return ""
+	}
+	var out []string
+	for _, one := range s.StatedBy.Others {
+		text := one.Text + " in " + one.File
+		if one.File == "" {
+			text = one.Text + " (measured)"
+		} else if one.Text == "" {
+			text = one.File + " (without a version)"
+		}
+		if !slices.Contains(out, text) {
+			out = append(out, text)
+		}
+	}
+	list := andText(out)
+	if n := s.StatedBy.OthersMore; n > 0 {
+		list = strings.Join(out, ", ") + fmt.Sprintf(" and %d more", n)
+	}
+	return " Not used, and different: " + list + "."
 }
 
 // TestACardLeadsToItsDecision reads only the page: "Decision required" on a card leads to the first step of its own

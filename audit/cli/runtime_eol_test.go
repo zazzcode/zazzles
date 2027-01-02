@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -241,6 +242,18 @@ func TestEndOfLifeSentenceOnTwoDates(t *testing.T) {
 		}
 		if got := bytes.Contains(get(t, filepath.Join(out, "digest.md")), []byte(want)); got == planned {
 			t.Errorf("%s: the sentence in digest.md: %v", day, got)
+		}
+		// The page of the plan says the same, and with an upgrade both dates.
+		page := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(string(get(t, filepath.Join(out, planPageName))), "")
+		for text, on := range map[string]bool{
+			"Node 22.x gets security fixes until 2027-04-30. The plan has no upgrade yet. Audit adds it 6 months before that day.": !planned,
+			"Support of Node 22.x ends on 2027-04-30, in 6 months.":                                                                planned,
+			"Node 24.x gets security fixes until 2028-04-30.":                                                                      planned,
+			"Node 22.x → 24.x, because support of Node 22.x ends on 2027-04-30.":                                                   planned,
+		} {
+			if strings.Contains(page, text) != on {
+				t.Errorf("%s: the page says %q: %v", day, text, !on)
+			}
 		}
 		expectNoRuntimeAdvice(t, out)
 		if !strings.Contains(reportDoc(t, out), ends) {

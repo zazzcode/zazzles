@@ -400,7 +400,7 @@ func TestRuntimeStandsWhereTheRecordSays(t *testing.T) {
 		{"juice-shop", 0, "Node 22.x → 26.x It comes early, so problems with the new version show first. Pull request 12 is stacked on it.", "Runtime Node 22.x → 26.x, needed by sanitize-html.", "1 step waits for it: sanitize-html"},
 		{"F1", 0, "Engine 11 → 17 It comes early, so problems with the new version show first. Option B, 3 of 3 is stacked on it.", "Runtime Engine 11 → 17, needed by platform.version.", "Option B: 1 step waits for it: platform.version"},
 		{"M2", 0, "New build of Engine 8 It comes early, so problems with the new version show first. Nothing is stacked on it, so you can close it alone.", "Runtime New build of Engine 8.", "No step is known to need it."},
-		{"python-eol-plan", 0, "Python 3.9.x → 3.13.x It comes early, so problems with the new version show first. Pull request 4 is stacked on it.", "Runtime Python 3.9.x → 3.13.x, needed by zz-tool and zz-web.", "2 steps wait for it: zz-tool, zz-web"},
+		{"python-eol-plan", 0, "Python 3.9.x → 3.13.x recommended Support of Python 3.9.x ended on 2025-10-31. It comes early, so problems with the new version show first. Pull request 4 is stacked on it.", "Runtime Python 3.9.x → 3.13.x, because support of Python 3.9.x ended on 2025-10-31. zz-tool and zz-web need it too.", "2 steps wait for it: zz-tool, zz-web"},
 		{"vuln-symfony", 0, "PHP 8.1.x → 8.6.x Support of PHP 8.1.x ended on 2025-12-31. It comes early, so problems with the new version show first. Nothing is stacked on it, so you can close it alone.", "Runtime PHP 8.1.x → 8.6.x. For 2 of 23 steps it is not known whether today's runtime is enough.", "No step is known to need it."},
 	} {
 		doc := drawn(t, saved(t, c.record))

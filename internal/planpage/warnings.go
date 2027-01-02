@@ -110,6 +110,10 @@ func (p *project) runtimeWarning() (warning, bool) {
 
 // noUpgrade says why the plan has no upgrade of a runtime, and nothing for a supported one.
 func (p *project) noUpgrade(s plan.Support) string {
+	if s.UpgradeMonths > 0 && s.Today != nil && s.Today.Status == plan.StatusEnding && s.Today.End != nil {
+		line := fmt.Sprintf(runtimeLine, runtimeName(s.Name), code(s.Today.Line))
+		return sentences(fmt.Sprintf(mergeSupported, line, *s.Today.End), plan.NoUpgradeYet(s.UpgradeMonths, *s.Today.End))
+	}
 	today := plan.StatusUnknown
 	if s.Today != nil {
 		today = s.Today.Status
@@ -193,7 +197,6 @@ func (p *project) supportLines(s plan.Support) []line {
 	if f := s.Fallback; f != nil && (s.Today == nil || s.Today.Line != f.Line) && (s.Suggested == nil || s.Suggested.Line != f.Line) {
 		add(supportFallback, f)
 	}
-	// What a file names is not in the record, only that it names the runtime.
 	var said []string
 	if s.Today == nil && s.Runtime == nil {
 		said = append(said, fmt.Sprintf(supportNoToday, runtimeName(s.Name)))
@@ -203,6 +206,9 @@ func (p *project) supportLines(s plan.Support) []line {
 	}
 	if len(said) > 0 {
 		out = append(out, line{Text: sentences(said...), Names: names{fileNoun, codes(s.DeclaredIn)}})
+	}
+	for _, text := range statedText(s) {
+		out = append(out, line{Text: text})
 	}
 	return out
 }

@@ -38,5 +38,18 @@ func NoUpgrade(today string, later, noOrder bool) string {
 	return "The upgrade is needed, but this plan has no step for it."
 }
 
+// NoUpgradeYet says when Audit adds the upgrade of a runtime whose support ends within a year, and not yet within the
+// limit of months. end is the end of support, a day or a month.
+func NoUpgradeYet(months int, end string) string {
+	before, form := "months", "month"
+	if months == 1 {
+		before = "month"
+	}
+	if len(end) == len("2006-01-02") {
+		form = "day"
+	}
+	return fmt.Sprintf("The plan has no upgrade yet. Audit adds it %d %s before that %s.", months, before, form)
+}
+
 // NoLongerSupport is the reason when no other line of a runtime helps.
 const NoLongerSupport = "No supported version line has longer support, so the plan has no upgrade."

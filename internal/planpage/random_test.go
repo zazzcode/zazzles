@@ -257,6 +257,10 @@ func (d dice) runtime(name string) plan.Runtime {
 		r.TargetLine = ""
 		r.Open = append(r.Open, plan.Open{About: "target_line", Reason: plan.ReasonRuntimeNotStated, Look: "the schedule"})
 	}
+	r.Upgrade = pick(d, "", plan.UpgradeEnded, plan.UpgradeWithinLimit, plan.UpgradeNeededByStep)
+	if d.one(4) {
+		r.Newest = &plan.RuntimeLine{Line: "13", End: "2035-01"}
+	}
 	if d.one(2) {
 		r.Publisher, r.PublisherStatus = "Old Clay", d.status()
 	}
@@ -390,8 +394,20 @@ func (d dice) support(name string, runtime *string) plan.Support {
 		if d.one(4) {
 			return nil
 		}
-		return &plan.SupportLine{Line: at, Status: d.status(), End: pick(d, nil, ptr("2031-05"))}
+		return &plan.SupportLine{Line: at, Status: d.status(), End: pick(d, nil, ptr("2031-05"), ptr("2026-06-30"))}
 	}
-	return plan.Support{Runtime: runtime, Name: name, Today: line("7"), Suggested: line(pick(d, "7", "9")), Fallback: line(pick(d, "7", "8", "9")), DeclaredIn: d.texts("file"),
+	s := plan.Support{Runtime: runtime, Name: name, Today: line("7"), Suggested: line(pick(d, "7", "9")), Fallback: line(pick(d, "7", "8", "9")), DeclaredIn: d.texts("file"),
 		ScheduleURL: d.address(), ScheduleRead: pick(d, nil, ptr("2026-01-01"))}
+	var files []plan.InFile
+	for _, file := range d.texts("loam") {
+		files = append(files, plan.InFile{File: file, Text: pick(d, "6", "8.1", "")})
+	}
+	s.UpgradeMonths = pick(d, 0, 1, 6)
+	switch {
+	case s.Today == nil:
+		s.NotUsable = files
+	case d.one(2):
+		s.StatedBy = &plan.StatedBy{Version: pick(d, "", "7.1.2"), File: pick(d, "", "loam.cfg"), Others: append([]plan.InFile{}, files...), OthersMore: pick(d, 0, 0, 3)}
+	}
+	return s
 }

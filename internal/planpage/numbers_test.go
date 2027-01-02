@@ -328,7 +328,7 @@ var rareSentences = []string{
 	// the cards
 	"Phase 1 · Updates only", "Option A · Updates and forced versions", "Phase 1 · Upgrades", "Phase 1 · Major upgrades", "Phase 2 · Updates only", "Phase 2 · Upgrades", "Phase 2 · Major upgrades", "Option A · Upgrades", "Option B · Updates only", "The plan · Major upgrade",
 	"{big} Fixes all", "Fixes the one", "How much it fixes was not worked out", "All of the plan's", "The plan's one fix", "Both phases fix", "None expected.", "across a version line as part of a step.", "Rework Not known.",
-	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", "from Phase 1, for", "No change needed.", "can need code changes.", "None expected. 1 package moves across",
+	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", ", from loam.cfg.", ", from a measured release.", "Not used, and different: ", " in loam-0 and ", "-5 (without a version) and 3 more.", ", which is no exact version line.", "from Phase 1, for", "No change needed.", "can need code changes.", "None expected. 1 package moves across",
 	"only for a stop after Phase 1.", "total for both phases", " and 2 more", "of Phase 2 is missing", "of Phase 2 are missing", "No fix of the plan is missing.", "How much stays open was not worked out.",
 	"Not known: more is counted", "Not known: how many", "Not known: how much", "Still open Nothing that Audit found.", " stay open (", "1 stays open (",
 	// the recommendation
@@ -337,7 +337,7 @@ var rareSentences = []string{
 	"more, and costs", "and no code change is expected.", "Which option fixes more was not", "Both fix the same number.", "Option A fixes", "Option B fixes", "perhaps code changes", "a new build of", "ended on 2024-01.", "ends on 2027-04-30.", "no longer is.",
 	// the path
 	"You can stop here: ", "{dot a} You can stop here {h4}", "End of Option A: ", "End of Option B {", "packages for the major upgrades", "to remove", "on the new", "2 of Option A's", "in both options.",
-	"All of Option B's", "Option A's one fix", "Audit credits it with no fix.", "You can stop here: Audit credits Phase 1 with no fix.", "Support of", "Whether a library accepts the fixed version",
+	"All of Option B's", "Option A's one fix", "Audit credits it with no fix.", "You can stop here: Audit credits Phase 1 with no fix.", "Support of", "{tag tests} recommended", ", in 4 months.", " gets them until ", "needs it too.", "need it too.", "before that day.", "before that month.", "Whether a library accepts the fixed version",
 	"the forced version is in place, and the tests passed. Close", "A new audit shows whether it is fixed.", "A new audit shows which ones are fixed. Close without merging: the old version stays.", "close pull request", "All of them closed: ", "in both options are missing.", "so they can differ.", "does not know the version of today", onlyInA,
 	// on what a pull request stands
 	"{ind} Independent", "{st} Stacked on pull request ", "{st} Stacked on Option A, 1", "Merge pull request 1 first. Then", ", in this order. Then merge the others in any order", "Then merge those of the option you choose", "Then merge the others of both options",
@@ -457,12 +457,16 @@ func projectText(r plan.Record, p plan.Project, id string) string {
 		}
 	}
 	text += alarmsText(p)
+	looked := ""
+	if r.Run != nil {
+		looked = deref(r.Run.AssessedAt, "")
+	}
 	if p.NoPlan != nil {
 		text += noPlanText(r, p)
 	} else {
 		text += openingText(r, p, id) + headText("h3", id+"-path", "The path, step by step") + howToMerge(r, p) +
 			" {sub} The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none." +
-			pathText(p, id) + openPartText(r, p, id)
+			pathText(p, id, looked) + openPartText(r, p, id)
 	}
 	return text + detailsText(r, p, id)
 }
@@ -654,12 +658,33 @@ func raisesOf(p plan.Project, c toldCard) []plan.Runtime {
 	return out
 }
 
+// runtimeRowText is the row of a card. The second card of two phases does not say again where the version comes from.
 func runtimeRowText(p plan.Project, c toldCard, card int) string {
+	text := runtimeWorkText(p, c, card)
+	if p.Beside != nil && !(twoPhases(p) && card == 1) {
+		for _, s := range p.Beside.Support {
+			if first := s.NotUsable; len(first) > 0 {
+				s.NotUsable = first[:1]
+			}
+			text += " " + sourceOf(s)
+		}
+	}
+	return flat(text)
+}
+
+func runtimeWorkText(p plan.Project, c toldCard, card int) string {
 	var out, rest []string
 	waiting := where(where(p.Steps, at(c.places...)), func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNeeded })
 	for _, r := range raisesOf(p, c) {
 		if len(waiting) > 0 && waiting[0].Runtime.Runtime == r.ID {
+			if due := dueOf(p, r); due != "" {
+				names := different(namesOf(waiting))
+				out = append(out, raiseText(r)+", because "+due+". "+fewText(waiting)+map[bool]string{true: " needs", false: " need"}[len(names) == 1]+" it too.")
+				continue
+			}
 			out = append(out, raiseText(r)+", needed by "+fewText(waiting)+".")
+		} else if due := dueOf(p, r); due != "" {
+			rest = append(rest, raiseText(r)+", because "+due+".")
 		} else {
 			rest = append(rest, raiseText(r)+".")
 		}

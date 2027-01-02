@@ -122,6 +122,7 @@ type project struct {
 	short   map[string]string // the same without how many there are
 	labels  map[string]string // the place on the page where its label stands
 	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
+	looked  string            // when Audit looked, "" when it is not saved
 	id      string            // its place on the page
 	// entries has what the record of the work says of each planned pull request, by its ID, and requests has those that
 	// were begun. Both are nil before the work.
@@ -154,6 +155,9 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising,
 			id: fmt.Sprintf("p%d", i+1), entries: writtenOf(work, p)}
 		in.requests = begun(in.entries)
+		if r.Run != nil && r.Run.AssessedAt != nil {
+			in.looked = *r.Run.AssessedAt
+		}
 		if len(r.Projects) > 1 {
 			in.in = fmt.Sprintf(", %s (%s)", p.Dir, p.Ecosystem)
 		}

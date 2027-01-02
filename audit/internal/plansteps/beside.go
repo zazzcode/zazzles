@@ -546,7 +546,54 @@ func (b *shown) support() []remediationplan.Support {
 			s.DeclaredIn = append(s.DeclaredIn, f.File)
 		}
 	}
+	if UpgradeWaits(base) {
+		s.UpgradeMonths = b.UpgradeMonths
+	}
+	s.StatedBy = statedBy(base)
+	for _, named := range b.NoLine {
+		if s.Today == nil && named.Runtime == base.Runtime {
+			s.NotUsable = append(s.NotUsable, remediationplan.InFile{File: named.File, Text: named.Text})
+		}
+	}
 	return []remediationplan.Support{s}
+}
+
+// UpgradeWaits says that the plan has no upgrade of a runtime only because its support does not end within the limit of
+// months yet.
+func UpgradeWaits(base *facts.RuntimeBaseline) bool {
+	return base != nil && base.Current != "" && base.CurrentStatus == remediationplan.StatusEnding && base.CurrentEOL != "" && base.Upgrade == "" &&
+		!slices.ContainsFunc(base.Limits, func(l string) bool {
+			return l == model.LimitUpgradeWithoutOrder || l == freshness.LimitNoLongerSupport || l == freshness.LimitNoMaintainedLine
+		})
+}
+
+// statedBy says what states the version of today, nil when the run does not say it. A file whose name does not
+// print as a path is not named.
+func statedBy(base *facts.RuntimeBaseline) *remediationplan.StatedBy {
+	by := base.StatedBy
+	if by == nil || base.Current == "" {
+		return nil
+	}
+	inFile := func(s facts.RuntimeStatement) (remediationplan.InFile, bool) {
+		out := remediationplan.InFile{File: model.CleanTextUnbounded(s.File), Text: model.CleanTextUnbounded(s.Text)}
+		return out, s.File == "" || remediationplan.InProject(out.File)
+	}
+	first, named := inFile(by.RuntimeStatement)
+	if !named {
+		return nil
+	}
+	out := &remediationplan.StatedBy{File: first.File, Others: []remediationplan.InFile{}, OthersMore: by.OthersMore}
+	if base.Current != freshness.LineKey(base.Runtime, base.Current) {
+		out.Version = model.CleanTextUnbounded(base.Current)
+	}
+	for _, other := range by.Others {
+		if one, named := inFile(other); named {
+			out.Others = append(out.Others, one)
+		} else {
+			out.OthersMore++
+		}
+	}
+	return out
 }
 
 // lineForm is a line of the runtime that shows how many numbers name one: the target, or today's own line

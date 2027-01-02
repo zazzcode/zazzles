@@ -103,10 +103,12 @@ git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 
 A clone has the files that you committed, but not the programs in `.zazzles/bin/`. The installer also has no record there that the files
 are its own, so it stops with "ownership, content or mode conflict" ([issue 1113](https://github.com/zazzcode/zazzles/issues/1113)).
-Remove the files that it owns, and install. In the clone:
+Get Zazzles as in [Start here](#start-here), then remove the files that the installer owns, and install. In the clone, with the path of your
+Zazzles in the first line:
 
 ```sh
-rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder .zazzles/docs/remediation .zazzles/SETUP.md
+installer=/path/to/zazzles/agent/install/install.sh
+test -x "$installer" && rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder .zazzles/docs/remediation .zazzles/SETUP.md
 "$installer" install --target .
 git status --short
 ```

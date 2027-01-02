@@ -77,7 +77,7 @@ var mentions = map[string][]string{
 	"runtimes.md":          {"read \"python wheels\", \"python floor\" and \"node floor\" in the run conditions of `digest.md`"},
 	"strategy.md":          {"read \"support ends within twelve months or is unknown\" in `digest.md` first"},
 	"ecosystems/python.md": {"read the section \"python pins that have to move with a recommended release\" in `digest.md`"},
-	"ecosystems/yarn.md":   {"follow audit's prose next steps in `digest.md`", "the project's `commands: yarn <n>` sentence of `digest.md`"},
+	"ecosystems/yarn.md":   {"the project's `commands: yarn <n>` sentence of `digest.md`"},
 }
 
 // namesOldPlans holds that body names oldPlans in the allowed phrases and nowhere else.
@@ -100,7 +100,7 @@ func TestGuidesNameOnePlan(t *testing.T) {
 	allowed := map[string][]string{
 		"README.md":                           {"it includes `findings.json`, `summary.md`, `digest.md`, `raw/` and any companion files, including `remediation.json` when available"},
 		"docs/agent/how-it-works.md":          {"`strategy[].candidates`, as `remediation.json` has it. the actions there explain a step, and their order is not the plan"},
-		"docs/agent/running-a-remediation.md": {"the `commands: yarn <n>` line of `digest.md`", "follow audit's prose next steps in `digest.md`"},
+		"docs/agent/running-a-remediation.md": {"the `commands: yarn <n>` line of `digest.md`"},
 	}
 	old := regexp.MustCompile("agent does not (read|follow|take)[^.]* (plan|page)|recommendations and the plan are still passed through|digest rows are the plan")
 	var read int

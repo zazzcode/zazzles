@@ -59,21 +59,21 @@ means the figure is unavailable. Read its `reason` before drawing a conclusion.
 ## Read the first screen
 
 Check **Coverage & limitations** and follow **Run settings** for the saved scope and options.
-The opening totals distinguish installations, package versions and advisory IDs. Where the
-audit lacks installation evidence, start with the package count.
+The opening totals are the installations and the advisory IDs. Where the audit counts no installations, as for
+Python and PHP, the package count stands there or in the sentence below the totals.
 
 The report says what is wrong and never what to do. **Overview** says what was found, and one
 sentence there links the [remediation plan](#read-the-plan-as-a-page) or says why there is no link.
 
 | Section | What to check |
 |---|---|
-| Overview | How many instances, packages and advisories are affected, by severity, and what could not be audited. |
+| Overview | How many instances, or packages where Audit counts no installations, and how many advisories are affected, by severity, and what could not be audited. |
 | Coverage & limitations | The inputs, sources and limits of the run. |
 | Direct dependencies that bring in an affected package, under **Saved dependency records** | What your manifest declares, what is installed, and places in the code that use it. A place is a hint. |
-| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. The details of a package have its **Dependency paths** and **Required ranges**: which packages require it, and in which versions. That list can lack a package, and the page says so: for Composer and Python, Audit does not count installed copies, and for Yarn the list has no peers. |
+| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. The details of a package have its **Required ranges**: which packages require it, and in which versions. For npm, pnpm and Yarn they also have its **Dependency paths**. That list can lack a package, and the page says so: for Composer and Python, Audit does not count installed copies, and for Yarn the list has no peers. |
 | No single fix recorded | The packages for which Audit recorded no single release as the fix. Each row says how many of its advisories name a fixed release, or gives the reason. |
 
-What Audit recommends is in `remediation.json` and, for npm, pnpm and Yarn, in [`digest.md`](#read-the-digest).
+What Audit recommends is on the [plan's page](remediation-plan.md) and in `remediation.json`. For a project without steps on the page, look in [`digest.md`](#read-the-digest).
 The report says the same with and without a plan page.
 
 Use **Expandable rows** (the default) to compare selected records, **Report cards** to read open records
@@ -115,6 +115,16 @@ By default `run`, `ingest` and `enrich` write `digest.md` and `dependencies.json
 `report.html`; `report` re-renders `digest.md` from the stored records. The console prints a
 [verdict line](#worked-example) after the report path.
 
+`digest.md` has the facts of the report in short, the conditions of the run and what stays open. Its
+**Verdict** names the page that says what to do, and the command that prints the same steps for a program:
+
+```text
+What to do, and in which order: `remediation-plan.html`. For a program: `audit query plan --bundle <this folder>`.
+```
+
+When only some projects have steps on the page, the sentence names them. The others have
+[a table in the digest](#a-project-without-steps-on-the-page) or a sentence that says what is missing.
+
 An **affected copy** is one installed instance of a package version affected by
 one or more advisories. Copies of unknown status appear in run conditions and
 are excluded from affected-copy totals.
@@ -122,11 +132,11 @@ are excluded from affected-copy totals.
 ### What was found and what is open
 
 The **Verdict** and **Left open** sections of `digest.md` and `summary.md` say in words what the audit found.
-The **Overview** of `report.html` has the same words without those about the plan:
+The **Overview** of `report.html` has the same words without those about the plan. For Python and PHP it adds that Audit counted no installed copies:
 
 | Text | What it means |
 |---|---|
-| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. For pinned Python packages with a set of versions it says that the plan is in `remediation-plan.html`. `report.html` has the counts and leaves out what the text says about a plan and recommendations. |
+| "127 advisories found in 29 package versions: … All 127 are still open. `remediation-plan.html` says what the plan leaves open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. When the project has no steps on the page, the text says "This report has no step-by-step plan for PHP." and names the file that holds the recommendations. `report.html` has the counts and leaves out what the text says about a plan and recommendations. |
 | "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
 | "The plan leaves 6 affected copies open, when every planned pull request is merged and holds.", or a table under **Left open** | The plan leaves these copies affected. The sentence has the condition of the plan: its pull requests are merged and hold, and where Audit could not check a part of a set, the package manager accepts the set. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
@@ -143,8 +153,12 @@ the packages that the listed ones bring in, if the requirements files do not lis
 it names the most important one and how many more **Limits** in the run conditions gives.
 [Limits](../reference/rules/evidence.md#limits)
 
-Each project has an ordered table of direct dependencies that reach affected
-copies, a `runtime-prerequisite` row when the runtime must move, and sets of
+### A project without steps on the page
+
+An npm, pnpm or Yarn project has no steps on the page when the run was made without `--remediation-facts`, when Audit
+could not place them, or when there is no page. The page, where there is one, says why. Only then
+`digest.md` and `summary.md` have an ordered table of its direct dependencies that reach affected
+copies, with a `runtime-prerequisite` row when the runtime must move. `digest.md` also has the commands and the sets of
 refreshes, parent changes or overrides.
 A row has one [action class](../reference/rules/planning.md#action-classes), at most
 one target and, when available, a [verified command](#read-action-commands).
@@ -156,9 +170,11 @@ one target and, when available, a [verified command](#read-action-commands).
 | `Open` | Copies still affected immediately after this row in the printed order. |
 | `Leaves` | Copies attributed to this row that remain after the entire plan. **Left open** lists the copies that no row clears. |
 
-The verdict's [decision set](../query.md#deps) identifies rows and left-open groups
+The verdict's [decision set](../query.md#deps) identifies rows and left-open groups of such a project
 that need extra review in `dependencies.jsonl`. The digest contains the decision
-details for the other rows.
+details for the other rows. For every project, `audit query deps --decision` prints these records. It prints nothing when no row needs a look, and for PHP, which has no rows.
+
+### When the files are absent
 
 If the rows cannot be reconciled or a record exceeds its budget, Audit can omit
 both files without changing the exit code. Check for [digest limits](../reference/manifest.md#digest-availability)
@@ -176,7 +192,7 @@ upgrades will clear every affected production copy. The console shows this illus
 | Question | What the verdict tells you |
 |---|---|
 | How many copies are affected now? | 189 in total, including 52 in production. |
-| How many could the plan clear? | 115 across ten action rows, if the changes work as proposed. |
+| How many could the plan clear? | 115 across ten records of `dependencies.jsonl`, if the changes work as proposed. |
 | How many would remain? | 74 across all scopes. The line does not say how many are in production. |
 
 The plan could clear more than 52 copies and still leave production findings open.
@@ -205,6 +221,7 @@ Audit prints commands only for templates confirmed by a manual integration check
 | Tool | Verified templates |
 |---|---|
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
+| Yarn 1 and Yarn 4 | Install, remove, override and, for Yarn 4, refresh: the [table of the Yarn commands](../reference/rules/planning.md#yarn-commands) |
 | pnpm | none |
 
 A pnpm row has no command on any version. `pnpm add` and `pnpm remove` also bring the whole
@@ -218,7 +235,7 @@ not run a pnpm command from such a bundle: make its plan again with `audit inges
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)
-before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
+before writing one yourself. `action.edits`, shown as "Also edit" in a table of `digest.md`, lists the
 other declarations the same action changes; edit each of them too. It holds up to 20 of them, and
 `action.edits_more` counts the rest. Find those among the project's other dependency records with
 the same `name` and `installed` version. Two kinds are not found that way, so check the lockfile
@@ -241,6 +258,7 @@ not fit.
 
 To ask a saved run folder one question without loading its JSON files, use `audit query`, which
 reads only that folder and never the network. Substitute a package and version from your run for `request@2.88.0`.
+`why` knows the installed copies of npm, pnpm and Yarn projects. For Python and PHP it answers `unknown_id`: read `remediation.json` there.
 
 ```bash
 ./bin/audit query deps --bundle ./audit-results --decision

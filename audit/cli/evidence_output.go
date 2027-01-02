@@ -69,14 +69,18 @@ func stageEvidence(stage string, m *manifest, rc *runContext) (*evidence.Evidenc
 // saved is the folder whose plan files stay as they are, "" when the command writes them or takes them away.
 // d holds the digest records and the copy states of the in-memory placement; nil when the bundle has
 // no digest. e is the evidence written beside them, nil when none was built; both reports show its
-// values and compute none. said gets the notice about a page that could not be drawn.
-func renderAt(dir, saved string, f model.Findings, sourceURL string, d *report.Digest, e *evidence.Evidence, view projectsettings.View, said *digestSummary) error {
+// values and compute none. said gets the notice about a page that could not be drawn, and m the hash of a digest
+// that names the page; m is nil when the command writes no manifest.
+func renderAt(dir, saved string, f model.Findings, sourceURL string, d *report.Digest, e *evidence.Evidence, view projectsettings.View, said *digestSummary, m *manifest) error {
 	notice, err := writePlanPage(dir)
 	said.withoutPage(notice)
 	if err != nil {
 		return err
 	}
 	f.PlanPage = planPageBeside(f, dir, saved)
+	if err := drawDigestBeside(f.PlanPage, dir, d, m); err != nil {
+		return err
+	}
 	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error {
 		return report.WriteHTMLEvidence(w, f, sourceURL, d, e, view)
 	}); err != nil {

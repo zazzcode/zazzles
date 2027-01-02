@@ -280,5 +280,5 @@ func writeFindingsBundle(stage string, f model.Findings, rc *runContext) error {
 	if err != nil {
 		return err
 	}
-	return renderAt(stage, "", f, "", nil, e, "", &rc.digest)
+	return renderAt(stage, "", f, "", nil, e, "", &rc.digest, nil)
 }

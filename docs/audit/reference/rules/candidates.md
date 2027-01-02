@@ -294,8 +294,8 @@ of it. The recommendations then ignore the age of new packages. The run conditio
 published. The same applies when the overrides could not be read. [Issue 620](https://github.com/zazzcode/zazzles/issues/620) tracks the exact check.
 
 If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
-package: in `digest.md` beside the upgrade and in
-`undated_dependencies`.
+package in `undated_dependencies`, and its row in `dependencies.jsonl` has the note `dependency_undated`. A table of `digest.md` names it beside
+the upgrade.
 
 Every run saves the project declaration in
 [`projects[].release_age_policy`](../../findings-schema.md#projects).

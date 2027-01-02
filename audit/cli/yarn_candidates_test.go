@@ -211,10 +211,10 @@ func TestYarnRecommendations(t *testing.T) {
 			if actions == 0 {
 				t.Fatal("no digest action")
 			}
-			for _, file := range []string{"digest.md", "summary.md", "report.html"} {
+			for file, want := range map[string]string{planName: "1.2.6", "report.html": "1.2.6", "digest.md": planPageName, "summary.md": planPageName} {
 				text := string(get(t, filepath.Join(out, file)))
-				if !strings.Contains(text, "1.2.6") || strings.Contains(text, "unsupported (ecosystem)") {
-					t.Errorf("%s does not render the recommendation", file)
+				if !strings.Contains(text, want) || strings.Contains(text, "unsupported (ecosystem)") {
+					t.Errorf("%s does not have %s", file, want)
 				}
 			}
 			release := queryOK(t, "release", "minimist", "1.2.6", "--bundle", out)

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 )
 
 // inPlaceTarget is a project whose only affected copy, zz-kid, has an in-range clearing release
@@ -67,9 +69,15 @@ func TestVerifiedInRangeRefreshIsSavedAndReplays(t *testing.T) {
 	target, env := inPlaceTarget(t, dir)
 	out := filepath.Join(dir, "out")
 	recommendationRun(t, env, target, out, "--no-cache", "--usage-scan=off")
-	digest := string(get(t, filepath.Join(out, "digest.md")))
-	if !strings.Contains(digest, "refresh set") || strings.Contains(digest, "| major |") {
-		t.Fatalf("the verified refresh was not the route:\n%s", digest)
+	refreshed := false
+	for _, r := range digestRecords(t, out) {
+		if r.Action != nil && r.Action.Class == depdigest.ClassMajor {
+			t.Fatalf("the verified refresh was not the route: %s is a major move", r.ID)
+		}
+		refreshed = refreshed || r.Kind == depdigest.KindSet && r.Action != nil && r.Action.Class == depdigest.ClassRefresh
+	}
+	if !refreshed {
+		t.Fatal("the verified refresh was not the route: no refresh set")
 	}
 	inputs, err := gunzipBytes(get(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))), candidateInputLimit)
 	if err != nil || !bytes.Contains(inputs, []byte(`"zz-leaf"`)) {

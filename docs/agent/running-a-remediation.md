@@ -162,8 +162,8 @@ Any other Yarn project is bound and held: its recommendation evidence is
 `yarn_commands_unverified` and a second reason, `yarn_line_unconfirmed` (the
 Yarn that runs is not known or not confirmed) or `yarn_zero_installs`
 (committed archives or Plug'n'Play code). It carries no recommendation and no
-plan; record it as a capability hold and follow Audit's prose next steps in
-`digest.md`. Changes to Yarn's settings files, Plug'n'Play files or
+plan; record it as a capability hold and follow the `edits` of its steps in
+`audit query plan`, without their `commands`. Changes to Yarn's settings files, Plug'n'Play files or
 the `.yarn` folder need a reviewed design.
 
 Held or admitted, a Yarn project's affected copies stay in the signed

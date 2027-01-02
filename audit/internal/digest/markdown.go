@@ -45,7 +45,9 @@ type collapse struct {
 
 // view is the records of one project, indexed for rendering.
 type view struct {
-	header       ProjectHeader
+	header ProjectHeader
+	// onPage is set when the steps of the project stand on the plan's page, so this digest has no plan for it.
+	onPage       bool
 	rows         []Record
 	runtimeOrder map[string]int
 	runtime      *Record
@@ -84,7 +86,7 @@ func settle(h Header, records []Record) settled {
 			break
 		}
 		step(&c)
-		data = render(h, views, c, notShown(views, c))
+		data = render(h, views, c, notShown(h, views, c))
 	}
 	return settled{views: views, c: c, data: data}
 }
@@ -95,7 +97,7 @@ func buildViews(h Header, records []Record) []view {
 		if ph.State == stateNoCopies {
 			continue
 		}
-		v := view{header: ph, runtimeOrder: map[string]int{}, packages: map[string]Record{}}
+		v := view{header: ph, onPage: h.Page.Has(ph.Dir, ph.Ecosystem), runtimeOrder: map[string]int{}, packages: map[string]Record{}}
 		for _, r := range records {
 			if r.Project.Dir != ph.Dir || r.Project.Ecosystem != ph.Ecosystem {
 				continue
@@ -122,6 +124,16 @@ func buildViews(h Header, records []Record) []view {
 	return views
 }
 
+// ownPlan are the views of the projects that the digest has the plan of.
+func ownPlan(views []view) []view {
+	return slices.DeleteFunc(slices.Clone(views), func(v view) bool { return v.onPage })
+}
+
+// hasOwnPlan reports whether the digest speaks of a plan of its own. Without a project on the page it always does.
+func hasOwnPlan(h Header, views []view) bool {
+	return len(h.onPage()) == 0 || len(ownPlan(views)) > 0
+}
+
 func render(h Header, views []view, c collapse, applied []string) []byte {
 	var b strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
@@ -139,7 +151,9 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 		w("Unit: advisory and package version. Audit does not count installed copies for %s yet.\n", andList(h.notBuilt))
 	} else {
 		w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it%s.\n", unit)
-		w("%s\n", orderLine())
+		if hasOwnPlan(h, views) {
+			w("%s\n", orderLine())
+		}
 	}
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
@@ -148,7 +162,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	writeSelectionCopies(&b, h, 24)
 	writeSupport(&b, h, c)
 	writeNeeds(&b, h.Needs, c.support)
-	for _, v := range views {
+	for _, v := range ownPlan(views) {
 		writeActionTable(&b, v, c)
 		writeCommands(&b, v, c)
 	}
@@ -174,7 +188,7 @@ func orderLine() string {
 func writeVerdict(b *strings.Builder, h Header, views []view) {
 	b.WriteString("## Verdict\n\n")
 	writeCounts(b, h, views, Outcome.Text)
-	writePlanned(b, views)
+	writePlanned(b, h, views)
 	b.WriteString(h.Publisher.Verdict + "\n\n")
 	writeSeverities(b, h, views)
 }
@@ -229,15 +243,13 @@ func copyCounts(views []view) (total int, scopes map[string]int, table map[strin
 	return total, scopes, table
 }
 
-// writePlanned writes what the rows of the plan clear and leave, and the rows that need a decision.
-func writePlanned(b *strings.Builder, views []view) {
+// writePlanned writes what the rows of the plan clear and leave, where the steps are, and the rows that
+// need a decision.
+func writePlanned(b *strings.Builder, h Header, views []view) {
 	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
 	total, _, _ := copyCounts(views)
 	planned, rows, likely, lines := 0, 0, 0, 0
-	var decision []string
-	var groups []string
 	for _, v := range views {
-		var numbers []string
 		for _, r := range v.rows {
 			if r.Clears != nil && r.Clears.Copies > 0 {
 				planned += r.Clears.Copies
@@ -247,11 +259,37 @@ func writePlanned(b *strings.Builder, views []view) {
 				likely++
 			}
 			lines += len(r.Residual)
+		}
+		lines += len(v.groups)
+	}
+	if total > 0 {
+		w("Planned: %d cleared by %s. Left: %d in %s. Code change likely: %s.\n", planned, quantity(rows, "row"),
+			total-planned, quantity(lines, "line"), quantity(likely, "row"))
+	}
+	steps, decision := planSentence(h), decisionSet(views)
+	if steps != "" {
+		w("%s\n", steps)
+	}
+	if decision != "" {
+		w("%s\n", decision)
+	}
+	if steps != "" || decision != "" {
+		w("\n")
+	}
+}
+
+// decisionSet names the rows and groups of the digest's own plan whose records a reader has to open.
+func decisionSet(views []view) string {
+	var decision, groups []string
+	own, hasRows := ownPlan(views), false
+	for _, v := range own {
+		var numbers []string
+		hasRows = hasRows || len(v.rows) > 0
+		for _, r := range v.rows {
 			if InDecisionSet(r, v.runtimeOrder, v.runtime) && r.Order != nil {
 				numbers = append(numbers, strconv.Itoa(*r.Order))
 			}
 		}
-		lines += len(v.groups)
 		for _, g := range v.groups {
 			if InDecisionSet(g, v.runtimeOrder, v.runtime) {
 				groups = append(groups, span(g.ID))
@@ -265,10 +303,6 @@ func writePlanned(b *strings.Builder, views []view) {
 			}
 		}
 	}
-	if total > 0 {
-		w("Planned: %d cleared by %s. Left: %d in %s. Code change likely: %s.\n", planned, quantity(rows, "row"),
-			total-planned, quantity(lines, "line"), quantity(likely, "row"))
-	}
 	var clauses []string
 	if len(decision) > 0 {
 		clauses = append(clauses, "rows "+strings.Join(decision, "; "))
@@ -276,12 +310,13 @@ func writePlanned(b *strings.Builder, views []view) {
 	if len(groups) > 0 {
 		clauses = append(clauses, "left-open groups "+strings.Join(groups, ", "))
 	}
-	hasRows := slices.ContainsFunc(views, func(v view) bool { return len(v.rows) > 0 })
-	if len(clauses) == 0 && (total > 0 || hasRows) {
-		w("Decision set: none.\n\n")
-	} else if len(clauses) > 0 {
-		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
+	if len(clauses) > 0 {
+		return "Decision set: " + strings.Join(clauses, "; ") + ". Open their records; every other row is complete here."
 	}
+	if total, _, _ := copyCounts(own); total > 0 || hasRows {
+		return "Decision set: none."
+	}
+	return ""
 }
 
 // writeSeverities writes the table of the affected copies by scope and severity.

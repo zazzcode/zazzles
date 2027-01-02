@@ -12,7 +12,7 @@ func writeSets(b *strings.Builder, views []view, c collapse) {
 	for _, set := range []struct{ name, title string }{{setRefresh, "Refresh set"}, {setParent, "Parent set"}, {setOverride, "Override set"}} {
 		var lines []string
 		hidden := 0
-		for _, v := range views {
+		for _, v := range ownPlan(views) {
 			for _, r := range v.rows {
 				if r.Kind != KindSet || !strings.HasSuffix(r.ID, ":"+set.name) || r.Set == nil {
 					continue
@@ -196,12 +196,16 @@ func shownLeft(views []view, c collapse) []leftLine {
 }
 
 // notShown states each overflow application with its count and the query that lists what it
-// collapsed.
-func notShown(views []view, c collapse) []string {
+// collapsed. Rows of a project on the plan's page were not collapsed: the digest never has them.
+func notShown(h Header, views []view, c collapse) []string {
 	var out []string
+	own := ownPlan(views)
+	if !hasOwnPlan(h, views) {
+		c.devNone, c.devNoCommand, c.setLines, c.devNotes = false, false, false, false
+	}
 	count := func(match func(Record) bool) int {
 		n := 0
-		for _, v := range views {
+		for _, v := range own {
 			for _, r := range v.rows {
 				if match(r) {
 					n++
@@ -226,7 +230,7 @@ func notShown(views []view, c collapse) []string {
 	}
 	if c.setLines {
 		n := 0
-		for _, v := range views {
+		for _, v := range own {
 			for _, r := range v.rows {
 				if r.Kind == KindSet && r.Set != nil && r.Set.Packages > 20 {
 					n += r.Set.Packages - 20

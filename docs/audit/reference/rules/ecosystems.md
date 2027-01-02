@@ -496,7 +496,7 @@ package can be read, the lockfile decides:
   `inconclusive` with `bin_unknown`.
 
 No `yarn.lock` records install scripts. If the package is not installed, its `remove-unused` row
-therefore carries the note `install_script_unknown`, and `digest.md` says: read `scripts` in the
+therefore carries the note `install_script_unknown` in `dependencies.jsonl`. Read `scripts` in the
 published `package.json` before you remove it.
 
 ### Yarn candidates and runtime
@@ -515,7 +515,7 @@ lifecycle rows have runtime `node`, locked database drivers are inventoried from
 so a target's Node requirement is read from the registry, not from the lockfile.
 
 **What we recommend.** Check that `yarn --version` in the project gives the line digest.md
-names, run the row's commands in a trusted checkout (or apply the target by hand where there is
+names, run the commands of the plan in a trusted checkout (or apply the target by hand where there is
 none), then run Audit again on the new lockfile.
 
 **Why.** The targets and routes are the same for every Node package manager; only the command

@@ -19,7 +19,7 @@ const SummaryLimit = 60_000
 func WriteSummary(w io.Writer, f model.Findings) error { return WriteSummaryEvidence(w, f, nil, nil) }
 
 // WriteSummaryEvidence renders summary.md, the report's first screen in Markdown: the digest's
-// verdict, run conditions, action tables and Left open, written by the digest's own functions,
+// verdict, run conditions, its action tables and Left open, written by the digest's own functions,
 // with the threshold result, the coverage lines the digest does not carry, the evidence block
 // and the runtime block; e is nil when no evidence was built, or a stand-in naming why evidence.json was not
 // written.
@@ -119,7 +119,11 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 			omitted = append(omitted, digest.Quantity(part.n, part.noun))
 		}
 	}
-	b.WriteString("Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
+	b.WriteString("Detail: `digest.md`")
+	if s.OwnPlan {
+		b.WriteString(" (commands and notes)")
+	}
+	b.WriteString(", `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
 	if len(omitted) == 0 && s.PublisherCollapsed {
 		b.WriteString("Omitted to fit 60,000 bytes: no row or line.")
 	} else if len(omitted) == 0 {

@@ -199,7 +199,8 @@ func TestYarnRemovalNamesInstallScript(t *testing.T) {
 		}
 	}
 	const text = "Read `scripts` in its published `package.json` before you remove it."
-	if !strings.Contains(string(get(t, filepath.Join(out, "digest.md"))), text) {
+	// The digest has the entry of the row when the steps stand on no page.
+	if !strings.Contains(string(get(t, filepath.Join(withoutItsPage(t, out), "digest.md"))), text) {
 		t.Errorf("digest.md lacks %q", text)
 	}
 }

@@ -301,7 +301,7 @@ func TestInstallProofLessons(t *testing.T) {
 			"references/ecosystems/supervised-trials.md": {"`after_graph_incomplete` with composer, for a package that you removed or replaced"},
 			"references/stack.md":                        {"and not on the last draft that you made. two units with the same `parent` stand beside each other", "its base is that of the lowest one", "when the project had no tests, when they are more than a few files"},
 			"references/prepare-text.md":                 {"is no text: keep it, and report its path", "a screenshot can list planted flaws", "keep the script or setting itself, and report its path"},
-			"references/recovery.md":                     {"do the [steps that come back](dependencies.md#apply-a-plan-row) first, also those of a planned pull request that is `not_made` or `merged`", "only the steps that come back in point 2 are an exception"},
+			"references/recovery.md":                     {"a removal that you found has no entry, so look on the host for the draft of removals too, also a closed one", "do the [steps that come back](dependencies.md#apply-a-plan-row) first, also those of a planned pull request that is `not_made` or `merged`", "only the steps that come back in point 2 are an exception"},
 			"references/tests.md":                        {"a few files in a project that had tests"},
 			"references/cooldown.md":                     {"with yarn 1, hold back a young release that another package brings with a temporary entry in `resolutions`. take the entry out before you commit, install again, and check that the version stayed"},
 			"SKILL.md":                                   {"or \"no passed review\" with what is still open after the last round"},

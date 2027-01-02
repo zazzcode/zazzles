@@ -6,8 +6,9 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
 `remediation-work.json` has entries:
 
 1. Read the state of each pull request in that file from the host. Correct the entries and
-   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). Look also for
-   local branches of drafts that were never published, and do not do their work again.
+   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). A removal that you
+   found has no entry, so look on the host for the draft of removals too, also a closed one. Look also for local branches of
+   drafts that were never published, and do not do their work again.
 2. Correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says
    that this was done. When the closed one was a removal, do the [steps that come back](dependencies.md#apply-a-plan-row) first, also
    those of a planned pull request that is `not_made` or `merged`. For a merged one, open a new draft and name both in its `note`.

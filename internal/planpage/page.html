@@ -25,7 +25,7 @@
 {{if .List.Any}}<p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
 {{end}}{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
 {{with .Earlier}}<h2 id="earlier">Pull requests of an earlier plan</h2>
-<p>Work on these began before the plan below was made, and it does not have them. Audit closes and changes none of them. What happens with an open one is your decision.</p>
+<p>Work on these began before the plan below was made. Audit closes and changes none of them. Closing one is your decision.</p>
 <ul>{{range .}}<li><p><strong>{{.Title}}</strong> {{template "made" .Made}} <span class="sub">{{template "text" .Where}}</span></p>
 <p>{{.Why}}</p>{{with .Note}}<p>{{.}}</p>{{end}}</li>
 {{end}}</ul>

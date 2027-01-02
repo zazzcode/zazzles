@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -98,18 +100,63 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}
 	})
 
+	// All is merged, a clean audit follows, and then the same fixes are needed again.
+	t.Run("needed again", func(t *testing.T) {
+		merged, was := work, work.Projects[0]
+		was.Requests = slices.Clone(requests)
+		for i := range was.Requests {
+			r := &was.Requests[i]
+			r.State, r.URL, r.Tests = remediationplan.WorkMerged, fmt.Sprintf("https://git.example/shop/pull/%d", 50+i), remediationplan.TestsPassed
+		}
+		merged.Projects, merged.PlanSHA256 = []remediationplan.WorkProject{was}, digest(plan)
+		folder := before(t, encodedWork(t, merged))
+		put(t, filepath.Join(folder, planName), plan)
+		expect(t, 0, env, save(clean, folder)...)
+		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Entries that still fit: 0.") {
+			t.Error(got.stderr)
+		}
+		if page := get(t, filepath.Join(folder, planPageName)); bytes.Contains(page, []byte("Each of them is decided.")) {
+			t.Error("the page says that all is decided")
+		}
+		// Without the clean audit nobody knows whether the audit had the merges, so save names them.
+		folder = before(t, bytes.ReplaceAll(encodedWork(t, merged), []byte(digest(plan)), []byte(digest(old))))
+		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Merged, but the new plan still asks for it: removals. See whether the audited commit has that merge\n") {
+			t.Error(got.stderr)
+		}
+	})
+
 	t.Run("refused", func(t *testing.T) {
 		wrong := work
 		wrong.Projects = []remediationplan.WorkProject{{Dir: ".", Ecosystem: work.Projects[0].Ecosystem, Requests: slices.Clone(requests)}}
 		wrong.Projects[0].Requests[0].Unit = "nobody"
+		about := func(plan []byte) remediationplan.Work {
+			w := work
+			w.PlanSHA256 = digest(plan)
+			return w
+		}
+		torn := swapped(t, old, `"parent":"tests"`, `"parent":"nobody"`)
+		long := work
+		long.Projects = []remediationplan.WorkProject{work.Projects[0]}
+		for i := range 1400 { // without the spaces of the form in which Audit writes it, it is under the limit
+			e := remediationplan.Earlier{Request: requests[last], Reason: remediationplan.EarlierNotNeeded, Does: strings.Repeat("ab", 32)}
+			e.Title = "Upgrade of something else"
+			e.URL, e.Note = fmt.Sprintf("https://git.example/shop/pull/%d", 1000+i), strings.Repeat("n", 450)
+			long.Projects[0].Earlier = append(long.Projects[0].Earlier, e)
+		}
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, encodedWork(t, long)); err != nil {
+			t.Fatal(err)
+		}
 		for name, c := range map[string]struct {
 			plan, work []byte
 			says       string
 		}{
-			"no plan":              {nil, encodedWork(t, work), "the plans folder has no " + planName + ". Put that plan back first"},
-			"an edited plan":       {swapped(t, old, `"target":"1.0.9"`, `"target":"1.0.8"`), encodedWork(t, work), "it is about plan " + digest(old)[:12]},
-			"no JSON":              {old[:len(old)/2], encodedWork(t, work), "Put that plan back first, from Git or with audit plan save and the run that it came from"},
-			"an entry of no unit ": {old, encodedWork(t, wrong), `unit "nobody": it is not in the plan. Correct it first`},
+			"no plan":                       {nil, encodedWork(t, work), "the plans folder has no " + planName + ". Put that plan back first"},
+			"an edited plan":                {swapped(t, old, `"target":"1.0.9"`, `"target":"1.0.8"`), encodedWork(t, work), "it is about plan " + digest(old)[:12]},
+			"a plan whose parts do not fit": {torn, encodedWork(t, about(torn)), "its parts do not fit together. Put that plan back first"},
+			"too much written":              {old, compact.Bytes(), "would be over its limit of 1048576 bytes. Take entries of earlier plans out of it"},
+			"no JSON":                       {old[:len(old)/2], encodedWork(t, work), "Put that plan back first, from Git or with audit plan save and the run that it came from"},
+			"an entry of no unit ":          {old, encodedWork(t, wrong), `unit "nobody": it is not in the plan. Correct it first`},
 		} {
 			folder := before(t, c.work)
 			if c.plan == nil {

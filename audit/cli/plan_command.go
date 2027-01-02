@@ -116,7 +116,7 @@ func savePlan(run, folder string, env Env) (notice string, err error) {
 			if next.Projects, err = carryWork(folder, *work, proven.record); err != nil {
 				return "", err
 			}
-			next.ReadAt, notice = work.ReadAt, carriedOver(next)
+			next.ReadAt, notice = work.ReadAt, carriedOver(next, proven.record)
 		}
 		data, err := next.Encode()
 		if err != nil {
@@ -159,16 +159,24 @@ func carryWork(folder string, work remediationplan.Work, now remediationplan.Rec
 	if err := work.Check(old); err != nil {
 		return nil, fmt.Errorf("%s does not fit the plan that it is about: %w. Correct it first", planWorkName, err)
 	}
-	return remediationplan.Carry(old, planpage.Titled(old, work), now), nil
+	titled, err := planpage.Titled(old, work)
+	if err != nil {
+		return nil, fmt.Errorf("%s cannot be read: %w. Put that plan back first, from Git or with audit plan save and the run that it came from", planName, err)
+	}
+	return remediationplan.Carry(old, titled, now), nil
 }
 
-// carriedOver says in one line what became of the entries.
-func carriedOver(work remediationplan.Work) string {
+// carriedOver says in one line what became of the entries, and names each merged one that the new plan asks for all the same.
+func carriedOver(work remediationplan.Work, now remediationplan.Record) string {
 	fit, earlier := 0, 0
 	for _, p := range work.Projects {
 		fit, earlier = fit+len(p.Requests), earlier+len(p.Earlier)
 	}
-	return fmt.Sprintf("the work on an earlier plan was carried over. Entries that still fit: %d. Entries listed as earlier: %d", fit, earlier)
+	says := fmt.Sprintf("the work on an earlier plan was carried over. Entries that still fit: %d. Entries listed as earlier: %d", fit, earlier)
+	if again := work.StillAsked(now); len(again) > 0 {
+		says += ". Merged, but the new plan still asks for it: " + strings.Join(again, ", ") + ". See whether the audited commit has that merge"
+	}
+	return says
 }
 
 // planToSave gives the plan of a run that a remediation can follow, or says why there is none.

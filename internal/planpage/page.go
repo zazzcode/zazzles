@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -57,8 +58,14 @@ func WriteAgain(w io.Writer, r remediationplan.Record, old remediationplan.Work)
 }
 
 // Titled gives the work on a plan with the title of each pull request as the page of that plan has it. A word that the page does
-// not know leaves a hole in a title, and a later page shows no more of that plan than the titles.
-func Titled(r remediationplan.Record, work remediationplan.Work) remediationplan.Work {
+// not know leaves a hole in a title, and a later page shows no more of that plan than the titles. Another build can have made
+// the plan, so Check cannot ask whether it holds. What the page stumbles over, such as a step that is gone, is damage.
+func Titled(r remediationplan.Record, work remediationplan.Work) (titled remediationplan.Work, err error) {
+	defer func() {
+		if recover() != nil {
+			err = errors.New(partsDoNotFit)
+		}
+	}()
 	v, _ := view(r, nil)
 	work.Projects = slices.Clone(work.Projects)
 	for i, p := range work.Projects {
@@ -74,7 +81,7 @@ func Titled(r remediationplan.Record, work remediationplan.Work) remediationplan
 		}
 		work.Projects[i].Requests = requests
 	}
-	return work
+	return work, nil
 }
 
 // WriteWork draws the page of a record again after the work, with what became of each planned pull request. It refuses

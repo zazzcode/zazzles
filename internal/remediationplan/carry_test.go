@@ -154,7 +154,7 @@ func TestTheSamePullRequest(t *testing.T) {
 			p.Steps[1].ID, p.Steps[1].Place, p.Steps[2].Place = "x", PlaceCommon, PlaceCommon
 			p.Units[2] = Unit{ID: "common-2", Kind: UnitSteps, Place: PlaceCommon, Steps: []string{"x", "s3"}}
 		}, "requests common-2 open"},
-		"another order of the steps": {"option_b", func(p *Project) { p.Units[2].Steps = []string{"s3", "s2"} }, "requests option_b open"},
+		"another order of the steps": {"option_b", func(p *Project) { slices.Reverse(p.Steps); p.Units[2].Steps = []string{"s3", "s2"} }, "requests option_b open"},
 		"another text today":         {"option_b", func(p *Project) { p.Steps[1].Edits[0].Before = "3.9" }, "requests option_b open"},
 		"another package":            {"option_b", func(p *Project) { p.Steps[1].Name = "rye" }, "earlier option_b open replaced"},
 		"another file":               {"option_b", func(p *Project) { p.Steps[1].Edits[0].File = "cellar/recipe.txt" }, "earlier option_b open replaced"},
@@ -163,7 +163,13 @@ func TestTheSamePullRequest(t *testing.T) {
 		"the tests":                  {"tests", func(p *Project) { p.Steps[1].Name = "rye" }, "requests tests open"},
 		"the runtime":                {"runtime:oven", func(p *Project) { p.Runtimes[0].Line = "12" }, "requests runtime:oven open"},
 		"a newer runtime":            {"runtime:oven", func(p *Project) { p.Runtimes[0].TargetLine = "21" }, "earlier runtime:oven open replaced"},
-		"another build of it":        {"runtime:oven", func(p *Project) { p.Runtimes[0].Change, p.Runtimes[0].TargetPublisher = ChangeBuild, "Smith" }, "earlier runtime:oven open replaced"},
+		"another build of it":        {"runtime:oven", func(p *Project) { p.Runtimes[0].Change = ChangeBuild }, "earlier runtime:oven open replaced"},
+		"another publisher of it":    {"runtime:oven", func(p *Project) { p.Runtimes[0].TargetPublisher = "Smith" }, "earlier runtime:oven open replaced"},
+		"two that do the same": {"option_b", func(p *Project) {
+			same := p.Units[2]
+			same.ID = "option_a"
+			p.Units = slices.Insert(p.Units, 0, same)
+		}, "requests option_b open"},
 	} {
 		old, now := with(pair), with(pair)
 		c.change(&now.Projects[0])
@@ -196,6 +202,14 @@ func TestAnEntryComesBack(t *testing.T) {
 	if got := carried(t, failed, work, without("option_b")); standing(got) != "earlier option_b merged done" {
 		t.Errorf("with another plan %q", standing(got))
 	}
+	// It was merged, and a later plan did not ask for it. The one that asks again needs it again, also after a failure between.
+	work = bakeryWork(became("option_b", WorkMerged, 7))
+	clean := noPlan(NoPlanNothingAffected)
+	work.Projects = carried(t, bakery(), work, clean)
+	work.Projects = carried(t, clean, work, failed)
+	if got := carried(t, failed, work, bakery()); standing(got) != "earlier option_b merged done" {
+		t.Errorf("after it is needed again %q", standing(got))
+	}
 	// Somebody wrote a new entry for it. Then that one counts, and the older one stays where it is.
 	old := without("option_b")
 	work = bakeryWork(became("option_b", WorkClosed, 7))
@@ -220,6 +234,11 @@ func TestOneRealPullRequestStandsOnce(t *testing.T) {
 	}
 	if got := standing(carried(t, other, work, bakery())); got != "earlier option_b ready replaced" {
 		t.Errorf("the next plan has %q", got)
+	}
+	// One draft stands for two planned ones, and the new plan has only one of them.
+	both := bakeryWork(became("common", WorkOpen, 7), became("option_b", WorkOpen, 7))
+	if got := standing(carried(t, bakery(), both, without("option_b"))); got != "requests common open" {
+		t.Errorf("one draft for two planned ones gives %q", got)
 	}
 	// The same number at another address is another pull request.
 	work.Projects[0].Requests[0].URL = "https://git.example/cafe/pull/7"

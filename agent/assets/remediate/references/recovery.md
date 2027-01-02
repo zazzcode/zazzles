@@ -18,6 +18,9 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
    `not_made`. Audit then carries your entries over.
 6. An entry of `earlier` that is `open` or `ready` with the reason `replaced`: the new plan has other steps for the same
    planned pull request. Change that draft to the new steps, and write its entry in `requests` again. Do not open a second one.
+   Pass over a held one, as in point 3. Name all the others in the overview: only the owner closes them.
+7. `save` names a `merged` one that the new plan still asks for: see whether the audited commit has its merge. If not, audit one that
+   has it. If it has, find out why the change is gone or did not help, make it again, and write the new pull request into its entry.
 
 The work record in `.zazzles/runs/`, as below, has more details, but another computer does not have it. The plan and the pull
 requests are then enough.

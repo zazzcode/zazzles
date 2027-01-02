@@ -11,7 +11,8 @@ import (
 // Carry gives the work on an old plan as the projects of a record about a new one. The work fits the old plan, and its entries
 // have the titles that the page of that plan gives them. Rule: an entry follows what its pull request does. When the new plan has
 // a pull request that does the same, the entry is about that one. Every other entry goes into Earlier with the reason, and one
-// that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan.
+// that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan. Only one that was done
+// never goes back: a plan in between did not ask for it, so the plan that asks again needs it again.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
 	out := Work{Projects: []WorkProject{}}
@@ -40,12 +41,18 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 			free := func(u Unit) bool {
 				return does[u.ID] == e.Does && !slices.ContainsFunc(to.Requests, func(r Request) bool { return r.Unit == u.ID })
 			}
-			if i := slices.IndexFunc(is.Units, free); i >= 0 {
+			i := slices.IndexFunc(is.Units, func(u Unit) bool { return u.ID == e.Unit && free(u) })
+			if i < 0 {
+				i = slices.IndexFunc(is.Units, free)
+			}
+			if i >= 0 && !e.done() {
 				e.Unit, e.Title = is.Units[i].ID, ""
 				to.Requests = append(to.Requests, e.Request)
 				continue
 			}
-			e.Reason = is.without(e.Request)
+			if !e.done() {
+				e.Reason = is.without(e.Request)
+			}
 			to.Earlier = append(to.Earlier, e)
 		}
 		if len(to.Requests)+len(to.Earlier) > 0 {
@@ -53,6 +60,25 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 		}
 	}
 	return out.Once().Projects
+}
+
+// done tells an entry whose work a later plan did not ask for any more.
+func (e Earlier) done() bool { return e.Reason == EarlierDone && e.State == WorkMerged }
+
+// StillAsked gives the units whose pull request is merged and that the plan asks for all the same. The tests are always in a
+// plan, so they say nothing.
+func (w Work) StillAsked(r Record) []string {
+	var out []string
+	for _, p := range w.Projects {
+		for _, of := range r.Projects {
+			for _, e := range p.Requests {
+				if p.same(WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem}) && e.State == WorkMerged && of.unit(e.Unit).Kind != UnitTests {
+					out = append(out, e.Unit)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // without says why an entry has no place among the pull requests of a project.

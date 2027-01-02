@@ -49,12 +49,13 @@ func TestInstallPlanProgress(t *testing.T) {
 		}
 
 		assertPhrases(t, dir+" audit", planCard(t, readFixture(t, target, dir+"/references/dependencies.md"), "## Run Audit"),
-			"if work on an earlier plan has begun, it carries the entries over that still fit, and lists the others as `earlier`. close no pull request because of that list: name it in the overview, and the owner decides.")
+			"if work on an earlier plan has begun, it carries the entries over that still fit, and lists the others as `earlier`. close no pull request because of that list: name it in the overview, and the owner decides. [resume safely](recovery.md#go-on-with-a-saved-plan) says which of them you change.")
 		resume := planCard(t, readFixture(t, target, dir+"/references/recovery.md"), "## Go on with a saved plan")
 		assertPhrases(t, dir+" resume", resume, "read the state of each pull request in that file from the host", "go on in the order of the plan with the first planned pull request",
 			"correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says that this was done",
 			"has no entry, is `open`, or has a `note` that begins with \"held:\"", "pass over a held one unless its reason is gone", "what stands on a merged one now stands on the branch into which it was merged",
-			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or `not_made`. audit then carries your entries over.", "with the reason `replaced`", "change that draft to the new steps, and write its entry in `requests` again. do not open a second one", "the plan and the pull requests are then enough")
+			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or `not_made`. audit then carries your entries over.", "with the reason `replaced`", "change that draft to the new steps, and write its entry in `requests` again. do not open a second one. pass over a held one, as in point 3. name all the others in the overview: only the owner closes them",
+			"names a `merged` one that the new plan still asks for: see whether the audited commit has its merge", "make it again, and write the new pull request into its entry", "the plan and the pull requests are then enough")
 		assertPhrases(t, dir+" stack", planCard(t, readFixture(t, target, dir+"/references/stack.md"), "### What a draft stands on"),
 			"a unit whose draft the owner closed** counts as one without a draft. so does each one that needs it", "without a draft it is `not_made`",
 			"\"held: it needs pr #n, which was closed. please close this one too\" into its `note`, and do no more work on it",

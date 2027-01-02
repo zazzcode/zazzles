@@ -270,23 +270,27 @@ function planView(){
   const left=(P,n)=>(P.need||[]).filter(r=>(r.items||[]).some(x=>!wave.has(x)||wave.get(x)>n)).length;
   const needSummary=parts.filter(P=>P.need&&P.need.length).map(P=>counted(P.need.map(x=>x.kind))+(parts.length>1?' ('+P.name+')':''));
   path.append(el('li',{},el('p',{className:'dot',textContent:needSummary.length?'Today: '+joined(needSummary,'and')+' with a confirmed finding':'Today: no entry points with a confirmed finding'})));
+  let lastOccupiedPhase=0;
+  for(let n=1;n<=count;n++){
+    if(items.some(i=>wave.get(i.n)===n))lastOccupiedPhase=n;
+  }
   const laterByPhase=new Map();
   const stillRelease=[];
   for(const i of items){
     const later=unmergedLaterFixesOf(i);
     if(!later.length)continue;
     const basePh=wave.get(i.n)||0;
-    for(const fx of later){
-      stillRelease.push({item:i,fx});
-      if(basePh>0){
-        const nextPh=basePh+1;
-        if(!laterByPhase.has(nextPh))laterByPhase.set(nextPh,[]);
-        laterByPhase.get(nextPh).push({item:i,fx});
+    for(const entry of later){
+      const targetPh=basePh>0?basePh+entry.offset:0;
+      if(targetPh>0&&targetPh<=lastOccupiedPhase){
+        if(!laterByPhase.has(targetPh))laterByPhase.set(targetPh,[]);
+        laterByPhase.get(targetPh).push({item:i,fx:entry.fx});
+      }else{
+        stillRelease.push({item:i,fx:entry.fx});
       }
     }
   }
-  const maxPh=Math.max(count,...laterByPhase.keys());
-  for(let n=1;n<=maxPh;n++){
+  for(let n=1;n<=lastOccupiedPhase;n++){
     const all=items.filter(i=>wave.get(i.n)===n);
     const laterHere=laterByPhase.get(n)||[];
     if(!all.length&&!laterHere.length)continue;
@@ -310,13 +314,16 @@ function planView(){
       const late=i=>standsOn(i).filter(x=>!wave.has(x)||wave.get(x)>n);
       const warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
       const fixes=v.filter(i=>i.p!==4);
+      const reviewItems=v.filter(i=>i.p===4);
+      const reviewWithWork=reviewItems.filter(i=>i.work&&i.work.has_work);
       const free=fixes.filter(i=>!here(i).length);
       const on=fixes.filter(i=>here(i).length);
-      const look=v.length-fixes.length;
+      const look=reviewItems.length;
       path.append(step(P,1,many(v.length,'specification','specifications'),v.length>1?'All written at the same time, because a specification changes no code. You say yes to each one.':'You say yes to it before the code.',[]));
       if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
-      if(free.length)path.append(step(P,2,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
-      if(on.length)path.append(step(P,3,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
+      if(reviewWithWork.length)path.append(step(P,2,many(reviewWithWork.length,'Review item','Review items')+' in progress','Specification, answers, and any fix when real.',reviewWithWork.map(i=>card(i,ind(),warn(i)))));
+      if(free.length)path.append(step(P,reviewWithWork.length?3:2,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
+      if(on.length)path.append(step(P,reviewWithWork.length?4:3,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
       path.append(el('li',{},el('p',{className:'dot a',textContent:'After Phase '+n+(parts.length>1?' ('+P.name+')':'')+': scan again'+(P.need&&P.need.length?' — '+left(P,n)+' of '+counted(P.need.map(x=>x.kind))+' left':'')})));
     }
     if(laterHere.length){

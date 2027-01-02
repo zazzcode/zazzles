@@ -17,7 +17,8 @@
 <h1>{{.Title}}</h1>
 <p class="sub">Plan {{.PlanSHA12}}{{with .CommitShort}} · Commit {{.}}{{end}}{{with .Progress}}{{with .ReadAt}} · Work read {{.}}{{end}}{{end}} · Drawn from saved scan records alone. Nothing here starts any work.</p>
 </header>
-<main id="build">
+<main>
+<section id="summary" aria-label="Plan overview">
 {{if .Progress}}<p class="sub">The plan never changes. Progress, pull requests, answers, and scan results come from <code>remediation-work.json</code> (read-only copy embedded at the top of this file). What changed in the phases counts for the Agent at its next <code>show</code>.</p>
 {{else}}<p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
 {{end}}{{with .Progress}}{{if .ToLookAt}}<section class="top-panel warn-panel" id="to-look-at" aria-label="To look at"><h2>To look at</h2>
@@ -42,7 +43,9 @@
 </div>
 {{if .Progress.HasProgress}}<p class="sub progress-line"><strong>Progress:</strong> Shared code {{.Progress.SharedDone}} of {{.Progress.SharedTotal}} done · Entry points {{.Progress.EntryDone}} of {{.Progress.EntryTotal}} done · Review items {{.Progress.ReviewDone}} of {{.Progress.ReviewTotal}} answered.</p>
 {{end}}<p class="sub">To investigate here: <strong>{{.ReviewFindingsStr}}</strong>. These are findings, so one {{.ReviewScope}} can have several.</p></section>
-{{end}}<noscript><div class="note"><p><strong>Choosing phases needs this page's script.</strong> Without a script you can still read the counts, pull requests, answers, decisions, and full list of items below.</p></div></noscript>
+{{end}}</section>
+<div id="build">
+<noscript><div class="note"><p><strong>Choosing phases needs this page's script.</strong> Without a script you can still read the counts, pull requests, answers, decisions, and full list of items below.</p></div></noscript>
 <div id="interactive" hidden>
 <div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each {{.IntroTargets}} into a phase — phases are the ordered batches of work to implement in sequence.</p>
 <p class="sub">This page does not rank one kind of weakness above another. That is your choice. If you have no preference, start from the suggestion: shared code first, because one repair there helps many places.</p><p><button type="button" id="suggest">Start from the suggestion</button></p></div>
@@ -88,12 +91,12 @@
 <ul>{{range .StillRelease}}<li><strong>{{.ItemNumber}}. {{.ItemName}}</strong> ({{.Unit}}): {{if .PRURL}}<a class="tag pr" href="{{.PRURL}}">{{.PRLabel}}</a> {{else if .PRLabel}}{{.PRLabel}} {{end}}<span class="tag {{.State}}">{{.StateLabel}}</span>{{with .Tests}} <span class="tag tests">{{.}}</span>{{end}}{{with .Note}} — {{.}}{{end}}</li>{{end}}</ul>
 </section>
 {{end}}{{end}}</section>
-<footer>One file, one script of its own, no network.</footer>
-</main>
-<main id="plan" hidden>
+</div>
+<div id="plan" hidden>
 <p><button type="button" id="back">Back to the phases</button></p>
 <p class="sub">Drawn from your phases and the saved scan. No model is asked.{{if .Progress}} What changed in the phases counts for the Agent at its next <code>show</code>.{{end}}</p>
 <div id="drawn"></div>
+</div>
 <footer>One file, one script of its own, no network.</footer>
 </main>
 <section class="bottom" id="bottom" aria-label="Your phases" hidden>

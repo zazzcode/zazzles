@@ -11,8 +11,9 @@ function stateTagClass(st){
   return 'planned';
 }
 
+const safeHTTPSPattern=/^https:\/\/[A-Za-z0-9._-]+(:[0-9]{1,5})?(\/([A-Za-z0-9._~!$&'()*+,;=:@\/-]|%[0-9A-Fa-f]{2})*)?$/;
 function isSafeHTTPS(u){
-  return typeof u==='string'&&/^https:\/\/[^\s]+$/.test(u);
+  return typeof u==='string'&&safeHTTPSPattern.test(u);
 }
 
 function renderPRRow(labelPrefix,pr,extra){
@@ -34,10 +35,10 @@ function renderPRRow(labelPrefix,pr,extra){
 function appendWorkDetails(container,i,inChoose){
   const w=i.work;
   if(!w)return;
-  if(w.state&&w.state!=='not_started'){
+  if(inChoose&&w.state&&w.state!=='not_started'){
     container.append(para(el('span',{className:'tag '+stateTagClass(w.state),textContent:w.state_label})));
   }
-  if(inChoose&&w.orig_phase&&wave.get(i.n)&&wave.get(i.n)!==w.orig_phase&&!isLocked(i)){
+  if(w.orig_phase&&wave.get(i.n)!==w.orig_phase&&!isLocked(i)){
     container.append(el('p',{className:'sub',textContent:'Begun in phase '+w.orig_phase+'.'}));
   }
   if(inChoose&&isLocked(i)){
@@ -97,7 +98,12 @@ function appendWorkDetails(container,i,inChoose){
 
 function unmergedLaterFixesOf(i){
   if(!i.work||!i.work.fixes||i.work.fixes.length<2)return [];
-  return i.work.fixes.slice(1).filter(fx=>fx.state!=='merged'&&fx.state!=='closed'&&fx.state!=='not_made');
+  const out=[];
+  for(let idx=1;idx<i.work.fixes.length;idx++){
+    const fx=i.work.fixes[idx];
+    if(fx.state!=='merged'&&fx.state!=='closed'&&fx.state!=='not_made')out.push({fx,offset:idx});
+  }
+  return out;
 }
 
 function laterFixCard(i,fx){

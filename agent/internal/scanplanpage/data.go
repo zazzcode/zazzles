@@ -58,7 +58,6 @@ type clientData struct {
 	Application string           `json:"application"`
 	PlanSHA256  string           `json:"plan_sha256"`
 	PlansFolder string           `json:"plans_folder"`
-	HasWork     bool             `json:"has_work,omitempty"`
 	Parts       []clientPart     `json:"parts"`
 	Items       []clientItem     `json:"items"`
 	SavedPhases []clientPhaseRef `json:"saved_phases,omitempty"`
@@ -83,20 +82,20 @@ type clientNeedRow struct {
 }
 
 type clientItem struct {
-	Part    int         `json:"part"`
-	Number  int         `json:"n"`
-	Phase   int         `json:"p"`
-	Kind    string      `json:"kind"`
-	ID      string      `json:"id"`
-	Name    string      `json:"name"`
-	EK      string      `json:"ek"`
-	Kinds   []string    `json:"kinds"`
-	Rework  string      `json:"rw"`
-	Files   []string    `json:"files"`
-	Hits    [][2]string `json:"hits"`
-	On      []int       `json:"on"`
-	Same    []int       `json:"same"`
-	Covers  []int       `json:"covers,omitempty"`
+	Part    int             `json:"part"`
+	Number  int             `json:"n"`
+	Phase   int             `json:"p"`
+	Kind    string          `json:"kind"`
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	EK      string          `json:"ek"`
+	Kinds   []string        `json:"kinds"`
+	Rework  string          `json:"rw"`
+	Files   []string        `json:"files"`
+	Hits    [][2]string     `json:"hits"`
+	On      []int           `json:"on"`
+	Same    []int           `json:"same"`
+	Covers  []int           `json:"covers,omitempty"`
 	AlsoFor []string        `json:"also_for,omitempty"`
 	Review  int             `json:"review"`
 	Repair  int             `json:"repair"`
@@ -149,7 +148,6 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 		Application: plan.Application,
 		PlanSHA256:  planSHA,
 		PlansFolder: plansFolder,
-		HasWork:     work != nil,
 		Parts:       clientParts,
 		Items:       clientItems,
 		SavedPhases: savedPhases,

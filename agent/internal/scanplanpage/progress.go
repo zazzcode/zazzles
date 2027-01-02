@@ -104,8 +104,6 @@ type clientWorkItem struct {
 	Fixes        []clientPR       `json:"fixes,omitempty"`
 	Answers      []clientAnswer   `json:"answers,omitempty"`
 	Decisions    []clientDecision `json:"decisions,omitempty"`
-	NeedsLook    bool             `json:"needs_look,omitempty"`
-	MissingIDs   []string         `json:"missing_ids,omitempty"`
 	ClearedBy    []string         `json:"cleared_by,omitempty"`
 }
 
@@ -115,6 +113,7 @@ func buildProgress(plan scanplan.Plan, phases *scanplan.Phases, work *scanplan.W
 	}
 	st := scanplan.ComputeState(plan, phases, *work)
 	phaseByItem := scanplan.PhaseByItem(phases)
+	lastPhase := maxOccupiedPhase(phaseByItem)
 	workByItem := make(map[string]scanplan.WorkItem, len(work.Items))
 	for _, wi := range work.Items {
 		workByItem[wi.Item] = wi
@@ -137,28 +136,31 @@ func buildProgress(plan scanplan.Plan, phases *scanplan.Phases, work *scanplan.W
 
 	for _, it := range plan.Items {
 		wi, hasWI := workByItem[it.ID]
-		cwi := buildItemProgress(it, wi, hasWI, phaseByItem[it.ID], st, itemByID, pv)
+		cwi := buildItemProgress(it, wi, hasWI, phaseByItem[it.ID], lastPhase, st, itemByID, pv)
 		itemWork[it.ID] = cwi
-		partProg[it.Part] = tallyPartProgress(partProg[it.Part], it, wi, cwi.State, st)
+		partProg[it.Part] = tallyItemProgress(partProg[it.Part], it, wi, cwi.State, st)
 	}
+	tallyEntryPointProgress(plan.EntryPoints, st, partProg)
 	pv.NewFindings = collectNewFindings(*work, itemByID)
 	return pv, partProg, itemWork, nil
 }
 
-func tallyPartProgress(pp partProgressView, it scanplan.PlanItem, wi scanplan.WorkItem, state string, st scanplan.PlanState) partProgressView {
-	isDone := state == scanplan.StateDone
-	switch it.Kind {
-	case scanplan.KindFunction, scanplan.KindSetting:
-		if it.Shared || it.Kind == scanplan.KindSetting {
-			pp.SharedTotal++
-			if isDone {
-				pp.SharedDone++
-			}
+func maxOccupiedPhase(phaseByItem map[string]int) int {
+	top := 0
+	for _, ph := range phaseByItem {
+		if ph > top {
+			top = ph
 		}
-	case scanplan.KindEntry:
-		pp.EntryTotal++
+	}
+	return top
+}
+
+func tallyItemProgress(pp partProgressView, it scanplan.PlanItem, wi scanplan.WorkItem, state string, st scanplan.PlanState) partProgressView {
+	isDone := state == scanplan.StateDone
+	if (it.Kind == scanplan.KindFunction && it.Shared) || it.Kind == scanplan.KindSetting {
+		pp.SharedTotal++
 		if isDone {
-			pp.EntryDone++
+			pp.SharedDone++
 		}
 	}
 	answered := map[string]bool{}
@@ -176,17 +178,36 @@ func tallyPartProgress(pp partProgressView, it scanplan.PlanItem, wi scanplan.Wo
 	return pp
 }
 
-func buildItemProgress(it scanplan.PlanItem, wi scanplan.WorkItem, hasWI bool, ph int, st scanplan.PlanState, itemByID map[string]scanplan.PlanItem, pv *progressView) *clientWorkItem {
+func tallyEntryPointProgress(entries []scanplan.PlanEntryPoint, st scanplan.PlanState, partProg map[string]partProgressView) {
+	for _, ep := range entries {
+		if len(ep.Items) == 0 {
+			continue
+		}
+		pp := partProg[ep.Part]
+		pp.EntryTotal++
+		allDone := true
+		for _, id := range ep.Items {
+			if st.ItemState[id] != scanplan.StateDone {
+				allDone = false
+				break
+			}
+		}
+		if allDone {
+			pp.EntryDone++
+		}
+		partProg[ep.Part] = pp
+	}
+}
+
+func buildItemProgress(it scanplan.PlanItem, wi scanplan.WorkItem, hasWI bool, ph, lastPhase int, st scanplan.PlanState, itemByID map[string]scanplan.PlanItem, pv *progressView) *clientWorkItem {
 	state := st.ItemState[it.ID]
 	if state == "" {
 		state = scanplan.StateNotStarted
 	}
-	missingIDs := st.NeedsLook[it.ID]
 	cwi := &clientWorkItem{
 		State:      state,
 		StateLabel: itemStateLabel(state),
 		HasWork:    hasWI,
-		NeedsLook:  len(missingIDs) > 0,
 	}
 	if hasWI && ph > 0 {
 		cwi.OrigPhase = ph
@@ -195,13 +216,13 @@ func buildItemProgress(it scanplan.PlanItem, wi scanplan.WorkItem, hasWI bool, p
 		cwi.LockedPhase = ph
 	}
 	if hasWI {
-		populateWorkRequestsAndDecisions(it, wi, cwi, pv)
+		populateWorkRequestsAndDecisions(it, wi, ph, lastPhase, cwi, pv)
 	}
 	populateFindingAnswers(it, wi, hasWI, st, itemByID, cwi, pv)
 	return cwi
 }
 
-func populateWorkRequestsAndDecisions(it scanplan.PlanItem, wi scanplan.WorkItem, cwi *clientWorkItem, pv *progressView) {
+func populateWorkRequestsAndDecisions(it scanplan.PlanItem, wi scanplan.WorkItem, ph, lastPhase int, cwi *clientWorkItem, pv *progressView) {
 	cwi.SpecFile = wi.SpecFile
 	if wi.Approved.IsValid() {
 		cwi.ApprovedDate = wi.Approved.Date
@@ -214,29 +235,36 @@ func populateWorkRequestsAndDecisions(it scanplan.PlanItem, wi scanplan.WorkItem
 		pr := toClientPR(fx, fmt.Sprintf("fix-%d", i+1))
 		cwi.Fixes = append(cwi.Fixes, pr)
 		if i >= 1 && fx.State != "merged" && fx.State != "closed" && fx.State != "not_made" {
-			pv.StillRelease = append(pv.StillRelease, laterFixView{
-				ItemNumber: it.Number,
-				ItemName:   it.Name,
-				Unit:       pr.Unit,
-				PRLabel:    pr.Label,
-				PRURL:      pr.URL,
-				State:      pr.State,
-				StateLabel: pr.StateLabel,
-				Tests:      pr.TestsLabel,
-				Note:       pr.Note,
-			})
+			if ph == 0 || ph+i > lastPhase {
+				testsLabel := ""
+				if pr.Tests != "" && pr.Tests != "not_run" {
+					testsLabel = pr.TestsLabel
+				}
+				pv.StillRelease = append(pv.StillRelease, laterFixView{
+					ItemNumber: it.Number,
+					ItemName:   it.Name,
+					Unit:       pr.Unit,
+					PRLabel:    pr.Label,
+					PRURL:      pr.URL,
+					State:      pr.State,
+					StateLabel: pr.StateLabel,
+					Tests:      testsLabel,
+					Note:       pr.Note,
+				})
+			}
 		}
 	}
 	for _, d := range wi.Decisions {
 		scope := decisionScopeLabel(d.For)
+		ans := strings.TrimSpace(d.Answer)
 		cwi.Decisions = append(cwi.Decisions, clientDecision{
 			Question:   d.Question,
-			Answer:     d.Answer,
+			Answer:     ans,
 			Date:       d.Date,
 			For:        d.For,
 			ScopeLabel: scope,
 		})
-		if strings.TrimSpace(d.Answer) == "" {
+		if ans == "" {
 			pv.OpenDecisions = append(pv.OpenDecisions, openDecisionView{
 				ItemNumber: it.Number,
 				ItemName:   it.Name,
@@ -290,7 +318,6 @@ func populateFindingAnswers(it scanplan.PlanItem, wi scanplan.WorkItem, hasWI bo
 		}
 	}
 	if missingIDs := st.NeedsLook[it.ID]; len(missingIDs) > 0 {
-		cwi.MissingIDs = slices.Clone(missingIDs)
 		pv.ToLookAt = append(pv.ToLookAt, lookAtView{
 			ItemNumber: it.Number,
 			ItemName:   it.Name,
@@ -335,14 +362,14 @@ func toClientPR(req remediationplan.Request, fallbackUnit string) clientPR {
 		unit = fallbackUnit
 	}
 	label := ""
-	if req.Number > 0 {
-		label = fmt.Sprintf("PR #%d", req.Number)
+	if n := req.PR(); n > 0 {
+		label = fmt.Sprintf("PR #%d", n)
 	}
 	url := ""
 	if strings.HasPrefix(req.URL, "https://") {
 		url = req.URL
 		if label == "" {
-			label = prNumberFromURL(url)
+			label = "Pull request"
 		}
 	}
 	if label == "" && req.State != "planned" && req.State != "not_made" && req.URL != "" && req.URL != "not created yet" {
@@ -358,23 +385,6 @@ func toClientPR(req remediationplan.Request, fallbackUnit string) clientPR {
 		TestsLabel: prTestsLabel(req.Tests),
 		Note:       req.Note,
 	}
-}
-
-func prNumberFromURL(u string) string {
-	parts := strings.Split(strings.TrimRight(u, "/"), "/")
-	if len(parts) == 0 {
-		return "Pull request"
-	}
-	last := parts[len(parts)-1]
-	for _, r := range last {
-		if r < '0' || r > '9' {
-			return "Pull request"
-		}
-	}
-	if last == "" {
-		return "Pull request"
-	}
-	return "PR #" + last
 }
 
 func prStateLabel(state string) string {

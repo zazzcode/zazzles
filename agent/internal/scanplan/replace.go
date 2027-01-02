@@ -212,7 +212,7 @@ func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
 		newEPIdx[k] = append(newEPIdx[k], i)
 	}
 	for _, it := range newPlan.Items {
-		if it.Kind == KindProtection {
+		if it.Kind == KindProtection || isApplicationSetting(it) {
 			continue
 		}
 		for _, f := range it.Findings {
@@ -262,6 +262,14 @@ func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
 	slices.SortFunc(newPlan.EntryPoints, func(a, b PlanEntryPoint) int {
 		return cmp.Or(strings.Compare(a.Part, b.Part), strings.Compare(a.Name, b.Name), strings.Compare(a.Kind, b.Kind))
 	})
+}
+
+func isApplicationSetting(it PlanItem) bool {
+	if it.Kind != KindSetting {
+		return false
+	}
+	base := "setting:" + it.Part + ":application"
+	return it.ID == base || strings.HasPrefix(it.ID, base+" #")
 }
 
 func oldEntryPointsFor(oldEPs []PlanEntryPoint, itemID, fallbackPart, epName string) []PlanEntryPoint {

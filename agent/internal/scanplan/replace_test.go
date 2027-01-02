@@ -259,4 +259,47 @@ func TestTheNextPlan(t *testing.T) {
 			t.Errorf("carried entry point Mutation.create missing from plan.EntryPoints: %+v", next.EntryPoints)
 		}
 	})
+
+	t.Run("carried application setting never enters plan.EntryPoints", func(t *testing.T) {
+		tsSample := sampleFindingsPath(t, "vulnerable-typescript-app")
+		plansDir := t.TempDir()
+		if _, err := scanplan.Make(scanplan.MakeOptions{FindingsPath: tsSample, PlansDir: plansDir, Name: "vulnerable-typescript-app"}); err != nil {
+			t.Fatal(err)
+		}
+		before, _, err := scanplan.LoadPlan(plansDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ep := range before.EntryPoints {
+			if slices.Contains(ep.Items, "setting:.:application") {
+				t.Fatalf("precondition failed: setting:.:application in initial EntryPoints %+v", ep)
+			}
+		}
+
+		// Replace with python-insecure-app (misses vulnerable-typescript-app's setting:.:application).
+		if _, err := scanplan.MakeReplace(scanplan.MakeOptions{FindingsPath: otherSample, PlansDir: plansDir, Name: "vulnerable-typescript-app"}, fixedNow); err != nil {
+			t.Fatalf("MakeReplace failed: %v", err)
+		}
+		next, _, err := scanplan.LoadPlan(plansDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hasCarriedSetting := false
+		for _, it := range next.Items {
+			if it.ID == "setting:.:application" {
+				hasCarriedSetting = true
+			}
+		}
+		if !hasCarriedSetting {
+			t.Fatal("expected setting:.:application to be carried into next.Items")
+		}
+		for _, ep := range next.EntryPoints {
+			if slices.Contains(ep.Items, "setting:.:application") {
+				t.Errorf("carried application setting wrongly added to EntryPoints: %+v", ep)
+			}
+			if ep.Name == "USE /" && ep.Worst != scanplan.WorstNone {
+				t.Errorf("USE / wrongly elevated by carried application setting: %+v", ep)
+			}
+		}
+	})
 }

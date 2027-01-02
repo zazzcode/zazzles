@@ -405,6 +405,8 @@ decisions from the special manager property and exact storage methods.
 [Contract 72](72-php-mail-arguments.md) uses one T1-9 answer for the
 argument list of each PHP mail method. The reader keeps the spelling
 and evidence for every value.
+[Contract 98](98-php-account-sources.md) uses one T1-9 lookup for the nine
+PHP account sources. The reader keeps argument handling and call order.
 [Contract 73](73-php-invocation-order.md) keeps the T1-9 order for
 selecting a method when an object stands for a function.
 [Contract 74](74-symfony-properties.md) keeps the seven T1-10 request
@@ -1326,6 +1328,7 @@ the chosen base contains all separately delivered prerequisites.
 | 70 | T1-9 · PHP Doctrine finders | [70](70-php-doctrine-finders.md) | `scan-declared-facts-70-php-doctrine-finders` | `stage` | 14 | Merged PHP reader in [#1049](https://github.com/zazzcode/zazzles/pull/1049) | Preserve exact and prefix choices, cardinality, criteria and one scoped fixture |
 | 71 | T1-9 · PHP Doctrine receivers and storage | [71](71-php-doctrine-receivers.md) | `scan-declared-facts-71-php-doctrine-receivers` | `scan-declared-facts-70-php-doctrine-finders` | 15 | Reviewed PHP reader in [#1054](https://github.com/zazzcode/zazzles/pull/1054) | Preserve class and binding priority, property evidence, object effects and one scoped fixture |
 | 72 | T1-9 · PHP mail arguments | [72](72-php-mail-arguments.md) | `scan-declared-facts-72-php-mail-arguments` | `scan-declared-facts-71-php-doctrine-receivers` | 11 | Reviewed PHP reader in [#1055](https://github.com/zazzcode/zazzles/pull/1055) | Keep operand lists, spelling, order, evidence and one scoped fixture |
+| 98 | T1-9 · PHP account sources | [98](98-php-account-sources.md) | `scan-declared-facts-98-php-account-sources` | `scan-declared-facts-97-js-path-operations` | 10 | Existing PHP account family | Preserve builtin checks, both results, argument rules and misses |
 | 73 | T1-9 · PHP invocation order | [73](73-php-invocation-order.md) | `scan-declared-facts-73-php-invocation-order` | `scan-declared-facts-72-php-mail-arguments` | 11 | Reviewed PHP reader in [#1057](https://github.com/zazzcode/zazzles/pull/1057) | Keep method priority, receiver, source, routes and one scoped fixture |
 | 74 | T1-10 · Symfony request properties | [74](74-symfony-properties.md) | `scan-declared-facts-74-symfony-properties` | `stage` | 11 | [Symfony methods](51-symfony-inputs.md) | Keep exact bag selection in PHP and Twig and one scoped fixture |
 | 75 | T1-7 · JavaScript and TypeScript logger methods | [75](75-js-logger-methods.md) | `scan-declared-facts-75-js-logger-methods` | `scan-declared-facts-74-symfony-properties` | 12 | Shared counts and scoped fixture in [#1062](https://github.com/zazzcode/zazzles/pull/1062) | Preserve the three method sets, separate middleware subset and output bytes |

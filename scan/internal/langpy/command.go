@@ -545,7 +545,7 @@ func (f *pythonFlow) supportedCommandGap(g analysis.Gap, names map[string]bool) 
 		}
 		fn := node.ChildByFieldName("function")
 		switch f.set.qualified(m, pyText(m, fn)) {
-		case "urllib.parse.parse_qs", "urllib.parse.parse_qsl":
+		case analysispacks.PythonParseQS, analysispacks.PythonParseQSL:
 			return m.evidence("query_string_parse", node), true
 		}
 		if fn == nil || fn.Kind() != "attribute" {

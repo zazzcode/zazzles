@@ -221,6 +221,24 @@ var PythonPathTransforms = declare(lang.Python, TagPath, map[string]PythonPathTr
 	"pathlib.PurePosixPath": {Constructor: true},
 })
 
+const (
+	// PythonUnquoteToBytes names the decoder that returns bytes.
+	PythonUnquoteToBytes = "urllib.parse.unquote_to_bytes"
+	// PythonParseQS names the query parser that groups values by key.
+	PythonParseQS = "urllib.parse.parse_qs"
+	// PythonParseQSL names the query parser that returns a list of pairs.
+	PythonParseQSL = "urllib.parse.parse_qsl"
+)
+
+// PythonDecodeCall marks a qualified call that transfers argument content through decoding.
+type PythonDecodeCall struct{}
+
+// PythonDecodeCalls lists percent decoders and the query parsers that also decode.
+var PythonDecodeCalls = declare(lang.Python, tagContentEffect, map[string]PythonDecodeCall{
+	PythonUnquote: {}, PythonUnquotePlus: {}, PythonUnquoteToBytes: {},
+	PythonParseQS: {}, PythonParseQSL: {},
+})
+
 // PythonPathMethod marks an attribute that the reader accepts as a path step.
 type PythonPathMethod struct{}
 

@@ -323,6 +323,18 @@ func TestPythonStoredArguments(t *testing.T) {
 	}
 }
 
+func TestPythonDecodeCallLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonDecodeCalls, `
+        urllib.parse.unquote urllib.parse.unquote_plus urllib.parse.unquote_to_bytes
+        urllib.parse.parse_qs urllib.parse.parse_qsl
+    `)
+	for _, name := range []string{"unquote", "urllib.parse.Unquote", "urllib.parse.quote", "urllib.parse.parse_qslx", "other.parse_qs"} {
+		if _, ok := PythonDecodeCalls.Get(name); ok {
+			t.Errorf("unexpected decoder %q", name)
+		}
+	}
+}
+
 func TestPythonLanguageRoots(t *testing.T) {
 	checkPythonFinalNames(t, PythonLanguageRoots, "os io shutil pathlib posixpath glob subprocess re functools threading logging tempfile open print")
 	for _, name := range strings.Fields("requests httpx urllib urllib3 sys os.path IO Open printout") {

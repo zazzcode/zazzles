@@ -125,6 +125,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/language_root/PythonLanguageRoot": 14,
 
+		"python/content_effect/PythonDecodeCall": 5,
+
 		"python/receiver_write/PythonReceiverWrite":  10,
 		"python/receiver_write/PythonStoredArgument": 3,
 

@@ -293,7 +293,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.
-		if q != "urllib.parse.parse_qs" {
+		if q != analysispacks.PythonParseQS {
 			v = pyProtect(v, "unknown")
 		}
 		v = pyTransfer(v, m.evidence("call_argument_dependency", n))

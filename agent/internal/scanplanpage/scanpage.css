@@ -74,6 +74,17 @@ h2.part{margin:34px 0 0;font-size:25px}
 .partname{font-size:17px;margin:6px 0}
 .waves button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .static-plan{margin-top:20px}
+.top-panel{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--a);border-radius:10px;padding:10px 16px;margin:14px 0}
+.top-panel.warn-panel{background:var(--warn-bg);border-color:var(--warn-line);border-left-color:#c99212}
+.top-panel h2,.top-panel h3{margin:0 0 4px;padding:0;border:0;font-size:18px}
+.progress-line{margin-top:8px;color:var(--ink)}
+.pr-box{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.pr-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin:4px 0}
+.decided{margin-top:6px;background:#f7faf9;border:1px solid var(--line);border-left:4px solid var(--a);border-radius:6px;padding:5px 10px;font-size:13px}
+.mini-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.mini-table th,.mini-table td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:left}
+.mini-table thead th{background:var(--head-bg);color:var(--muted);font-size:11px}
+.box.locked{background:#f3faf8;border:1.5px solid var(--a)}
 @media(max-width:620px){.tools legend{width:100%;float:none}main{padding-bottom:300px}}
 @media print{
  .bottom,#saving,.tools,#suggest{display:none!important}

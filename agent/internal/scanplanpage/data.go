@@ -18,6 +18,7 @@ type pageView struct {
 	Parts        []partSummaryView
 	IntroTargets string
 	StaticItems  []staticItemView
+	Progress     *progressView
 	DataJSON     string
 }
 
@@ -37,6 +38,7 @@ type partSummaryView struct {
 	ReviewFindings    int
 	ReviewFindingsStr string
 	ReviewScope       string
+	Progress          partProgressView
 }
 
 type staticItemView struct {
@@ -48,6 +50,7 @@ type staticItemView struct {
 	Rework     string
 	Weaknesses []string
 	Files      []string
+	Work       *clientWorkItem
 }
 
 type clientData struct {
@@ -79,23 +82,24 @@ type clientNeedRow struct {
 }
 
 type clientItem struct {
-	Part    int         `json:"part"`
-	Number  int         `json:"n"`
-	Phase   int         `json:"p"`
-	Kind    string      `json:"kind"`
-	ID      string      `json:"id"`
-	Name    string      `json:"name"`
-	EK      string      `json:"ek"`
-	Kinds   []string    `json:"kinds"`
-	Rework  string      `json:"rw"`
-	Files   []string    `json:"files"`
-	Hits    [][2]string `json:"hits"`
-	On      []int       `json:"on"`
-	Same    []int       `json:"same"`
-	Covers  []int       `json:"covers,omitempty"`
-	AlsoFor []string    `json:"also_for,omitempty"`
-	Review  int         `json:"review"`
-	Repair  int         `json:"repair"`
+	Part    int             `json:"part"`
+	Number  int             `json:"n"`
+	Phase   int             `json:"p"`
+	Kind    string          `json:"kind"`
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	EK      string          `json:"ek"`
+	Kinds   []string        `json:"kinds"`
+	Rework  string          `json:"rw"`
+	Files   []string        `json:"files"`
+	Hits    [][2]string     `json:"hits"`
+	On      []int           `json:"on"`
+	Same    []int           `json:"same"`
+	Covers  []int           `json:"covers,omitempty"`
+	AlsoFor []string        `json:"also_for,omitempty"`
+	Review  int             `json:"review"`
+	Repair  int             `json:"repair"`
+	Work    *clientWorkItem `json:"work,omitempty"`
 }
 
 type epLookupKey struct {
@@ -113,7 +117,7 @@ type entryPointIndex struct {
 	reviewByPart map[string]int
 }
 
-func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases, _ *scanplan.Work, opts Options) (pageView, error) {
+func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases, work *scanplan.Work, opts Options) (pageView, error) {
 	planSHA := scanplan.SHA256(planBytes)
 	plansFolder := strings.TrimSpace(opts.PlansFolder)
 	if plansFolder == "" {
@@ -121,9 +125,13 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 	}
 	plansFolder = strings.TrimRight(plansFolder, "/") + "/"
 
+	progView, partProg, itemWork, err := buildProgress(plan, phases, work)
+	if err != nil {
+		return pageView{}, err
+	}
 	idx := indexPlanEntries(plan)
-	partViews, clientParts := buildPartSummaries(plan, idx)
-	clientItems, staticItems := buildItemViews(plan, phases, idx)
+	partViews, clientParts := buildPartSummaries(plan, idx, partProg)
+	clientItems, staticItems := buildItemViews(plan, phases, idx, itemWork)
 
 	var savedPhases []clientPhaseRef
 	if phases != nil {
@@ -168,6 +176,7 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 		Parts:        partViews,
 		IntroTargets: joinWords(introUnits, "or"),
 		StaticItems:  staticItems,
+		Progress:     progView,
 		DataJSON:     string(rawJSON),
 	}, nil
 }
@@ -207,7 +216,7 @@ func indexPlanEntries(plan scanplan.Plan) entryPointIndex {
 	return idx
 }
 
-func buildPartSummaries(plan scanplan.Plan, idx entryPointIndex) ([]partSummaryView, []clientPart) {
+func buildPartSummaries(plan scanplan.Plan, idx entryPointIndex, partProg map[string]partProgressView) ([]partSummaryView, []clientPart) {
 	partViews := make([]partSummaryView, len(plan.Parts))
 	clientParts := make([]clientPart, len(plan.Parts))
 	for i, p := range plan.Parts {
@@ -249,6 +258,7 @@ func buildPartSummaries(plan scanplan.Plan, idx entryPointIndex) ([]partSummaryV
 			ReviewFindings:    idx.reviewByPart[p.ID],
 			ReviewFindingsStr: formatMany(idx.reviewByPart[p.ID], "Review item", "Review items"),
 			ReviewScope:       formatUnitNames(allPartKinds, 1, "or"),
+			Progress:          partProg[p.ID],
 		}
 		clientParts[i] = clientPart{
 			ID:    p.ID,
@@ -261,7 +271,7 @@ func buildPartSummaries(plan scanplan.Plan, idx entryPointIndex) ([]partSummaryV
 	return partViews, clientParts
 }
 
-func buildItemViews(plan scanplan.Plan, phases *scanplan.Phases, idx entryPointIndex) ([]clientItem, []staticItemView) {
+func buildItemViews(plan scanplan.Plan, phases *scanplan.Phases, idx entryPointIndex, itemWork map[string]*clientWorkItem) ([]clientItem, []staticItemView) {
 	phaseByItem := scanplan.PhaseByItem(phases)
 	clientItems := make([]clientItem, 0, len(plan.Items))
 	staticItems := make([]staticItemView, 0, len(plan.Items))
@@ -294,6 +304,7 @@ func buildItemViews(plan scanplan.Plan, phases *scanplan.Phases, idx entryPointI
 			AlsoFor: it.AlsoFor,
 			Review:  review,
 			Repair:  repair,
+			Work:    itemWork[it.ID],
 		})
 
 		phaseLabel := "No phase yet"
@@ -309,6 +320,7 @@ func buildItemViews(plan scanplan.Plan, phases *scanplan.Phases, idx entryPointI
 			Rework:     reworkLabel(it.Rework),
 			Weaknesses: weaknesses,
 			Files:      files,
+			Work:       itemWork[it.ID],
 		})
 	}
 	return clientItems, staticItems

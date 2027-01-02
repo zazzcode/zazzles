@@ -28,6 +28,9 @@ var pageTemplateSource string
 //go:embed scanpage.css
 var scanPageStyles string
 
+//go:embed progress.js
+var progressScript string
+
 //go:embed choose.js
 var chooseScript string
 
@@ -35,7 +38,7 @@ var chooseScript string
 var saveScript string
 
 func embeddedScript() string {
-	return "(function(){\n'use strict';\n" + chooseScript + "\n" + saveScript + "\n})();\n"
+	return "(function(){\n'use strict';\n" + chooseScript + "\n" + progressScript + "\n" + saveScript + "\n})();\n"
 }
 
 // Options configures HTML page rendering.
@@ -62,10 +65,11 @@ func cspAttr() template.HTMLAttr {
 }
 
 var pageTmpl = template.Must(template.New("scanplanpage").Funcs(template.FuncMap{
-	"styles": func() template.CSS { return planpage.Styles() + template.CSS(scanPageStyles) },
-	"script": func() template.JS { return template.JS(embeddedScript()) },
-	"jsonJS": func(s string) template.JS { return template.JS(s) },
-	"csp":    cspAttr,
+	"styles":     func() template.CSS { return planpage.Styles() + template.CSS(scanPageStyles) },
+	"workStyles": func() template.CSS { return planpage.WorkStyles() },
+	"script":     func() template.JS { return template.JS(embeddedScript()) },
+	"jsonJS":     func(s string) template.JS { return template.JS(s) },
+	"csp":        cspAttr,
 }).Parse(pageTemplateSource + reportview.Header))
 
 // Write renders remediation-plan.html to w from a validated plan and optional

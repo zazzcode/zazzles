@@ -69,3 +69,23 @@ remediate scan-plan draw [--target DIR] [--plans DIR]
 `make` writes `remediation-plan.json`, draws `remediation-plan.html`, and prints the plans
 folder and the **Initialize plan** next step. `draw` redraws `remediation-plan.html` from
 the saved plan, optional `remediation-phases.json`, and optional `remediation-work.json`.
+
+## Reading progress after work begins
+
+Once `remediation-work.json` exists alongside the plan, `remediate scan-plan set` and
+`remediate scan-plan draw` include live progress on the same page:
+
+- **To look at** at the top lists every item where the last whole scan missed a finding that
+  the Agent has not verified yet.
+- **Open decisions** at the top collects unanswered questions across all items; inside each
+  item card, open questions appear in amber **Decision required** boxes and answered decisions
+  show their answer, date, and scope.
+- **Per-part progress** shows how many shared-code items, entry points, and Review items are
+  done or answered in each part.
+- **Merged, not scanned again** marks a merged fix until a later whole scan verifies the result.
+- **Still to release** lists unmerged follow-up fixes (`fix-2`, etc.) after the last phase.
+- **Moving items after work starts:** only an item whose fix is merged stays locked in its
+  phase (its checkbox is removed). Any other item — including one with an open specification —
+  can still be moved to another phase and keeps its pull requests and answers; phase edits take
+  effect for the Agent at its next `show`.
+

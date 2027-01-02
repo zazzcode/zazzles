@@ -87,24 +87,27 @@ const visible=()=>items.filter(i=>(part<0||i.part===part)&&(!kinds.size||(i.p>0&
 
 function put(list,on){
   for(const i of list){
+    if(isLocked(i))continue;
     if(on){if(!wave.has(i.n))wave.set(i.n,active)}
     else if(wave.get(i.n)===active)wave.delete(i.n);
   }
   draw();
 }
 function master(list){
+  const movable=list.filter(i=>!isLocked(i));
+  if(!movable.length)return null;
   const c=el('input',{type:'checkbox',className:'pick'});
-  const mine=list.filter(i=>wave.get(i.n)===active).length;
-  const free=list.filter(i=>!wave.has(i.n)).length;
+  const mine=movable.filter(i=>wave.get(i.n)===active).length;
+  const free=movable.filter(i=>!wave.has(i.n)).length;
   c.checked=mine>0&&free===0;
   c.indeterminate=mine>0&&free>0;
-  c.onchange=()=>put(list,c.checked);
+  c.onchange=()=>put(movable,c.checked);
   return mine||free?c:null;
 }
 
 function box(i){
-  const w=wave.get(i.n),gone=elsewhere(i);
-  const c=gone?'':el('input',{type:'checkbox',className:'pick',checked:w===active});
+  const w=wave.get(i.n),gone=elsewhere(i),locked=isLocked(i);
+  const c=(gone||locked)?'':el('input',{type:'checkbox',className:'pick',checked:w===active});
   if(c){
     c.dataset.n=String(i.n);
     c.setAttribute('aria-label','Put '+i.name+' into phase '+active);
@@ -140,12 +143,13 @@ function box(i){
   }
   if(i.kind==='function')b.append(el('p',{className:'sub',textContent:'The scan does not know how this code is reached.'}));
   if(i.review&&i.p>0&&i.p<4)b.append(el('p',{className:'sub',textContent:'Also to look into: '+many(i.review,'Review item','Review items')}));
-  if(w===active&&i.on.length&&lower.length){
+  if(w===active&&i.on.length&&lower.length&&!locked){
     const go=el('button',{type:'button',textContent:'Take '+lower.join(', ')+' into this phase too'});
-    go.onclick=()=>{for(const n of lower)wave.set(n,active);draw()};
+    go.onclick=()=>{for(const n of lower){const t=byNum.get(n);if(t&&!isLocked(t))wave.set(n,active)}draw()};
     b.append(el('div',{className:'hint'},'This '+units([i.ek],1)+' runs through shared code that also needs a repair. ',go));
   }
-  return el('div',{className:'box'+(w===active?' in':gone?' gone':'')},c,b);
+  appendWorkDetails(b,i,true);
+  return el('div',{className:'box'+(locked?' locked':w===active?' in':gone?' gone':'')},c,b);
 }
 
 function groups(list){
@@ -243,10 +247,14 @@ function draw(){
 }
 
 function card(i,order,extra){
-  const b=el('div',{className:'request'},para(el('strong',{textContent:i.n+'. '+i.name}),' ',el('span',{className:'tag planned',textContent:'planned'})),el('p',{className:'order'},order,' ',el('span',{className:'tag',textContent:'Rework: '+i.rw.toLowerCase()})));
+  const stateTag=i.work&&i.work.state&&i.work.state!=='not_started'
+    ?el('span',{className:'tag '+stateTagClass(i.work.state),textContent:i.work.state_label})
+    :el('span',{className:'tag planned',textContent:'planned'});
+  const b=el('div',{className:'request'},para(el('strong',{textContent:i.n+'. '+i.name}),' ',stateTag),el('p',{className:'order'},order,' ',el('span',{className:'tag',textContent:'Rework: '+i.rw.toLowerCase()})));
   if(i.kinds.length)b.append(para(...i.kinds.flatMap(k=>[el('span',{className:'tag b',textContent:k}),' '])));
   if(i.files.length)b.append(el('p',{className:'sub',textContent:i.files.slice(0,3).join(', ')+(i.files.length>3?' and '+(i.files.length-3)+' more':'')}));
   if(extra)b.append(el('div',{className:'hint',textContent:extra}));
+  appendWorkDetails(b,i,false);
   return b;
 }
 const ind=()=>el('b',{className:'ind',textContent:'Independent'});
@@ -262,40 +270,74 @@ function planView(){
   const left=(P,n)=>(P.need||[]).filter(r=>(r.items||[]).some(x=>!wave.has(x)||wave.get(x)>n)).length;
   const needSummary=parts.filter(P=>P.need&&P.need.length).map(P=>counted(P.need.map(x=>x.kind))+(parts.length>1?' ('+P.name+')':''));
   path.append(el('li',{},el('p',{className:'dot',textContent:needSummary.length?'Today: '+joined(needSummary,'and')+' with a confirmed finding':'Today: no entry points with a confirmed finding'})));
+  let lastOccupiedPhase=0;
   for(let n=1;n<=count;n++){
+    if(items.some(i=>wave.get(i.n)===n))lastOccupiedPhase=n;
+  }
+  const laterByPhase=new Map();
+  const stillRelease=[];
+  for(const i of items){
+    const later=unmergedLaterFixesOf(i);
+    if(!later.length)continue;
+    const basePh=wave.get(i.n)||0;
+    for(const entry of later){
+      const targetPh=basePh>0?basePh+entry.offset:0;
+      if(targetPh>0&&targetPh<=lastOccupiedPhase){
+        if(!laterByPhase.has(targetPh))laterByPhase.set(targetPh,[]);
+        laterByPhase.get(targetPh).push({item:i,fx:entry.fx});
+      }else{
+        stillRelease.push({item:i,fx:entry.fx});
+      }
+    }
+  }
+  for(let n=1;n<=lastOccupiedPhase;n++){
     const all=items.filter(i=>wave.get(i.n)===n);
-    if(!all.length)continue;
-    const used=parts.filter((P,pi)=>all.some(i=>i.part===pi));
+    const laterHere=laterByPhase.get(n)||[];
+    if(!all.length&&!laterHere.length)continue;
+    const used=parts.filter((P,pi)=>all.some(i=>i.part===pi)||laterHere.some(x=>x.item.part===pi));
     path.append(el('li',{},el('h4',{className:'phase a',textContent:'Phase '+n+' · '+many(all.length,'item','items')+', '+many(prs(all),'pull request','pull requests')}),used.length>1?el('p',{className:'sub',textContent:used.map(P=>P.name).join(' and ')+' can run in parallel during this phase.'}):''));
     for(const [pi,P] of parts.entries()){
       const v=all.filter(i=>i.part===pi);
-      if(!v.length)continue;
+      const partLater=laterHere.filter(x=>x.item.part===pi);
+      if(!v.length&&!partLater.length)continue;
       if(parts.length>1)path.append(el('li',{},el('h5',{className:'partname',textContent:P.name+' · '+many(v.length,'item','items')})));
-      const activeProts=items.filter(p=>p.kind==='protection'&&wave.has(p.n));
-      const standsOn=i=>{
-        const s=new Set(i.on);
-        for(const p of activeProts)if((p.covers||[]).includes(i.n))s.add(p.n);
-        return [...s].sort((a,b)=>a-b);
-      };
-      const here=i=>{
-        const s=i.same.filter(x=>wave.get(x)===n&&x<i.n);
-        if(s.length)return [Math.max(...s)];
-        return standsOn(i).filter(x=>wave.get(x)===n);
-      };
-      const late=i=>standsOn(i).filter(x=>!wave.has(x)||wave.get(x)>n);
-      const warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
-      const fixes=v.filter(i=>i.p!==4);
-      const free=fixes.filter(i=>!here(i).length);
-      const on=fixes.filter(i=>here(i).length);
-      const look=v.length-fixes.length;
-      path.append(step(P,1,many(v.length,'specification','specifications'),v.length>1?'All written at the same time, because a specification changes no code. You say yes to each one.':'You say yes to it before the code.',[]));
-      if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
-      if(free.length)path.append(step(P,2,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
-      if(on.length)path.append(step(P,3,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
+      let stepNo=1;
+      if(v.length){
+        const activeProts=items.filter(p=>p.kind==='protection'&&wave.has(p.n));
+        const standsOn=i=>{
+          const s=new Set(i.on);
+          for(const p of activeProts)if((p.covers||[]).includes(i.n))s.add(p.n);
+          return [...s].sort((a,b)=>a-b);
+        };
+        const here=i=>{
+          const s=i.same.filter(x=>wave.get(x)===n&&x<i.n);
+          if(s.length)return [Math.max(...s)];
+          return standsOn(i).filter(x=>wave.get(x)===n);
+        };
+        const late=i=>standsOn(i).filter(x=>!wave.has(x)||wave.get(x)>n);
+        const warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
+        const fixes=v.filter(i=>i.p!==4);
+        const reviewItems=v.filter(i=>i.p===4);
+        const reviewWithWork=reviewItems.filter(i=>i.work&&i.work.has_work);
+        const free=fixes.filter(i=>!here(i).length);
+        const on=fixes.filter(i=>here(i).length);
+        const look=reviewItems.length;
+        path.append(step(P,stepNo++,many(v.length,'specification','specifications'),v.length>1?'All written at the same time, because a specification changes no code. You say yes to each one.':'You say yes to it before the code.',[]));
+        if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
+        if(reviewWithWork.length)path.append(step(P,stepNo++,many(reviewWithWork.length,'Review item','Review items')+' in progress','Specification, answers, and any fix when real.',reviewWithWork.map(i=>card(i,ind(),warn(i)))));
+        if(free.length)path.append(step(P,stepNo++,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
+        if(on.length)path.append(step(P,stepNo++,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
+      }
+      if(partLater.length){
+        path.append(step(P,stepNo++,many(partLater.length,'later fix','later fixes'),'Follow-up release from an earlier phase.',partLater.map(x=>laterFixCard(x.item,x.fx))));
+      }
       path.append(el('li',{},el('p',{className:'dot a',textContent:'After Phase '+n+(parts.length>1?' ('+P.name+')':'')+': scan again'+(P.need&&P.need.length?' — '+left(P,n)+' of '+counted(P.need.map(x=>x.kind))+' left':'')})));
     }
   }
   D.append(path);
+  if(stillRelease.length){
+    D.append(el('section',{className:'top-panel',id:'still-to-release'},el('h3',{textContent:'Still to release'}),el('div',{className:'requests'},...stillRelease.map(x=>laterFixCard(x.item,x.fx)))));
+  }
   const rest=items.filter(i=>i.kind!=='protection'&&!wave.has(i.n));
   const r4=rest.filter(i=>i.p===4).length;
   if(rest.length)D.append(el('div',{className:'note'},para(el('strong',{textContent:many(rest.length,'item has','items have')+' no phase yet.'}),' '+(r4?r4+' of them have only Review items. ':'')+'They stay on the list until you place them.')));
@@ -308,7 +350,7 @@ $('suggest').onclick=()=>replacing(()=>{
   wave.clear();
   let top=1;
   for(const i of items){if(i.p>0){wave.set(i.n,i.p);top=Math.max(top,i.p)}}
-  count=top;active=1;draw();
+  count=top;enforceLockedPhases();active=1;draw();
 });
 $('all').onclick=()=>put(visible(),true);
 $('clear').onclick=()=>put(items,false);

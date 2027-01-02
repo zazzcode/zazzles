@@ -24,7 +24,7 @@ removals need no word of the owner. How an override is proven, the look at a hig
 ## How to read it
 
 Each passage shows the text of today, copied from the card at `fb9db22e3`, then the proposed text, then why. Everything else in the cards stays.
-52 passages in 12 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+52 passages in 12 cards, and one in the [start page](#the-start-page). **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
 
 ## What changed after the approval
 
@@ -46,6 +46,7 @@ Each passage shows the text of today, copied from the card at `fb9db22e3`, then 
 | [`SKILL.md` 4](#skillmd-4-save-the-plan), [`dependencies.md` 16](#dependenciesmd-16-save-the-plan-of-the-first-audit) | **New, for the plans folder.** The Agent saves the plan of its first audit in the project |
 | [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is), [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime), [`stack.md` 1](#stackmd-1-the-unit-table) | **Changed again, for the plans folder.** The Agent asks for the plan without the folder of the run, and the table has the errors of that question |
 | [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime) | **New.** How a Python or PHP fix is proven when the runtime stands on the updates. Without it the Agent would report such fixes as undecided |
+| [`dependencies.md` 16](#dependenciesmd-16-save-the-plan-of-the-first-audit), [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime), [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime), [the start page](#the-start-page) | **After the first review, approved on 2027-01-02.** Save a repeated first audit too, take a changed plan from Git, `full_stack` can say `unverified`, and the start page follows the plan |
 
 | Card, under `agent/assets/remediate/` | Passages |
 |---|---:|
@@ -598,7 +599,9 @@ session goes on from it:
 
 Run it in the checkout in which the owner started you, not in a worktree for a draft. It prints the path of
 the page: tell it to the owner. Save the audit with `--scope all`, and never one of your
-`audit-after` folders: the plan would change under your work. If it says that the new plan is
+`audit-after` folders: the plan would change under your work. Only when you had to audit again before the
+first repair, such as after a failed project or a missing lockfile, save that new audit: it takes the place of
+the first one. If it says that the new plan is
 `remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan.
 Keep these files out of your drafts. The owner decides whether they go into Git.
 `````
@@ -748,7 +751,7 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 | What `audit query plan` says | Next step |
 |---|---|
 | `plan_absent` | No plan was saved. [Run Audit](dependencies.md#run-audit) and save its plan |
-| `plan_not_usable` | `message` says what is wrong. If the plan was changed or is missing, run `audit plan save` again with the audit that it came from: that keeps the work file. If the work file has a mistake, correct it. Never delete it |
+| `plan_not_usable` | `message` says what is wrong. If the plan was changed or is missing, take it from Git, or run `audit plan save` again with the audit that it came from: both keep the work file. If the work file has a mistake, correct it. Never delete it |
 | `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
 | `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
 | `audit plan save` says that no project has an order | Ask `./.zazzles/bin/audit query plan --bundle DIR`: `no_plan` of each project has the reason, and the rows below the next step |
@@ -1323,7 +1326,7 @@ If the stack has a runtime upgrade, capture that layer before you change any pac
 With a plan, the updates stand below the runtime upgrade. Prove each advisory that they fix on their own draft, with the
 steps above: the runtime is still the old one there. It stays fixed on every draft above when points 1 and 2 hold there too,
 and the lockfile or list still has the version that you proved, or another one outside the recorded range. A package that
-you removed must still be gone. Do not read `full_stack` for such an advisory. It says `unverified`, because the packages and
+you removed must still be gone. Do not read `full_stack` for such an advisory. It can say `unverified`, because the packages and
 the runtime both changed. Name the draft that proves the fix in the PR and in the final result.
 
 What follows is for an advisory that is fixed above the runtime upgrade.
@@ -1333,3 +1336,32 @@ If the stack has a runtime upgrade, capture that layer before you change any pac
 ````
 
 **Why:** Today the runtime comes first, and the card can prove a fix only on top of it. With the updates first, each of their fixes would be reported as undecided.
+
+## The start page
+
+### The start page 1: Points 3 and 4
+
+`.zazzles/SETUP.md`, or `.zazzles/REMEDIATION.md`, written by `agent/install/bundle.go`. Approved on 2027-01-02.
+
+**Today:**
+
+````text
+   repository. That section also says what to do when a package tool is missing.
+
+4. Remediate from that saved folder in the order of the guide:
+   [working tests](docs/remediation/references/tests.md), unused packages,
+   [end-of-life runtimes](docs/remediation/references/runtimes.md), then packages.
+````
+
+**Proposed:**
+
+````text
+   repository. That section also says what to do when a package tool is missing, and how to
+   save the plan in the project.
+
+4. Remediate from that saved folder in the order of the guide: [working tests](docs/remediation/references/tests.md),
+   unused packages, then the pull requests of the [saved plan](docs/remediation/references/dependencies.md#apply-a-plan-row)
+   in its order. The plan also says where an upgrade of an [end-of-life runtime](docs/remediation/references/runtimes.md) stands.
+````
+
+**Why:** With a plan the updates come before the new runtime. The page said it the other way round.

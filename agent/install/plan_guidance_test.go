@@ -239,6 +239,7 @@ func TestInstallPlanRules(t *testing.T) {
 				"and with a runtime those whose `runtime.state` is `needed`",
 				"with any other shape there is nothing to choose: prepare every unit",
 				"without a `fork`, `option_b` is the later part of the one plan",
+				"only when you had to audit again before the first repair, such as after a failed project or a missing lockfile, save that new audit",
 			},
 			"references/stack.md": {
 				"**a unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`",
@@ -256,13 +257,14 @@ func TestInstallPlanRules(t *testing.T) {
 				"then the removals come below that draft, where the old tool still tests them, and what stood on the removals stands on that draft",
 				"the tests of the second project stand on the common updates of the first, and the runtime stands on those of the last",
 			},
-			"references/substitution.md": {"finish a runtime upgrade first only when the replacement needs the new version"},
+			"references/recommendations.md": {"if the plan was changed or is missing, take it from git, or run `audit plan save` again with the audit that it came from: both keep the work file"},
+			"references/substitution.md":    {"finish a runtime upgrade first only when the replacement needs the new version"},
 			"references/ecosystems/python.md": {
 				"**with a plan,** its updates come before the python version", "then the full list comes last",
 			},
 			"references/ecosystems/supervised-trials.md": {
 				"with a plan, the updates stand below the runtime upgrade. prove each advisory that they fix on their own draft",
-				"do not read `full_stack` for such an advisory",
+				"do not read `full_stack` for such an advisory. it can say `unverified`",
 			},
 			"references/tests.md": {
 				"only when a version is forced, or when you have to change application code",
@@ -273,4 +275,7 @@ func TestInstallPlanRules(t *testing.T) {
 			assertPhrases(t, dir+"/"+file, readFixture(t, target, dir+"/"+file), want...)
 		}
 	}
+	// The start page sends the Agent to the plan, and no longer names an order in which the runtime comes before the packages.
+	assertPhrases(t, setupPath, readFixture(t, target, setupPath), "how to save the plan in the project",
+		"unused packages, then the pull requests of the [saved plan](docs/remediation/references/dependencies.md#apply-a-plan-row) in its order")
 }

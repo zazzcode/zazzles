@@ -69,7 +69,7 @@ is only missing from the list proves nothing.
 With a plan, the updates stand below the runtime upgrade. Prove each advisory that they fix on their own draft, with the
 steps above: the runtime is still the old one there. It stays fixed on every draft above when points 1 and 2 hold there too,
 and the lockfile or list still has the version that you proved, or another one outside the recorded range. A package that
-you removed must still be gone. Do not read `full_stack` for such an advisory. It says `unverified`, because the packages and
+you removed must still be gone. Do not read `full_stack` for such an advisory. It can say `unverified`, because the packages and
 the runtime both changed. Name the draft that proves the fix in the PR and in the final result.
 
 What follows is for an advisory that is fixed above the runtime upgrade.

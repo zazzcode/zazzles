@@ -42,7 +42,8 @@ Start here for every audit, scan and repair in this project.
    request of its own for the installation. Do not run Audit or a scan before the work
    record in ` + "`.zazzles/runs/`" + ` shows its result.
 3. [Run Audit](docs/remediation/references/dependencies.md#run-audit) from the root of the
-   repository. That section also says what to do when a package tool is missing.
+   repository. That section also says what to do when a package tool is missing, and how to
+   save the plan in the project.
 
 %[1]ssh
 ./.zazzles/bin/audit tools
@@ -50,9 +51,9 @@ Start here for every audit, scan and repair in this project.
   --scope all --remediation-facts --package-freshness --no-input
 %[1]s
 
-4. Remediate from that saved folder in the order of the guide:
-   [working tests](docs/remediation/references/tests.md), unused packages,
-   [end-of-life runtimes](docs/remediation/references/runtimes.md), then packages.
+4. Remediate from that saved folder in the order of the guide: [working tests](docs/remediation/references/tests.md),
+   unused packages, then the pull requests of the [saved plan](docs/remediation/references/dependencies.md#apply-a-plan-row)
+   in its order. The plan also says where an upgrade of an [end-of-life runtime](docs/remediation/references/runtimes.md) stands.
 5. Open a [draft pull request](docs/remediation/references/stack.md#publish-and-maintain)
    for each unit as soon as it is ready for review. Only the owner marks a draft ready
    or merges it.

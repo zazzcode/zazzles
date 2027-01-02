@@ -247,7 +247,7 @@ when its row says `replace` or that its use is inconclusive, or when it has no r
 
 Put the removals into their own draft, before the upgrades, also before a runtime
 upgrade. List each removed package there with the reason. The tests must pass before and
-after. When the tests cannot run yet, make them [work](tests.md) first.
+after, except for [known failures](tests.md#check-what-is-there). When the tests cannot run yet, make them [work](tests.md) first.
 
 [One rule](stack.md#what-a-draft-stands-on) says what stands on this draft. Compare Audit results with the
 original baseline as before.
@@ -288,7 +288,7 @@ If the owner closes the draft of that removal, the package is back, and so is it
 A step's `source` names the record that it comes from. For npm, pnpm and Yarn that is
 its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
 notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
-`audit query deps --decision`. A last line `{"more":n}` says that n lines are missing: ask again with a larger `--limit`. These two need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
+`audit query deps --decision`. A last line `{"more":n}` says that n lines are missing: ask again with a larger `--limit`. Both commands need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
 details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.

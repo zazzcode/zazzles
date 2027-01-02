@@ -42,8 +42,8 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 - The draft with the [prepared text](prepare-text.md), if there is one, is the
   base for everything else. Treat its commit as the original base. Reviewers
   of repairs do not open its diff.
-- Put [working tests](tests.md) first after it. They need a draft of their own when they
-  are more than a few files or when sibling drafts follow.
+- Put [working tests](tests.md) first after it. They need a draft of their own when the project had
+  no tests, when they are more than a few files or when sibling drafts follow.
 - Put the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package)
   into its own draft. [The rule below](#what-a-draft-stands-on) says what stands on both.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the

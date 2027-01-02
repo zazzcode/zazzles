@@ -163,11 +163,10 @@ func (f *phpFlow) phpDeserializationTransfer(g analysis.Gap) (analysis.Evidence,
 		return analysis.Evidence{}, false
 	}
 	callee := phpCallee(n)
-	switch strings.ToLower(strings.TrimPrefix(phpText(m, callee), `\`)) {
-	case analysispacks.PHPBase64Decode, "urldecode", "rawurldecode", "hex2bin", "gzuncompress", "gzinflate", "gzdecode", analysispacks.PHPStripSlashes, analysispacks.PHPTrim:
-		if callee != nil && f.set.phpDeserializationBuiltin(m, callee) {
-			return m.evidence("content_preserving_transfer", n), true
-		}
+	name := strings.ToLower(strings.TrimPrefix(phpText(m, callee), `\`))
+	_, transfer := analysispacks.PHPDeserializationTransfers.Get(name)
+	if transfer && callee != nil && f.set.phpDeserializationBuiltin(m, callee) {
+		return m.evidence("content_preserving_transfer", n), true
 	}
 	return analysis.Evidence{}, false
 }

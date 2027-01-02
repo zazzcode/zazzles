@@ -385,6 +385,9 @@ instance methods in T1-8.
 static binding names in T1-8.
 [Contract 46](46-php-string-transforms.md) covers a group
 in the PHP call switch in T1-9.
+[Contract 101](101-php-transfer-names.md) groups the nine names in one T1-9
+PHP transfer check under `deserialization`. The reader keeps
+call shape, binding and evidence order.
 [Contract 47](47-php-string-calls.md) covers six names
 in the PHP call switch in T1-9.
 [Contract 48](48-php-file-calls.md) covers six file names
@@ -1313,6 +1316,7 @@ the chosen base contains all separately delivered prerequisites.
 | 64 | T1-9 · Java implicit type names | [64](64-java-implicit-types.md) | `scan-declared-facts-64-java-implicit-types` | `scan-declared-facts-63-java-annotation-elements` | 15 | Java reader and input test baseline after #1043 | The implicit type of an unbound simple name |
 | 65 | T1-9 · Java interpreter names | [65](65-java-interpreter-names.md) | `scan-declared-facts-65-java-interpreter-names` | `scan-declared-facts-64-java-implicit-types` | 11 | Java command reader after #1044 | Exact first operand, common option and saved label |
 | 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
+| 101 | T1-9 · PHP transfer names | [101](101-php-transfer-names.md) | `scan-declared-facts-101-php-transfer-names` | `scan-declared-facts-100-js-axios-url-methods` | 10 | Dated indexes after [100](100-js-axios-url-methods.md) in #1099 | Nine keys, binding order, scoped names, equal output and cost |
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |

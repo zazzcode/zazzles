@@ -183,6 +183,23 @@ var PHPStringTransforms = declare(lang.PHP, tagContentEffect, map[string]PHPStri
 	"strip_whitespace": {},
 })
 
+// PHPDeserializationTransfer marks a name that needs a builtin check.
+type PHPDeserializationTransfer struct{}
+
+// PHPDeserializationTransfers lists the folded names the PHP reader checks
+// before recording a transfer for an unresolved call.
+var PHPDeserializationTransfers = declare(lang.PHP, tagDeserialization, map[string]PHPDeserializationTransfer{
+	PHPBase64Decode: {},
+	"urldecode":     {},
+	"rawurldecode":  {},
+	"hex2bin":       {},
+	"gzuncompress":  {},
+	"gzinflate":     {},
+	"gzdecode":      {},
+	PHPStripSlashes: {},
+	PHPTrim:         {},
+})
+
 const (
 	// PHPPregReplace names the regular expression replacement function.
 	PHPPregReplace = "preg_replace"

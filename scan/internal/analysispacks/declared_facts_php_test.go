@@ -117,6 +117,33 @@ func TestPHPStringLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
+// TestPHPDeserializationTransfers checks the exact keys because a count alone misses swaps.
+func TestPHPDeserializationTransfers(t *testing.T) {
+	names := []string{
+		"base64_decode", "gzdecode", "gzinflate", "gzuncompress", "hex2bin",
+		"rawurldecode", "stripslashes", "trim", "urldecode",
+	}
+	if got := PHPDeserializationTransfers.Names(); !slices.Equal(got, names) {
+		t.Fatalf("got transfer names %q, want %q", got, names)
+	}
+	misses := []string{"", "TRIM", "\\trim", "ltrim", "trimmed", "base64_encode"}
+	allocations := testing.AllocsPerRun(1000, func() {
+		for _, name := range names {
+			if _, ok := PHPDeserializationTransfers.Get(name); !ok {
+				t.Fatalf("missing transfer %q", name)
+			}
+		}
+		for _, name := range misses {
+			if _, ok := PHPDeserializationTransfers.Get(name); ok {
+				t.Fatalf("unexpected transfer %q", name)
+			}
+		}
+	})
+	if allocations != 0 {
+		t.Errorf("transfer lookups allocated %g times, want zero", allocations)
+	}
+}
+
 func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
 	names := []string{"preg_replace", "stristr", "stripos", "strpos", "strstr", "substr", "SUBSTR", "substring", ""}
 	found := 0

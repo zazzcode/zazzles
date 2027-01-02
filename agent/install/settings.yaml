@@ -8,3 +8,9 @@ reports:
   audit_folder: .zazzles/runs/audit
   # Kept for Code Scan, which does not read it yet. Use its option --output-dir.
   scan_folder: .zazzles/runs/scan
+# The folders for the plan of a remediation and its progress. A folder outside the project gets one with the project's name below it.
+plans:
+  # audit plan save writes here. Keep the folder in Git, so that everybody can go on with the plan.
+  audit_folder: .zazzles/plans/audit
+  # remediate scan-plan make writes here. Keep this one in Git too.
+  scan_folder: .zazzles/plans/scan

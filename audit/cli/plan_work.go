@@ -14,7 +14,8 @@ import (
 )
 
 // planWorkName is the record of what became of the planned pull requests. The remediation or a person writes it
-// beside the plan. Audit only reads it, and only for audit report.
+// beside the plan. audit report reads the one of a run folder. The one of the plans folder begins with audit plan save, and
+// Audit writes no entry into it.
 const planWorkName = "remediation-work.json"
 
 // What audit report says when it cannot use what somebody wrote about the work. The reason follows.
@@ -82,26 +83,31 @@ func drawPlanAgain(out string, list *remediationplan.Work, problem error, page i
 }
 
 func drawPlanWork(out string, page io.Writer) error {
-	data, err := savedPlanFile(out, planWorkName, remediationplan.WorkLimit)
+	plan, work, err := readWorkAndPlan(out)
 	if err != nil {
-		return err
-	}
-	work, err := remediationplan.DecodeWork(data)
-	if err != nil {
-		return err
-	}
-	plan, err := savedPlanFile(out, planName, remediationplan.FileLimit)
-	if err != nil {
-		return err
-	}
-	if err := work.Follows(plan); err != nil {
 		return err
 	}
 	record, err := remediationplan.Decode(plan)
 	if err != nil {
 		return err
 	}
-	return planpage.WriteWork(page, record, work)
+	return planpage.WriteWork(page, record, *work)
+}
+
+// readWorkAndPlan reads the record of the work and the bytes of the plan that it is about.
+func readWorkAndPlan(folder string) (plan []byte, work *remediationplan.Work, err error) {
+	data, err := savedPlanFile(folder, planWorkName, remediationplan.WorkLimit)
+	if err != nil {
+		return nil, nil, err
+	}
+	read, err := remediationplan.DecodeWork(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	if plan, err = savedPlanFile(folder, planName, remediationplan.FileLimit); err != nil {
+		return nil, nil, err
+	}
+	return plan, &read, read.Follows(plan)
 }
 
 // savedPlanFile asks for a regular file before it opens one: opening a named pipe waits for a writer.

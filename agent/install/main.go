@@ -79,7 +79,7 @@ func arguments(args []string, caller string, out io.Writer) (options, error) {
 // settingsStay is said on a rollback: it restores the older tools and no file that belongs to the project.
 const settingsStay = `keep .zazzles/settings.yaml: a rollback does not change it. An older tool stops with "invalid .zazzles/settings.yaml"
   at a setting that it does not know. Then take that setting out, such as audit_folder and scan_folder.
-  Take out the line "reports:" too when no setting is left under it.
+  Take out the line "reports:" or "plans:" too when no setting is left under it.
 `
 
 func detectRoot(caller string) string {

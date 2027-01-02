@@ -82,15 +82,9 @@ func configuredOutput(target, root string, started time.Time, vars sysenv.Vars) 
 	wrong := func(why string) error {
 		return errors.New("reports.audit_folder in .zazzles/settings.yaml: " + why + "; choose another folder there, or use --out")
 	}
-	root = filepath.FromSlash(root)
-	if rest, ok := strings.CutPrefix(root, "~"); ok {
-		home, err := vars.HomeDir()
-		if err != nil {
-			return "", wrong("the home directory is not known")
-		}
-		root = filepath.Join(home, rest)
-	} else if !filepath.IsAbs(root) {
-		root = filepath.Join(target, root)
+	root, err := settingsFolder(target, root, vars)
+	if err != nil {
+		return "", wrong(err.Error())
 	}
 	out, err := canonicalOutput(filepath.Join(root, filepath.Base(target), "audit-"+started.UTC().Format("20060102-150405")))
 	if err != nil {
@@ -101,6 +95,22 @@ func configuredOutput(target, root string, started time.Time, vars sysenv.Vars) 
 		return "", wrong("the reports would lie in the project itself, where only a folder below .zazzles is allowed, such as .zazzles/runs")
 	}
 	return out, nil
+}
+
+// settingsFolder is the full path of a folder that the settings of target name.
+func settingsFolder(target, folder string, vars sysenv.Vars) (string, error) {
+	folder = filepath.FromSlash(folder)
+	if rest, ok := strings.CutPrefix(folder, "~"); ok {
+		home, err := vars.HomeDir()
+		if err != nil {
+			return "", errors.New("the home directory is not known")
+		}
+		return filepath.Join(home, rest), nil
+	}
+	if filepath.IsAbs(folder) {
+		return folder, nil
+	}
+	return filepath.Join(target, folder), nil
 }
 
 func canonicalOutput(raw string) (string, error) {
@@ -250,7 +260,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == planName || name == planPageName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == planName || name == planPageName || name == planWorkName || name == nextPlanName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

@@ -19,10 +19,11 @@ func (q *queryBundle) validatePlan(running model.RunBuild) (object, bool, error)
 	return line, failed, nil
 }
 
-// provenRecord is a saved plan that was proven, with the digest of the bytes that were proven.
+// provenRecord is a saved plan that was proven, with its bytes and their digest.
 type provenRecord struct {
 	record remediationplan.Record
 	sha256 string
+	data   []byte
 }
 
 // provenPlan proves a saved remediation-plan.json: it builds the record again from the bundle's
@@ -72,7 +73,7 @@ func (q *queryBundle) provenPlan(running model.RunBuild) (*provenRecord, object,
 	case err != nil:
 		return invalid("plan_not_rebuilt", errors.New(planFailure(err)))
 	case bytes.Equal(rebuilt, data):
-		return &provenRecord{record: saved, sha256: digest(data)}, nil, false
+		return &provenRecord{record: saved, sha256: digest(data), data: data}, nil, false
 	// No command leaves the plan of another run, so somebody put the file there.
 	case runID(saved) != runID(current):
 		return invalid("plan_other_run", errors.New(planName+" belongs to another audit run"))

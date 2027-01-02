@@ -294,7 +294,8 @@ without merging. "Decision required" marks forced versions and new runtime versi
 
 **6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
 says what to do. `audit report` leaves it as it is once the work began; `enrich` and a new audit make a new plan. `remediation-work.json` says what became of each planned pull request: its state, its address and
-whether its tests passed. `audit report` draws the page from both. For a quick link or state you can also
+whether its tests passed. [`audit plan save`](guides/remediation-plan.md#keep-the-plan-in-your-project) puts both files into your project, and
+`audit plan draw` draws the page from them, as `audit report` does in a run folder. For a quick link or state you can also
 [write it into the page](guides/remediation-plan.md#write-the-states-into-the-page), whose list has the same form. With two options and the
 second file you can choose one on the page: it lists what to merge, in order, and what to close. The page
 asks no server, so it is as old as the time that it names.
@@ -315,7 +316,7 @@ by its `unit`, the ID that it has in the plan:
 A state is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. Audit refuses work of another plan, a pull request that the plan does not
 have, and a state that does not fit its tests or address. It then says why and leaves the page as it was.
 
-**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+**Limits today.** Nothing in Zazzles writes the entries of `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
 not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
 Audit again for that.
 

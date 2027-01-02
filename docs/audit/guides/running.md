@@ -79,7 +79,8 @@ Audit creates a folder with the name of the project there, and in it a new folde
   kept for Code Scan, which does not read it yet.
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 
-`audit run` prints the path of the report at the end.
+`audit run` prints the path of the report at the end. The plan that you work from has
+[a folder of its own](remediation-plan.md#keep-the-plan-in-your-project), which `audit run` does not change.
 
 ## Workspace members
 

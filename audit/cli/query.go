@@ -16,13 +16,14 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // queryUsage is the command line of audit query.
 const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|runtime|plan|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
 	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON; " +
 	"audit query runtime --bundle <dir> [--project <dir>] [--runtime node|python|php|java] [--environment <name>] [--declarations] prints JSON lines; " +
-	"audit query plan --bundle <dir> [--project <dir>] [--unit <id>] prints JSON lines"
+	"audit query plan [--bundle <dir> | --target <project> | --plans <dir>] [--project <dir>] [--unit <id>] prints JSON lines"
 
 // querySubcommands lists each subcommand with its positional argument count.
 var querySubcommands = map[string]int{
@@ -53,6 +54,8 @@ var queryFlagScope = map[string][]string{
 	"environment":  {"runtime"},
 	"declarations": {"runtime"},
 	"unit":         {"plan"},
+	"target":       {"plan"},
+	"plans":        {"plan"},
 }
 
 // queryOptions holds the parsed command line of one query.
@@ -60,6 +63,7 @@ type queryOptions struct {
 	sub, bundle, format, project, scope, by string
 	source                                  string
 	section, runtime, environment, unit     string
+	target, plans                           string
 	declarations                            bool
 	links                                   []string
 	classes, kinds, ids, bands              []string
@@ -71,6 +75,8 @@ type queryOptions struct {
 	// build is the program that runs. Only audit query validate gives it to validate, which then
 	// checks remediation-plan.json too. A comparison and a linked bundle do not read the plan.
 	build *model.RunBuild
+	// vars name the home directory, where a plans folder can lie.
+	vars sysenv.Vars
 }
 
 // queryError is an error object written to standard error with its exit code.
@@ -102,7 +108,7 @@ func queryCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options, failure := parseQuery(args)
 	if failure == nil {
 		build := runBuild(env)
-		options.build = &build
+		options.build, options.vars = &build, env.vars
 		var lines []outLine
 		lines, failure = runQuery(options)
 		if failure == nil {
@@ -161,6 +167,8 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.StringVar(&o.runtime, "runtime", "", "node, python, php or java")
 	fs.StringVar(&o.environment, "environment", "", "one runtime environment")
 	fs.StringVar(&o.unit, "unit", "", "one planned pull request")
+	fs.StringVar(&o.target, "target", ".", "the application whose plans folder is read")
+	fs.StringVar(&o.plans, "plans", "", "the plans folder")
 	fs.BoolVar(&o.declarations, "declarations", false, "each row's declarations in full")
 	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
 		if dir == "" {
@@ -181,11 +189,14 @@ func parseQuery(args []string) (queryOptions, error) {
 		o.args, rest = append(o.args, rest[0]), rest[1:]
 	}
 	var misplaced []string
-	var emptyMember, emptyUnit, formatSet bool
+	var emptyMember, emptyUnit, formatSet, bundleSet, folderSet, emptyPlans bool
 	fs.Visit(func(f *flag.Flag) {
 		emptyMember = emptyMember || f.Name == "member" && o.member == ""
 		emptyUnit = emptyUnit || f.Name == "unit" && o.unit == ""
 		formatSet = formatSet || f.Name == "format"
+		bundleSet = bundleSet || f.Name == "bundle"
+		folderSet = folderSet || f.Name == "target" || f.Name == "plans"
+		emptyPlans = emptyPlans || f.Name == "plans" && o.plans == ""
 		if allowed, scoped := queryFlagScope[f.Name]; scoped && !slices.Contains(allowed, o.sub) {
 			misplaced = append(misplaced, "--"+f.Name)
 		}
@@ -200,7 +211,12 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", "--unit requires an ID")
 	case len(o.args) != want:
 		return o, usageFailure("usage", fmt.Sprintf("%s takes %d argument(s)", o.sub, want))
-	case o.sub != "schema" && o.bundle == "":
+	case emptyPlans:
+		return o, usageFailure("usage", "--plans requires a directory")
+	case bundleSet && folderSet:
+		return o, usageFailure("usage", "--bundle reads the plan of an audit run, --target and --plans read the one of the plans folder")
+	// An empty --bundle is a mistake of the caller also for plan, which needs none.
+	case o.sub != "schema" && o.bundle == "" && (o.sub != "plan" || bundleSet):
 		return o, usageFailure("usage", "--bundle is required")
 	case o.sub == "evidence" && formatSet && o.format != "json":
 		return o, usageFailure("usage", "--format must be json for evidence")
@@ -254,6 +270,9 @@ func listFlag(name, value string, allowed []string) ([]string, error) {
 func runQuery(o queryOptions) ([]outLine, error) {
 	if o.sub == "schema" {
 		return querySchema(o)
+	}
+	if o.bundle == "" {
+		return queryPlansFolder(o)
 	}
 	q, err := openQuery(o.bundle)
 	if err != nil {

@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"errors"
 	"slices"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -21,7 +23,40 @@ func (q *queryBundle) planQuery(o queryOptions) ([]outLine, error) {
 	case plan == nil:
 		return nil, bundleFailure("plan_absent", entry{"fix", "audit report --out DIR"})
 	}
-	lines := plan.lines(o.project, o.unit)
+	return plan.answer(o)
+}
+
+// queryPlansFolder is planQuery for the plan that lies in the application. The first line says that it was not proven
+// again, and names the run that it came from.
+func queryPlansFolder(o queryOptions) ([]outLine, error) {
+	folder, err := plansFolderFor(o.target, o.plans, o.vars)
+	if err != nil {
+		return nil, usageFailure("plans_folder", model.CleanText(err.Error()))
+	}
+	plan, err := readPlansFolder(folder)
+	switch {
+	case errors.Is(err, errNoSavedPlan):
+		return nil, bundleFailure("plan_absent", entry{"fix", "audit plan save --bundle RUN --target DIR"})
+	case errors.Is(err, errInterrupted), errors.Is(err, errOtherTool):
+		return nil, bundleFailure("plan_not_usable", entry{"message", err.Error()})
+	case err != nil:
+		return nil, bundleFailure("plan_not_usable", entry{"message", model.CleanText(err.Error())},
+			entry{"fix", "correct " + planWorkName + ", or put the plan back with audit plan save --bundle RUN --target DIR"})
+	}
+	if o.project != "" && !slices.ContainsFunc(plan.record.Projects, func(p remediationplan.Project) bool { return p.Dir == o.project }) {
+		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_project"}, {"project", o.project}}}
+	}
+	lines, err := plan.answer(o)
+	if err != nil {
+		return nil, err
+	}
+	source := object{{"kind", "source"}, {"proven", false}}.add("run", runID(plan.record))
+	return append([]outLine{{obj: source}}, lines...), nil
+}
+
+// answer is lines for the project and the unit that the caller names.
+func (r provenRecord) answer(o queryOptions) ([]outLine, error) {
+	lines := r.lines(o.project, o.unit)
 	if o.unit != "" && len(lines) == 0 {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_unit"}, {"unit", o.unit}}}
 	}

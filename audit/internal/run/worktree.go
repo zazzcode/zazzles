@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,14 +21,15 @@ const worktreeLimit = 30 * time.Second
 const gitlink = "H 160000 "
 
 // Worktree reports the state of the checkout at target, compared with the commit revision. A
-// change in out, the output folder of the run, does not count. versionFiles are the files that fix
+// change in out, the output folder of the run, does not count, and none in the files ours, which Audit
+// itself wrote into target. They are relative to it and with slashes. versionFiles are the files that fix
 // the installed versions, relative to target and with slashes: one that Git does not track makes
 // the checkout dirty, also when Git ignores it. What cannot be found out is model.WorktreeUnknown.
 //
 // Git never reads the configuration of the target, because that can name programs to start. It
 // runs with a private folder that has a configuration of its own and copies of the index and of the
 // exclude list. Only the objects are read from the target, and nothing in the target is written.
-func Worktree(parent context.Context, vars sysenv.Vars, target, out, revision string, versionFiles []string) string {
+func Worktree(parent context.Context, vars sysenv.Vars, target, out, revision string, versionFiles []string, ours ...string) string {
 	if _, err := os.Lstat(filepath.Join(target, ".git")); errors.Is(err, fs.ErrNotExist) {
 		if gitAbove(target) {
 			return model.WorktreeUnknown
@@ -42,9 +44,12 @@ func Worktree(parent context.Context, vars sysenv.Vars, target, out, revision st
 	}
 	defer remove()
 
-	status := []string{"status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=all"}
+	status := []string{"status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=all", "--"}
 	if relative, err := filepath.Rel(target, out); err == nil && relative != "." && within(target, out) {
-		status = append(status, "--", ":(top,exclude,literal)"+filepath.ToSlash(relative))
+		ours = append(slices.Clone(ours), filepath.ToSlash(relative))
+	}
+	for _, name := range ours {
+		status = append(status, ":(top,exclude,literal)"+name)
 	}
 	changes := git(ctx, status...)
 	switch {

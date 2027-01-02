@@ -40,14 +40,15 @@ are independent of that limit.
 
 ```text
 audit query <subcommand> [arguments] --bundle <dir> [--format jsonl|table] [filters]
+audit query plan [--target <project> | --plans <dir>] [--project <dir>] [--unit <ID>]
 ```
 
 `--bundle` names the run folder that holds `findings.json`; its `raw/` child is accepted too.
-Every subcommand except `schema` needs it. Arguments and flags may come in any order.
+Every subcommand except `schema` and `plan` needs it. Without it, [`plan`](#the-plan-in-your-project) reads the plan that you saved in your project. Arguments and flags may come in any order.
 
 | Flag | Applies to | Meaning |
 | --- | --- | --- |
-| `--bundle <dir>` | all but `schema` | The run folder. Required |
+| `--bundle <dir>` | all but `schema` | The run folder. Required, but not for `plan` |
 | `--format jsonl\|table` | Queries with [line output](#reading-machine-output) | JSON Lines by default, or a plain table. `runtime` and `plan` have no table. `evidence` and `schema` always print one JSON document. |
 | `--project <dir>` | Project queries | Select one project by its target-relative directory, such as `.` or `targets/react2shell`. Use `validate` for the whole bundle and `schema` for a format definition. |
 | `--member <dir>` | `summary`, `deps`, `dep`, `why`, `residual`, `advisories` | A target-relative workspace member |
@@ -67,6 +68,8 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--environment <name>` | `runtime` | Only one environment, such as `ci` or `observed:production` |
 | `--declarations` | `runtime` | Expand each row's declaration IDs into the declarations |
 | `--unit <ID>` | `plan` | One planned pull request with its steps |
+| `--target <project>` | `plan`, without `--bundle` | The project whose saved plan is read. Default: the current folder |
+| `--plans <dir>` | `plan`, without `--bundle` | The exact folder of the saved plan. It wins over the setting of the project |
 
 A flag that does not apply to the subcommand is a usage error. Filters combine: a record or line
 is printed only when it matches every filter given.
@@ -263,7 +266,7 @@ The values stand as they are in the file. `audit query schema remediation-plan` 
 An ID is unique only in its project. If several projects have the unit, each is printed, so use `--project` to get one. When one
 folder holds two projects, such as npm and Composer, `ecosystem` tells them apart. An unknown ID exits 2 with `unknown_unit`.
 
-**Each call first proves the plan** as [`validate`](#remediation-plan-record) does. If it is not proven, nothing of it is printed, and the call exits 3:
+**With `--bundle`, each call first proves the plan** as [`validate`](#remediation-plan-record) does. If it is not proven, nothing of it is printed, and the call exits 3:
 
 | `error` | What to do |
 |---|---|
@@ -272,6 +275,30 @@ folder holds two projects, such as npm and Composer, `ecosystem` tells them apar
 | `missing`, with `raw/run.json` | The folder has no evidence to prove the plan from. Make a new audit |
 
 The query says nothing about the state of the work, and other files of the folder can be damaged although it answers. Run `validate` to check them all.
+
+#### The plan in your project
+
+Without `--bundle`, the query reads the plan that [`audit plan save`](guides/remediation-plan.md#keep-the-plan-in-your-project) put into the project. It works
+in a fresh clone, where the run folder is not.
+
+```bash
+./bin/audit query plan --target "$TARGET"
+```
+
+The first line says that this plan was not proven again, and names the run that it came from. The other lines are those of the run:
+
+```json
+{"kind":"source","proven":false,"run":"0198f2a0-5c1e-7a3b-8c4d-000000000001"}
+```
+
+`save` proved the plan before it wrote it. The query then checks the form of the plan, and that it has the SHA-256 that `remediation-work.json` names. So a
+plan that somebody changed is refused, with exit 3. A plan without a pull request has no work file, so its bytes are not compared with anything.
+
+| `error` | What to do |
+|---|---|
+| `plan_absent` | Run `audit plan save --bundle <run folder> --target <project>` |
+| `plan_not_usable` | `message` says which file is wrong and why. Correct `remediation-work.json`, or take the plan from Git or from `audit plan save` again |
+| `plans_folder`, with exit 2 | The settings or `--plans` name a folder that cannot be used |
 
 ### `schema <kind>`
 
@@ -384,7 +411,7 @@ before they are held, so a stream that expands past 256 MiB is refused without b
 | ---: | --- |
 | 0 | Answered, including an empty result |
 | 2 | Usage error, unknown subcommand, unknown ID, name or project, or an ambiguous name |
-| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, an `evidence --link` folder that fails `validate`, `evidence_limit`, or a [plan](#plan) that is absent or not proven |
+| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, an `evidence --link` folder that fails `validate`, `evidence_limit`, or a [plan](#plan) that is absent, not proven or not usable |
 
 Except for the per-file [validation report](#validate), errors are one JSON object on standard error, such as `{"error":"unknown_id","id":"c-0000000000"}`,
 and nothing is printed on standard output with exit 2 or 3. Table output removes control

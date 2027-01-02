@@ -7,7 +7,7 @@ merge, and what stays open. The examples here are from the audit of
 [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
 Some are from earlier audits, so a published sample can show other numbers.
 
-[Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
+[Get the page](#get-the-page) · [Keep it in your project](#keep-the-plan-in-your-project) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
 [Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
 [Two files](#two-files-behind-the-page) · [States](#write-the-states-into-the-page) · [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
@@ -39,6 +39,70 @@ To draw the page again from a saved run folder that has `raw/`:
 `report` changes the folder, so copy it first to keep the original. Without `raw/`, `report`
 leaves an existing record and page as they are and draws no new page. `enrich` on such a folder
 removes both. `audit query validate` checks the record, not the page.
+
+## Keep the plan in your project
+
+A run folder is for one audit. To work on the plan over days, or with others, put it into your project:
+
+```bash
+./bin/audit plan save --bundle ./audit-results --target "$TARGET"
+```
+
+This writes three files into `.zazzles/plans/audit/` of the project and prints the path of the page:
+
+| File | What it is |
+|---|---|
+| `remediation-plan.json` | The plan of that run, byte for byte. `save` proves it first, as [`audit query plan`](../query.md#plan) does |
+| `remediation-work.json` | [What became of each pull request](../reference/records.md#the-record-of-the-work). It begins without entries. A plan without a pull request has no such file |
+| `remediation-plan.html` | The page of both |
+
+Commit the folder if your team shares the plan. Anybody with a clone can then read it with `audit query plan --target "$TARGET"`,
+without the run folder. After each change of `remediation-work.json`, draw the page again:
+
+```bash
+./bin/audit plan draw --target "$TARGET"
+```
+
+**`audit run` never changes these files.** Only you know which audit is the one to work from, so `save` is a step of its own. The saved
+files do not count as a change of your checkout in the next audit, when they lie in the default folder or in the one that
+[your settings name](#choose-another-folder).
+
+**`save` refuses** a run with a `--scope` other than `all`, a plan that is not proven, and a run in which no project has an order of pull
+requests or is clean. It then changes nothing and exits 3. A run in which only some projects failed is saved. When nothing is left to
+fix, save that last audit too: the page then says so.
+
+**When work on an older plan has begun,** `save` changes none of the three files. It writes the new plan beside them as `remediation-plan.next.json`, says so
+in one line and exits 0. Finish the work on the old plan. Then move `remediation-work.json` away and run `save` again.
+The waiting file goes when `save` takes that plan. A newer plan can take its place while the work goes on. Otherwise it stays, so delete it if you do not want it any more.
+
+**Do not edit `remediation-plan.json`.** The work file has the SHA-256 of the plan, so Audit refuses a plan that was changed since. To get the
+right file back, take it from Git, or save the same run again. That keeps the work file.
+
+**When a command was stopped while it wrote,** the folder `.audit-publish` stays there. `save`, `draw` and `audit query plan` then
+change nothing and say so. Delete that folder and run the stopped command again. It makes its files again and keeps what you wrote.
+
+### Choose another folder
+
+Name the folder in `.zazzles/settings.yaml` of the project:
+
+```yaml
+version: 1
+plans:
+  audit_folder: docs/plans
+```
+
+- **A folder in the project** is used as it is.
+- **A folder outside,** such as `~/plans` or `../plans`, gets a folder with the name of the project below it. Two projects whose folders have the same
+  name would share it, so give each its own setting.
+- **`--plans DIR` wins** over the setting for `plan save`, `plan draw` and `query plan`. It names the exact folder.
+  The next audit knows only the settings. So with `--plans` and another folder in your project, it counts the saved files as a change, and can
+  take a package that they name for a used one. `save` reminds you of it each time. To avoid it, name the folder in the settings.
+- **Refused:** in the settings, a folder that is the project itself or holds it. Everywhere, a path with a symbolic link, and for `save` the folder of an audit run.
+- **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
+
+`scan_folder` beside it is the folder for the plan of Code Scan. `remediate scan-plan make` writes there.
+Give each tool its own folder, because their plans have the same file name. When the plan of another tool lies in the folder, `save`, `draw` and
+`audit query plan` change nothing and say so.
 
 ## What the page is and is not
 
@@ -238,27 +302,28 @@ The page is a view of two JSON files. Each has one job:
 | File | Who writes it | What it says | When it changes |
 |---|---|---|---|
 | `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | `enrich` and a new audit always make a new plan. `report` can write it again [until the work began](#when-the-plan-file-stays) |
-| `remediation-work.json` | Whoever makes the pull requests | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
+| `remediation-work.json` | Whoever makes the pull requests. `audit plan save` begins it without entries | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
 
 ```text
 remediation-plan.json  ─┐
-                        ├─ audit report ─→ remediation-plan.html
+                        ├─ audit plan draw ─→ remediation-plan.html
 remediation-work.json  ─┘
 ```
 
 1. Audit writes the plan and draws the page. Every box says "planned".
 2. Somebody makes a pull request from the plan and writes its state into `remediation-work.json`.
-3. `audit report` draws the page again from both files. It then leaves the plan as it is, and never changes the work file.
+3. `audit plan draw` draws the page again from both files [in your project](#keep-the-plan-in-your-project). In a run folder `audit report` does
+   it. Both then leave the plan as it is, and never change the work file.
 
 The work file names the plan by its SHA-256, a fingerprint of the file. So Audit notices when the two do not belong together.
 That is also why the states are not in the plan: each change there would give it another fingerprint.
 
-<a id="when-the-plan-file-stays"></a>**When the plan file stays.** `audit report` leaves the plan alone as soon as `remediation-work.json` is there or the list in the page
+<a id="when-the-plan-file-stays"></a>**When the plan file in a run folder stays.** `audit report` leaves the plan alone as soon as `remediation-work.json` is there or the list in the page
 has a change. Before that it writes the plan again, and another build of Audit can give the file another fingerprint. So take the
 SHA-256 when you write the work file for the first time, and not earlier. `enrich` and `--replace` make a new plan at any time, also after the work
 began. The work file then belongs to the old plan, and `report` refuses it: put a new audit into a new folder.
 
-**Today you or your own tool write the work file.** The remediation Agent does not read the plan and does not write the work file yet.
+**Today you or your own tool write the entries of the work file.** The remediation Agent does not read the plan and does not write the work file yet.
 [The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.
 
 There are two ways to say what became of a pull request:
@@ -269,6 +334,8 @@ There are two ways to say what became of a pull request:
 | [In `remediation-work.json`](#after-the-work) | A tool writes the states, or you want to choose between two options on the page |
 
 ## Write the states into the page
+
+This is for a page in a run folder. The page [in your project](#keep-the-plan-in-your-project) has a work file beside it, and that file decides.
 
 `remediation-plan.html` begins with a list of all planned pull requests, in JSON. The list has the form of `remediation-work.json`. Open the
 page in a text editor, change the entry of the pull request, save the file and load the page again. You need no command. A planned one looks like this:
@@ -326,7 +393,9 @@ changes stays as it is, with the same line and exit 3: write its values into `re
 
 ## After the work
 
-Write [`remediation-work.json`](../reference/records.md#the-record-of-the-work) into the run folder, beside the plan. That file then
+In your project, write the entries into the `remediation-work.json` that `audit plan save` made, and run
+[`audit plan draw`](#keep-the-plan-in-your-project). If you work in a run folder instead, write
+[that file](../reference/records.md#the-record-of-the-work) there, beside the plan. It then
 decides alone, and the list in the page is a copy of it. Both have the same form, so you can also save the list of the page as that
 file: fill in `read_at`, the time when you read the states. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
 
@@ -359,8 +428,8 @@ request was closed or not made, the page says that fewer can be fixed, and that 
 see what is fixed. **Put that audit into a new folder**: with `--replace` it writes a new plan, and the record of the work is
 about the old one.
 
-**After a merge,** the page is as old as the time that it names. Change the states and `read_at` in the file, and run
-`audit report` again.
+**After a merge,** the page is as old as the time that it names. Change the states and `read_at` in the file, and draw the page
+again.
 
 **While the file is there, `audit report` does not write the plan again.** The record names the exact plan that it
 follows. When the two do not fit, or the file has a fault, `report` leaves the plan and the page as they are, writes

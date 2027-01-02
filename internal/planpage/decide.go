@@ -517,6 +517,9 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 			}
 		}
 	}
+	if places[0] != plan.PlaceOptionB {
+		row.Text = sentences(row.Text, p.changesToo(places))
+	}
 	return row
 }
 

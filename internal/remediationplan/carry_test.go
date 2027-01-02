@@ -232,7 +232,7 @@ func TestAnEntryComesBack(t *testing.T) {
 	work.Projects = carried(t, bakery(), work, old)
 	back := Work{Schema: WorkSchema, PlanSHA256: work.PlanSHA256, ReadAt: work.ReadAt, Projects: work.Projects}
 	back.Projects[0].Requests = []Request{became("option_b", WorkOpen, 8)}
-	if got := carried(t, bakery(), back, bakery()); standing(got) != "requests option_b open, earlier option_b closed replaced" {
+	if got := carried(t, bakery(), back, bakery()); standing(got) != "requests option_b open, earlier option_b closed duplicate" {
 		t.Errorf("beside a new entry %q", standing(got))
 	}
 }

@@ -62,18 +62,19 @@ const TimeForm = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-
 var (
 	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
-	earlierWhy  = []string{EarlierDone, EarlierReplaced, EarlierNotNeeded, EarlierNoOrder}
+	earlierWhy  = []string{EarlierDone, EarlierReplaced, EarlierDuplicate, EarlierNotNeeded, EarlierNoOrder}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	addressForm = regexp.MustCompile(AddressForm)
 	timeForm    = regexp.MustCompile(TimeForm)
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
-// Why an entry of an earlier plan stands in Earlier: its work ended, the plan has other steps under its ID, the plan does not
-// have it, or the project has no order now, so nobody knows.
+// Why an entry of an earlier plan stands in Earlier: its work ended, the plan has other steps under its ID, another entry has the
+// planned pull request that does the same, the plan does not have it, or the project has no order now, so nobody knows.
 const (
 	EarlierDone      = "done"
 	EarlierReplaced  = "replaced"
+	EarlierDuplicate = "duplicate"
 	EarlierNotNeeded = "not_needed"
 	EarlierNoOrder   = "no_order"
 )

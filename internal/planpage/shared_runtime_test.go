@@ -40,6 +40,11 @@ func smithy(line string) plan.ProjectInput {
 	return inKilnFile(in, "iron", line)
 }
 
+// cooper has one update, and it needs the kiln.
+func cooper(line string) plan.ProjectInput {
+	return inKilnFile(madeProject("cellar", madeStep("cork", waits)), "hops", line)
+}
+
 func sharedKiln(t *testing.T) plan.Record { return made(t, potter("9"), baker("9")) }
 
 // boxesOf gives each box of a page as one line.
@@ -84,7 +89,7 @@ func TestSharedRuntimeOnThePage(t *testing.T) {
 		"deploy/base.image also states the Kiln version of bakery, so they share this pull request. Pull request 4 and pull request 4 of bakery are stacked on it.",
 		"you stay on Kiln 7. Close pull request 4 too: wheel needs the new version. 1 of the plan's 2 fixes is missing. Close pull request 4 of bakery too: rye needs the new version. 1 of the plan's 3 fixes for bakery is missing.")
 	has(t, "the second part", second,
-		"All of these come after pull request 2 of .: deploy/base.image states the Kiln version of both parts, and the tests of both must pass when it changes.",
+		"All of these come after pull request 2 of .: deploy/base.image states the Kiln version of . and bakery, and the tests of each must pass when it changes.",
 		"deploy/base.image also states the Kiln version of ., so they share this pull request. Pull request 4 of . and pull request 4 are stacked on it.",
 		"Close pull request 4 too: rye needs the new version. 1 of the plan's 3 fixes is missing. Close pull request 4 of . too: wheel needs the new version. 1 of the plan's 2 fixes for . is missing.")
 	lacks(t, "the first part", first, "come after")
@@ -210,9 +215,240 @@ func TestTwoTargetsOnThePage(t *testing.T) {
 	has(t, "the higher one", got[2], "Pull request 3 of 4 |", "Stacked on pull request 3 of bakery", "Kiln 7 → 11")
 	has(t, "the lower one", got[6], "Pull request 3 of 5 |", "Stacked on pull request 2 |", "Kiln 7 → 9")
 	has(t, "the first part", plain(part(t, doc, "p1-path")), "deploy/base.image also states the Kiln version of bakery, which goes to Kiln 9 first. "+
-		"Both change the same line, so this pull request is stacked on that one.")
+		"Both change the same line, so this pull request is stacked on that one. This also changes the Kiln version of bakery, which deploy/base.image states too.",
+		"Close without merging: if pull request 3 of bakery is merged, you stay on Kiln 9. If not, you stay on Kiln 7. Close pull request 4 too")
 	has(t, "the second part", plain(part(t, doc, "p2-path")), "Close pull request 5 too: rye needs the new version. 1 of the plan's 3 fixes is missing. What is stacked on a closed one must be built again without it, before you merge it.")
+	has(t, "the second part", plain(part(t, doc, "p2-path")), "It comes early, so problems with the new version show first. This also changes the Kiln version of ., which deploy/base.image states too.",
+		"Close without merging: you stay on Kiln 7. Close pull request 5 too")
+	has(t, "the card of the second part", plain(part(t, doc, "p2")), "The Kiln version changes here too when pull request 3 of . is merged.")
 	lacks(t, "the page", plain(doc), "also for")
+}
+
+// Three directories are named in the head of each that comes after another one, and their two sharers in the step.
+func TestThreeDirectoriesOnOneFile(t *testing.T) {
+	doc := drawn(t, made(t, potter("9"), baker("9"), cooper("9")))
+	const states = " deploy/base.image states the Kiln version of ., bakery and cellar, and the tests of each must pass when it changes."
+	for id, want := range map[string][]string{
+		"p1-path": {"deploy/base.image also states the Kiln version of bakery and cellar, so they share this pull request."},
+		"p2-path": {"All of these come after pull request 2 of .:" + states, "deploy/base.image also states the Kiln version of . and cellar, so they share this pull request."},
+		"p3-path": {"All of these come after pull request 2 of bakery:" + states, "deploy/base.image also states the Kiln version of . and bakery, so they share this pull request."},
+	} {
+		has(t, id, plain(part(t, doc, id)), append(want, "Close without merging: you stay on Kiln 7. Close")...)
+	}
+	lacks(t, "the page", plain(doc), "both parts", "the tests of both", "This also changes")
+}
+
+// Three directories with three targets. Closing the highest one leaves what is merged of the lower ones, before the work and
+// after it.
+func TestWhatClosingTheHigherTargetLeaves(t *testing.T) {
+	r := made(t, potter("9"), baker("11"), cooper("13"))
+	const first, second = "pull request 3 of .", "pull request 3 of bakery"
+	const both = "if " + second + " is merged, you stay on Kiln 11. If not, and " + first + " is merged, you stay on Kiln 9. If not, you stay on Kiln 7."
+	for name, c := range map[string]struct{ lower, middle, want string }{
+		"both to decide":      {plan.WorkReady, plan.WorkOpen, both},
+		"the lower is merged": {plan.WorkMerged, plan.WorkReady, "if " + second + " is merged, you stay on Kiln 11. If not, you stay on Kiln 9."},
+		"both are merged":     {plan.WorkMerged, plan.WorkMerged, "you stay on Kiln 11."},
+		"one was closed":      {plan.WorkMerged, plan.WorkClosed, "you stay on Kiln 9."},
+		"one was not made":    {plan.WorkReady, plan.WorkNotMade, "if " + first + " is merged, you stay on Kiln 9. If not, you stay on Kiln 7."},
+		"none is there":       {plan.WorkNotMade, plan.WorkClosed, "you stay on Kiln 7."},
+	} {
+		doc := drawnWork(t, r, workOf(r, func(p plan.Project, u plan.Unit) *plan.Request {
+			if u.Kind == plan.UnitRuntime && p.Dir != "cellar" {
+				return became(map[string]string{".": c.lower, "bakery": c.middle}[p.Dir])
+			}
+			return became(plan.WorkReady)
+		}))
+		has(t, name, plain(part(t, doc, "p3-path")), "Close without merging: "+c.want+" Close")
+	}
+	doc := drawn(t, r)
+	has(t, "before the work", plain(part(t, doc, "p3-path")), "Close without merging: "+both+" Close", "This also changes the Kiln version of . and bakery, which deploy/base.image states too.")
+	has(t, "the lowest one", plain(part(t, doc, "p1-path")), "This also changes the Kiln version of bakery and cellar, which deploy/base.image states too.")
+}
+
+// A card that leaves the runtime as it is says that it changes here too when another directory merges its upgrade.
+func TestTheRuntimeChangesHereToo(t *testing.T) {
+	cardsOf := func(doc, id string) []string {
+		return strings.Split(plain(strings.ReplaceAll(part(t, doc, id), "<section", "<p>CARD</p><section")), "CARD")[1:]
+	}
+	const too = "changes here too"
+	forge := smithy("9")
+	forge.Dir = "."
+	r := made(t, forge, baker("9"), cooper("11"))
+	for name, doc := range map[string]string{"a plan": drawn(t, r), "the work": drawnWork(t, r, workOf(r, but(plan.WorkReady, nil)))} {
+		const higher = "The Kiln version changes here too when pull request 2 of cellar is merged."
+		options, phases := cardsOf(doc, "p1"), cardsOf(doc, "p2")
+		if len(options) != 2 || len(phases) != 2 {
+			t.Fatalf("%s: %d and %d cards", name, len(options), len(phases))
+		}
+		has(t, name+", Option A", options[0], "Runtime No change needed. The Kiln version changes here too when Option B, 1 of 3 is merged for bakery. "+higher)
+		has(t, name+", Option B", options[1], higher)
+		has(t, name+", Phase 1", phases[0], "The Kiln version changes here too when Option B, 1 of 3 of . is merged. "+higher)
+		if strings.Count(options[1], too) != 1 || strings.Contains(phases[1], too) {
+			t.Errorf("%s: a card names an upgrade that it has: %q, %q", name, options[1], phases[1])
+		}
+		lacks(t, name+", the highest one", cardsOf(doc, "p3")[0], too)
+	}
+	// One that was closed or not made changes nothing.
+	gone := drawnWork(t, r, workOf(r, but(plan.WorkReady, map[string]string{"runtime:kiln": plan.WorkClosed})))
+	lacks(t, "after both were closed", plain(gone), too)
+	// One that only this directory wants is its own decision.
+	own := cardsOf(drawn(t, made(t, forge, cooper("11"))), "p1")
+	if has(t, "a runtime of its own", own[0], "The Kiln version changes here too when pull request 2 of cellar is merged."); strings.Count(own[0], too) != 1 {
+		t.Errorf("Option A names the upgrade of Option B: %q", own[0])
+	}
+	// Two other directories have a file of their own. It changes nothing here, and this one nothing there.
+	pair := []plan.ProjectInput{cooper("9"), cooper("11")}
+	for i := range pair {
+		pair[i].Dir, pair[i].Runtimes[0].StatedFile = fmt.Sprintf("store-%d", i), "deploy/other.image"
+	}
+	two := drawn(t, made(t, forge, baker("9"), pair[0], pair[1]))
+	for id, others := range map[string]string{"p1": "store-", "p2": "store-", "p3": "bakery", "p4": "bakery"} {
+		lacks(t, "with two files, "+id, plain(part(t, two, id+"-path")), others)
+		lacks(t, "the cards with two files, "+id, strings.Join(cardsOf(two, id), " "), others)
+	}
+}
+
+// TestMergeListAcrossDirectories reads the lists of a fork whose pull requests stand on those of other directories, in each order
+// of three directories and with many states: each list has the undecided ones below its members, each one after those that it
+// stands on, and one of another directory with its name.
+func TestMergeListAcrossDirectories(t *testing.T) {
+	type at struct {
+		dir, unit string
+	}
+	d := dice{rand.New(rand.NewPCG(3, 9)), "kiln"}
+	elsewhere, checked := 0, 0
+	forge := smithy("9")
+	forge.Dir = "."
+	r := made(t, forge, baker("9"))
+	chosen := look(t, sectionOf(t, drawnWork(t, r, workOf(r, but(plan.WorkReady, nil))), 0), "b").lines
+	if line := lineWith(chosen, "Review and merge"); line != "Review and merge, in this order: #301 #302 #308 of bakery #309 of bakery #305 #306 #307" {
+		t.Errorf("the list of Option B is %q", line)
+	}
+	for _, order := range [][]plan.ProjectInput{
+		{smithy("9"), baker("9"), cooper("9")}, {baker("9"), smithy("9"), cooper("9")}, {cooper("9"), baker("9"), smithy("9")},
+		{smithy("11"), baker("9"), cooper("13")}, {cooper("9"), smithy("9"), baker("8")},
+	} {
+		for i := range order {
+			order[i].Dir = fmt.Sprintf("%d-%s", i+1, order[i].Dir) // the record has them in the order of their directories
+		}
+		r := made(t, order...)
+		mine := slices.IndexFunc(r.Projects, func(p plan.Project) bool { return p.Shape == plan.ShapeFork })
+		forge := r.Projects[mine].Dir
+		units, parent := map[at]plan.Unit{}, map[at]at{}
+		for _, p := range r.Projects {
+			for _, u := range p.Units {
+				units[at{p.Dir, u.ID}] = u
+				if on := p.Dir; u.Parent != "" {
+					if u.ParentProject != nil {
+						on = u.ParentProject.Dir
+					}
+					parent[at{p.Dir, u.ID}] = at{on, u.Parent}
+				}
+			}
+		}
+		for range 40 {
+			work := workOf(r, func(p plan.Project, u plan.Unit) *plan.Request {
+				if p.Dir == forge {
+					return became(pick(d, plan.WorkReady, plan.WorkReady, plan.WorkReady, plan.WorkMerged, plan.WorkClosed))
+				}
+				return became(pick(d, plan.WorkReady, plan.WorkReady, plan.WorkOpen, plan.WorkMerged, plan.WorkClosed))
+			})
+			named, state := map[string]at{}, map[at]string{}
+			for _, p := range work.Projects {
+				for _, e := range p.Requests {
+					named[fmt.Sprintf("#%d", e.Number)], state[at{p.Dir, e.Unit}] = at{p.Dir, e.Unit}, e.State
+				}
+			}
+			undecided := func(a at) bool { return state[a] == plan.WorkReady || state[a] == plan.WorkOpen }
+			doc := sectionOf(t, drawnWork(t, r, work), mine)
+			if !strings.Contains(doc, "<fieldset") {
+				continue // another directory still works on the shared one
+			}
+			for class, option := range map[string]string{"a": plan.PlaceOptionA, "b": plan.PlaceOptionB} {
+				lines := look(t, doc[strings.Index(doc, "<fieldset"):strings.Index(doc, "</fieldset>")]+"</fieldset>", class).lines
+				review, check := lineWith(lines, "Review and merge, in this order:"), lineWith(lines, "Check first")
+				got := map[at]bool{}
+				for _, line := range []string{review, check} {
+					for _, item := range strings.Split(line, " #")[1:] {
+						number, of, other := strings.Cut(item, " of ")
+						a := named["#"+number]
+						shared := slices.ContainsFunc(units[a].SharedWith, func(n plan.ProjectName) bool { return n.Dir == forge })
+						if want := a.dir != forge && !shared; other != want || other && of != a.dir {
+							t.Errorf("%q is about %v", item, a)
+						}
+						if other {
+							elsewhere++
+						}
+						for on, found := parent[a]; found; on, found = parent[on] {
+							if undecided(on) && !got[on] {
+								t.Errorf("%v stands before %v, on which it stands: %q, %q", a, on, review, check)
+							}
+							if state[on] == plan.WorkClosed && line == review {
+								t.Errorf("%v stands on %v, which was closed: %q", a, on, review)
+							}
+						}
+						got[a] = true
+					}
+				}
+				checked += len(numbersIn(check))
+				want := map[at]bool{}
+				for a, u := range units {
+					sees := a.dir == forge && (u.Place == plan.PlaceCommon || u.Place == option) ||
+						option == plan.PlaceOptionB && slices.ContainsFunc(u.SharedWith, func(n plan.ProjectName) bool { return n.Dir == forge })
+					if !sees || state[a] != plan.WorkReady {
+						continue
+					}
+					for on, found := a, true; found; on, found = parent[on] {
+						if undecided(on) {
+							want[on] = true
+						}
+					}
+				}
+				if len(got) != len(want) {
+					t.Errorf("the lists have %v, want %v", got, want)
+				}
+			}
+		}
+	}
+	if elsewhere < 100 || checked < 50 {
+		t.Errorf("only %d of another directory, and %d to check first", elsewhere, checked)
+	}
+}
+
+// Three directories had an upgrade each, and share it now. The one that is ready shows in each of them, and the page says of the
+// others that their change is there.
+func TestTheLivingUpgradeShowsWhenSharingBegins(t *testing.T) {
+	var apart []plan.ProjectInput
+	for _, in := range []plan.ProjectInput{potter("9"), baker("9"), cooper("9")} {
+		in.Runtimes[0].StatedFile = in.Ecosystem + ".image"
+		apart = append(apart, in)
+	}
+	old, now := made(t, apart...), made(t, potter("9"), baker("9"), cooper("9"))
+	work := workOf(old, func(p plan.Project, u plan.Unit) *plan.Request {
+		if u.Kind != plan.UnitRuntime {
+			return nil
+		}
+		return became(map[string]string{".": plan.WorkClosed, "bakery": plan.WorkNotMade, "cellar": plan.WorkReady}[p.Dir])
+	})
+	for i := range work.Projects {
+		for j := range work.Projects[i].Requests {
+			work.Projects[i].Requests[j].Title = "Kiln 7 to 9"
+		}
+	}
+	work.Projects = plan.Carry(old, work, now)
+	doc := drawnWork(t, now, work)
+	shown := 0
+	for _, box := range boxesOf(t, doc) {
+		if strings.Contains(box, "also for bakery and cellar") {
+			shown++
+			has(t, "a box of the shared one", box, "PR #303", "ready for your decision", "tests passed")
+		}
+	}
+	const why = "Another pull request of the plan below makes the same change."
+	if text := plain(doc); shown != 3 || strings.Count(text, why) != 2 {
+		t.Errorf("%d boxes, and the reason stands %d times", shown, strings.Count(text, why))
+	}
+	lacks(t, "the page", plain(doc), "other changes in its place", "Nothing left to decide")
 }
 
 // An option that is not chosen leaves the shared runtime open, because another directory can want it.

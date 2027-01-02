@@ -437,7 +437,7 @@ func (p *project) askRuntime(g *group) *askView {
 		}
 	}
 	falls := p.closing(g.first())
-	a.Close = p.stayOn(r)
+	a.Close = p.leftWithout(g.first())
 	again := len(falls)
 	for _, of := range append([]*project{p}, p.others()...) {
 		closed := slices.DeleteFunc(p.stacked(), func(s spot) bool { return s.in != of || !falls[s].close })

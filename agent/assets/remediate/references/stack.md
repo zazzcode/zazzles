@@ -106,7 +106,9 @@ trial, before you publish.
   the second project stand on the common updates of the first, and the runtime stands on those of the last. If they move
   to different versions, there are two runtime drafts, the higher version on the lower one. Where the plan knows the file, it
   has this already: `shared_with` names the other projects of a runtime unit, and `parent_project` the project of a
-  `parent` that is not in the unit's own one. Otherwise decide it yourself. Run the tests of all these projects on a shared runtime draft.
+  `parent` that is not in the unit's own one. Otherwise decide it yourself. On each runtime draft, run the tests of every
+  project that takes its runtime from that file, on both drafts when there are two. If a project cannot run on the version of a draft,
+  hold that draft and say so in its `note`.
 - **Work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a
   runtime that the plan does not name, stands on the last of the tests and removals drafts, or on the draft
   whose change it needs.

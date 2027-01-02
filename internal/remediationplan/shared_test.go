@@ -373,11 +373,11 @@ func TestWorkOnASharedRuntimeIsCarriedOver(t *testing.T) {
 		"each has its own now":                {shared, []WorkProject{onTill}, apart, ". 7"},
 		"another target now":                  {shared, []WorkProject{onTill}, build(t, till(baseImage, "21"), oven(baseImage, "21")), ". earlier 7 replaced"},
 		"another target for the first now":    {shared, []WorkProject{onTill}, build(t, till(baseImage, "21"), oven(baseImage, "17")), "oven 7"},
-		"two before, shared now":              {apart, []WorkProject{onTill, onOven}, shared, ". 7, oven earlier 8 replaced"},
+		"two before, shared now":              {apart, []WorkProject{onTill, onOven}, shared, ". 7, oven earlier 8 duplicate"},
 		"two before, one was begun":           {apart, []WorkProject{onOven}, shared, ". 8"},
 		"two planned, one real":               {apart, []WorkProject{onTill, of("oven", "clay", became(unit, WorkOpen, 7))}, shared, ". 7"},
 		"one of an earlier plan comes back":   {shared, []WorkProject{left(3, does)}, shared, ". 3"},
-		"one of this plan comes before it":    {apart, []WorkProject{left(3, does), onOven}, shared, ". earlier 3 replaced, . 8"},
+		"one of this plan comes before it":    {apart, []WorkProject{left(3, does), onOven}, shared, ". earlier 3 duplicate, . 8"},
 		"the closed one of an earlier target": {shared, []WorkProject{left(3, strings.Repeat("0", 64))}, shared, ". earlier 3 replaced"},
 	} {
 		work := bakeryWork()
@@ -404,6 +404,71 @@ func TestWorkOnASharedRuntimeIsCarriedOver(t *testing.T) {
 	work.Projects = []WorkProject{onOven}
 	if err := work.Check(shared); err == nil || !strings.Contains(err.Error(), `project "oven" (clay), unit "runtime:engine": the plan has it in project "." (tin), so its entry belongs there`) {
 		t.Errorf("an entry under the second project: %v", err)
+	}
+}
+
+// Three projects had an upgrade each, and the new plan has one for all of them. One that can still be merged, or was, has the
+// place before one that is closed or was not made. Between equals it is the first one. The others are kept, and the reason
+// says that the change is there.
+func TestOneThatLivesHasThePlace(t *testing.T) {
+	const unit = "runtime:engine"
+	plans := func(file func(dir string) string) Record {
+		loom := inFile(project(step("thread"), step("shuttle", waits)), "loom", "wool", file("loom"), "17")
+		return build(t, till(file("till"), "17"), oven(file("oven"), "17"), loom)
+	}
+	apart, shared := plans(func(dir string) string { return dir + ".image" }), plans(func(string) string { return baseImage })
+	at := func(p Project) WorkProject {
+		return WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Requests: []Request{}}
+	}
+	states := []string{WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
+	later := 0
+	for number := range len(states) * len(states) * len(states) {
+		work := bakeryWork()
+		work.Projects = nil
+		want, all := 0, []string{}
+		for i, rest := 0, number; i < 3; i, rest = i+1, rest/len(states) {
+			state, of := states[rest%len(states)], at(apart.Projects[i])
+			all = append(all, state)
+			if gone := func(s string) bool { return s == WorkClosed || s == WorkNotMade }; gone(all[want]) && !gone(state) {
+				want = i
+			}
+			of.Requests = append(of.Requests, became(unit, state, 7+i))
+			of.Requests[0].Note = of.Dir
+			work.Projects = append(work.Projects, of)
+		}
+		if want > 0 {
+			later++
+		}
+		next := carried(t, apart, work, shared)
+		var got, left []string
+		for _, p := range next {
+			for _, r := range p.Requests {
+				got = append(got, p.Dir+" "+r.Note+" "+r.State)
+			}
+			for _, e := range p.Earlier {
+				left = append(left, e.Note+" "+e.Reason)
+			}
+		}
+		if len(got) != 1 || got[0] != ". "+apart.Projects[want].Dir+" "+all[want] || len(left) != 2 || !strings.HasSuffix(left[0], " duplicate") || !strings.HasSuffix(left[1], " duplicate") {
+			t.Errorf("%v: %q has the place, and %q are left", all, got, left)
+		}
+		work.Projects = next
+		if again := Carry(shared, work, shared); standing(again) != standing(next) {
+			t.Errorf("%v: the same plan again gives %q, and before %q", all, standing(again), standing(next))
+		}
+	}
+	if later < 20 {
+		t.Errorf("only %d times a later one", later)
+	}
+
+	// One of an earlier plan that is still open comes before one of this plan that the owner closed.
+	work := bakeryWork()
+	first, second := at(shared.Projects[0]), at(apart.Projects[1])
+	first.Earlier = []Earlier{{Request: became(unit, WorkReady, 3), Reason: EarlierNoOrder, Does: shared.Projects[0].does(shared.Projects[0].unit(unit))}}
+	second.Requests = []Request{became(unit, WorkClosed, 8)}
+	work.Projects = []WorkProject{first, second}
+	if got := standing(carried(t, apart, work, shared)); got != "requests runtime:engine ready, earlier runtime:engine closed duplicate" {
+		t.Errorf("one of an earlier plan: %q", got)
 	}
 }
 

@@ -12,70 +12,108 @@ import (
 // Carry gives the work on an old plan as the projects of a record about a new one. The work fits the old plan, and its entries
 // have the titles that the page of that plan gives them. Rule: an entry follows what its pull request does. When the new plan has
 // a pull request that does the same, the entry is about that one. Every other entry goes into Earlier with the reason, and one
-// that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan. Only one that was done
-// does not go back: its work had ended, and a plan in between did not ask for it, so the plan that asks again needs it again.
+// that nobody began is left out. An entry of Earlier is asked the same again. Only one that was done does not go back: its work
+// had ended, and a plan in between did not ask for it, so the plan that asks again needs it again.
 // Every plan with a pull request asks for the tests, so that says nothing about them. An entry of a shared pull request is
 // about every project that shares it, and stands where the new plan has it.
+//
+// Several entries can be about one planned pull request, such as two upgrades of a runtime that is shared now. The place goes
+// to one that lives before one that is closed or was not made. Between equals an entry of the old plan comes before one of
+// Earlier, because another project can have its pull request, and then the order of the record decides.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
 	out := Work{Projects: slices.Clone(work.Projects)}
 	for i := range out.Projects {
 		out.Projects[i].Requests, out.Projects[i].Earlier = []Request{}, nil
 	}
-	// place gives an entry to the first pull request of the projects that does the same and has none yet.
-	place := func(e Earlier, projects ...ProjectName) bool {
-		for _, name := range projects {
-			at := now.at(name)
-			if at < 0 {
-				continue
-			}
-			seen := now.Seen(at)
-			slices.SortStableFunc(seen, func(a, b SeenUnit) int { // the one with the same ID comes first
-				return falseFirst(a.Named != e.Unit, b.Named != e.Unit)
-			})
-			for _, u := range seen {
-				of := now.Projects[u.Project]
-				to := out.of(of.name())
-				taken := to >= 0 && slices.ContainsFunc(out.Projects[to].Requests, func(r Request) bool { return r.Unit == u.Named })
-				if taken || of.does(of.unit(u.Named)) != e.Does || e.done() && of.unit(u.Named).Kind != UnitTests {
-					continue
-				}
-				if to < 0 {
-					to, out.Projects = len(out.Projects), append(out.Projects, WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem, Requests: []Request{}})
-				}
-				e.Unit, e.Title = u.Named, ""
-				out.Projects[to].Requests = append(out.Projects[to].Requests, e.Request)
-				return true
-			}
-		}
-		return false
+	type carried struct {
+		Earlier
+		project int           // the one that had it
+		about   []ProjectName // those whose pull request it can be, its own one first
+		to      SeenUnit      // the planned pull request that it is about now, if there is one
+		double  bool          // another entry has that one
 	}
-	carry := func(i int, e Earlier, projects ...ProjectName) {
-		e.Name = ""
-		if !place(e, projects...) {
-			if !e.done() {
-				e.Reason = now.without(projects[0], e.Request)
-			}
-			out.Projects[i].Earlier = append(out.Projects[i].Earlier, e)
-		}
-	}
+	var entries []carried
 	for i, p := range work.Projects {
 		for _, r := range p.Requests {
 			if r.Begun() {
 				was := old.Projects[old.at(p.name())]
 				unit := was.unit(r.Unit)
-				carry(i, Earlier{Request: r, Does: was.does(unit)}, slices.Concat([]ProjectName{p.name()}, unit.SharedWith)...)
+				entries = append(entries, carried{Earlier: Earlier{Request: r, Does: was.does(unit)}, project: i,
+					about: slices.Concat([]ProjectName{p.name()}, unit.SharedWith)})
 			}
 		}
 	}
-	// What an earlier plan left comes after all of these, because another project can have its pull request.
 	for i, p := range work.Projects {
 		for _, e := range p.Earlier {
-			carry(i, e, p.name())
+			entries = append(entries, carried{Earlier: e, project: i, about: []ProjectName{p.name()}})
 		}
+	}
+
+	type place struct {
+		project int
+		unit    string
+	}
+	taken := map[place]bool{}
+	for _, living := range []bool{true, false} {
+		for i := range entries {
+			e := &entries[i]
+			if e.lives() != living {
+				continue
+			}
+			for _, u := range now.doing(e.Earlier, e.about) {
+				at := place{u.Project, u.Named}
+				if e.double = taken[at]; !e.double {
+					taken[at], e.to = true, u
+					break
+				}
+			}
+		}
+	}
+
+	for _, e := range entries {
+		e.Name = ""
+		if e.to.Named == "" {
+			if e.double {
+				e.Reason = EarlierDuplicate
+			} else if !e.done() {
+				e.Reason = now.without(e.about[0], e.Request)
+			}
+			out.Projects[e.project].Earlier = append(out.Projects[e.project].Earlier, e.Earlier)
+			continue
+		}
+		of := now.Projects[e.to.Project]
+		to := out.of(of.name())
+		if to < 0 {
+			to, out.Projects = len(out.Projects), append(out.Projects, WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem, Requests: []Request{}})
+		}
+		e.Unit, e.Title = e.to.Named, ""
+		out.Projects[to].Requests = append(out.Projects[to].Requests, e.Request)
 	}
 	return out.Once().Projects
 }
+
+// doing lists the planned pull requests of some projects that do the same as an entry, none for one that was done. In each
+// project the one with the same ID comes first.
+func (r Record) doing(e Earlier, projects []ProjectName) []SeenUnit {
+	var out []SeenUnit
+	for _, name := range projects {
+		at := r.at(name)
+		if at < 0 {
+			continue
+		}
+		same := slices.DeleteFunc(r.Seen(at), func(u SeenUnit) bool {
+			of := r.Projects[u.Project]
+			return of.does(of.unit(u.Named)) != e.Does || e.done() && of.unit(u.Named).Kind != UnitTests
+		})
+		slices.SortStableFunc(same, func(a, b SeenUnit) int { return falseFirst(a.Named != e.Unit, b.Named != e.Unit) })
+		out = append(out, same...)
+	}
+	return out
+}
+
+// lives tells an entry whose pull request can still be merged, or was.
+func (r Request) lives() bool { return r.Made() && !r.Gone() }
 
 // ended tells whether the remediation has nothing more to do for an entry. A closed one is left out: there the owner decided.
 func (r Request) ended() bool { return r.State == WorkMerged || r.State == WorkNotMade }

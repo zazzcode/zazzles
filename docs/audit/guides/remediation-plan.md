@@ -77,6 +77,8 @@ fix, save that last audit too: the page then says so.
   the same change of a runtime. The name that the plan gives them does not count.
 - **The new plan does not have it:** the entry goes into the list `earlier` of the work file. The page shows it under "Pull requests of an earlier plan", with its link, its state and
   the reason. Audit closes and changes no pull request: closing one is your decision.
+- **Two entries make the same change,** such as an upgrade that two directories share now: one that is open, ready or merged keeps its place before one that is closed or
+  not made. The other goes into `earlier`, and the page says that another pull request of the plan makes the same change.
 - **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed. Only one that is listed as `done`, because it was merged or not made, stays there, apart from the tests: the new plan needs it again, so it begins without an entry.
 - **It is merged or not made, and the new plan still asks for it:** the entry stays, and `save` names it. See whether the commit that Audit read has the merge. If not, audit one that has it. If it has, the change was lost again or did not help.
   For one that was not made, see whether its note still holds.
@@ -481,10 +483,14 @@ of one `Dockerfile`. When Audit knows that file and both move to the same versio
 
 - **It has a box in each directory,** with one name: "Pull request 3 of `.`, also for `frontend`". It counts only in the directory that
   the name begins with. In the plan, the box of the other one has the link "See its state at `.`". After the work both boxes show the state.
-- **The tests of both must pass on the new version.** So the first pull request of the second directory is stacked on the
-  updates of the first one, and the upgrade is stacked on the updates of the last. The path of the second directory says so.
+- **The tests of each must pass on the new version.** So the first pull request of the second directory is stacked on the
+  updates of the first one, and the upgrade is stacked on the updates of the last. The path of each later directory says so.
 - **Closing it counts in both.** "Decision required" names what you must close in each directory, and how many of its fixes are missing.
+- **Stopping early in one directory does not stop the upgrade.** Its card then says: "The Node version changes here too when pull request 3 is merged for `frontend`."
 - **For different versions there are two pull requests.** The higher version is stacked on the lower one, because both change the same line.
+  Each of them changes the version for all these directories, and its step names the others. When you close the higher one, you stay on the lower
+  version if that one is merged, or else on today's.
+- **With two options,** "Review and merge, in this order" also has the pull requests of other directories that come first, such as "#12 of `frontend`".
 
 If Audit does not know the file, each directory has an upgrade of its own. That is so too when you gave Audit a
 [measured release](maintenance.md#where-audit-looks-for-the-runtime-version), because it comes from no file. "Warnings requiring attention" then says that several

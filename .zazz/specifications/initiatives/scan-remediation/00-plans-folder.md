@@ -88,10 +88,13 @@ An id has the place of the step in it, such as `option_b`. That place can change
 | `closed`, or `planned` with a note | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
 
 - **What somebody wrote is never lost.** It stands in `requests` or in `earlier`, with its state, number, address, tests and note. The one exception is a pull request that stands once, below. `name` and `title` are not kept in `requests`, because the new page has its own.
-- **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there. An entry of `requests` comes first.
+- **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there.
+- **Several entries can be about one planned pull request,** such as the upgrades of two projects that share their runtime now. One that lives (`merged`, `ready`, `open`) has the place before one that is
+  `closed` or `not_made`. Between equals an entry of `requests` comes before one of `earlier`, and then the order of the record decides. The others go into `earlier` with the reason `duplicate`: another
+  pull request of the plan makes the same change. None of the older reasons was true for them. (Decided by the lead on 2027-01-02 after review pass 1 of [03c-3](../audit-remediation-planner/03c-one-upgrade-one-request.md#built-03c-3-on-2027-01-01), not yet seen by the owner. Before, the first one always won.)
 - **`read_at` stays,** because `save` reads no state from the host.
 - **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of a request, its `title` from the old page, a `reason`
-  (`done`, `replaced`, `not_needed`, `no_order`) and `does`, the SHA-256 of what it does by the rule above. The reader takes v2 too, as a file without that list. Audit writes v3.
+  (`done`, `replaced`, `duplicate`, `not_needed`, `no_order`) and `does`, the SHA-256 of what it does by the rule above. The reader takes v2 too, as a file without that list. Audit writes v3.
 - **A project that is clean now** (`nothing_affected`) is the last column. **A project without an order for any other reason, or one that the new plan does not have,** has all its begun entries in `earlier` with the reason `no_order`: nobody knows yet.
   The work file may therefore name a project that the plan does not have, when it has only `earlier`.
 - **An entry goes back** from `earlier` when the new plan has the same one again and no entry for it. **One with the reason `done` does not, apart from the tests** (review of the build, 2027-01-02). Its work had ended, by a merge or because there was nothing to do, and a plan in between did not ask for it. So a plan that asks again needs it again:
@@ -135,7 +138,7 @@ All tests are new, unless the table names an existing one.
 | 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |
 | 8 | After `save` the next audit still says that the checkout is unchanged, and finds the same uses of the packages. With another file in the folder it says "changed". `save` with `--plans` says what the settings have to name | `TestPlansFolderIsNoChange`, `TestSaveSaysWhatTheNextAuditCounts` |
 | 9 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |
-| 10 | One case for each cell of D-4, a project that failed, one that became clean, a runtime with another target version, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` in `internal/remediationplan` for the rule and in `audit/cli` for the command, `TestTheSamePullRequest`, `TestAnEntryComesBack`, `TestOneRealPullRequestStandsOnce`, `TestNothingWrittenIsLost`, `TestEarlierInTheRecord`, `TestEarlierOnThePage`, `TestEarlierWithoutAPlan`, `TestEarlierHostileText` |
+| 10 | One case for each cell of D-4, a project that failed, one that became clean, a runtime with another target version, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` in `internal/remediationplan` for the rule and in `audit/cli` for the command, `TestTheSamePullRequest`, `TestAnEntryComesBack`, `TestOneThatLivesHasThePlace`, `TestOneRealPullRequestStandsOnce`, `TestNothingWrittenIsLost`, `TestEarlierInTheRecord`, `TestEarlierOnThePage`, `TestEarlierWithoutAPlan`, `TestEarlierHostileText` |
 
 ## Stop and ask
 

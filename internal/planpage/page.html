@@ -154,7 +154,7 @@
 <p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
 {{if .Lockfile}}<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p>{{end}}</details>{{end -}}
 
-{{define "requests"}}{{range .}} {{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end -}}
+{{define "requests"}}{{range .}} {{template "ref" .}}{{end}}{{end -}}
 
 {{define "made"}}{{with .Request}}{{if .URL}}<a class="tag pr" href="{{.URL}}">{{.Text}}</a> {{else if .Text}}<span class="tag pr">{{.Text}}</span> {{end}}{{end}}<span class="tag {{.State}}{{if .Told}} when-none{{end}}">{{.Says}}</span>{{range .Told}}<span class="tag {{if .Merge}}go{{else if .Close}}stop{{else}}ready{{end}} when-{{.When}}">{{.Says}}</span>{{end}}{{if .Tests}} <span class="tag tests{{with .Result}} {{.}}{{end}}">{{.Tests}}</span>{{end}}{{end -}}
 

@@ -128,6 +128,32 @@ func (p *project) sharers(u plan.Unit) []*project {
 	return out
 }
 
+// projects are those that a pull request is for, first the one that has it.
+func (s spot) projects() []*project {
+	return append([]*project{s.in}, s.in.sharers(s.in.unit(s.id))...)
+}
+
+// changes lists the pull requests of all projects that change a runtime in the file that states it here, the lowest version
+// first. Each stands on the one before it.
+func (p *project) changes(r plan.Runtime) []spot {
+	return slices.DeleteFunc(p.stacked(), func(s spot) bool {
+		u := s.in.unit(s.id)
+		if u.Kind != plan.UnitRuntime || r.StatedFile == "" {
+			return true
+		}
+		of := s.in.runtime(u.Runtime)
+		return of.Name != r.Name || of.StatedFile != r.StatedFile
+	})
+}
+
+// changedWith are the projects whose runtime changes with the file that states it here, in the order of the record.
+func (p *project) changedWith(r plan.Runtime) []*project {
+	changes := p.changes(r)
+	return slices.DeleteFunc(slices.Clone(p.line), func(o *project) bool {
+		return !slices.ContainsFunc(changes, func(s spot) bool { return slices.Contains(s.projects(), o) })
+	})
+}
+
 // ---- its words ----
 
 func calledOf(projects []*project) string {
@@ -187,23 +213,77 @@ func (p *project) afterAnother() string {
 	}
 	for _, r := range p.Runtimes {
 		if slices.ContainsFunc(on.in.Runtimes, func(o plan.Runtime) bool { return o.Name == r.Name && o.StatedFile == r.StatedFile }) {
-			return fmt.Sprintf(headAfterAnother, p.shortOf(on), code(r.StatedFile), runtimeName(r.Name))
+			return fmt.Sprintf(headAfterAnother, p.shortOf(on), code(r.StatedFile), runtimeName(r.Name), calledOf(p.changedWith(r)))
 		}
 	}
 	return ""
 }
 
-// whyOneRuntime says which projects share the change of a runtime, and why it stands on another change of it.
+// whyOneRuntime says which projects share the change of a runtime, why it stands on another change of it, and for which other
+// projects the version changes with it.
 func (p *project) whyOneRuntime(u plan.Unit) []string {
 	r := p.runtime(u.Runtime)
-	var out []string
-	if sharers := p.sharers(u); len(sharers) > 0 {
+	sharers, out := p.sharers(u), []string{}
+	if len(sharers) > 0 {
 		out = append(out, fmt.Sprintf(runtimeShared, code(r.StatedFile), runtimeName(r.Name), calledOf(sharers)))
 	}
 	if on := p.at(u).below(); on.in != nil && on.in.unit(on.id).Kind == plan.UnitRuntime {
-		lower, name := on.in.unit(on.id), on.in
-		out = append(out, fmt.Sprintf(runtimeAgain, code(r.StatedFile), runtimeName(r.Name),
-			calledOf(append([]*project{name}, name.sharers(lower)...)), runtimeTo(name.runtime(lower.Runtime))))
+		out = append(out, fmt.Sprintf(runtimeAgain, code(r.StatedFile), runtimeName(r.Name), calledOf(on.projects()), on.leadsTo()))
+	}
+	also := slices.DeleteFunc(p.changedWith(r), func(o *project) bool { return o == p || slices.Contains(sharers, o) })
+	if len(also) > 0 {
+		out = append(out, fmt.Sprintf(runtimeAlso, runtimeName(r.Name), calledOf(also), code(r.StatedFile)))
 	}
 	return out
+}
+
+// leadsTo names the version that a change of a runtime leads to.
+func (s spot) leadsTo() string { return runtimeTo(s.in.runtime(s.in.unit(s.id).Runtime)) }
+
+// changesToo says which pull requests for other projects change a runtime here too, beyond what some places of this project
+// have. One in these places has the lower ones below it.
+func (p *project) changesToo(places []string) string {
+	var out []string
+	for _, r := range p.Runtimes {
+		var said []string
+		for _, s := range p.changes(r) {
+			u, here := p.seen(s)
+			switch {
+			case here && slices.Contains(places, u.Place):
+				said = nil
+			case s.request().Gone() || here && len(p.sharers(u)) == 0:
+			case s.in == p:
+				said = append(said, fmt.Sprintf(changesHereFor, runtimeName(r.Name), p.shortOf(s), calledOf(p.sharers(u))))
+			default:
+				said = append(said, fmt.Sprintf(changesHere, runtimeName(r.Name), p.shortOf(s)))
+			}
+		}
+		out = append(out, said...)
+	}
+	return sentences(out...)
+}
+
+// leftWithout says what stays when the change of a runtime is closed: the version of the nearest lower change in the same file
+// that is merged, or else that of today. One that was closed or not made changes nothing.
+func (p *project) leftWithout(u plan.Unit) string {
+	var out []string
+	last := p.stayOn(p.runtime(u.Runtime))
+	for on := p.at(u).below(); on.in != nil && on.in.unit(on.id).Kind == plan.UnitRuntime; on = on.below() {
+		if on.request().State == plan.WorkMerged {
+			last = fmt.Sprintf(stayOnLower, on.leadsTo())
+			break
+		}
+		if on.request().Gone() {
+			continue
+		}
+		statement := stayIfNext
+		if len(out) == 0 {
+			statement = stayIfMerged
+		}
+		out = append(out, fmt.Sprintf(statement, p.shortOf(on), on.leadsTo()))
+	}
+	if len(out) > 0 {
+		last = fmt.Sprintf(stayIfNot, last)
+	}
+	return sentences(append(out, last)...)
 }

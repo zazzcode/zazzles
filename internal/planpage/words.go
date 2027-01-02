@@ -522,6 +522,9 @@ const (
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	runtimeShared    = "%s also states the %s version of %s, so they share this pull request."
 	runtimeAgain     = "%s also states the %s version of %s, which goes to %s first. Both change the same line, so this pull request is stacked on that one."
+	runtimeAlso      = "This also changes the %s version of %s, which %s states too."
+	changesHere      = "The %s version changes here too when %s is merged."
+	changesHereFor   = "The %s version changes here too when %s is merged for %s."
 	upgradeOfRuntime = "the %s upgrade"
 	otherChange      = "the other change of %s"
 	shareOneRequest  = "%s are linked, so they share one pull request."
@@ -547,7 +550,7 @@ var (
 // How the pull requests of a part are merged. The last two places are filled with one of the statements below them.
 const (
 	stackedAll       = "These are stacked branches and stacked pull requests."
-	headAfterAnother = "All of these come after %s: %s states the %s version of both parts, and the tests of both must pass when it changes."
+	headAfterAnother = "All of these come after %s: %s states the %s version of %s, and the tests of each must pass when it changes."
 	mergeThen        = "Then %s."
 	mergeNow         = "Now %s."
 	buildAbove       = "What is stacked on a closed one must be built again without it, before you merge it."
@@ -606,6 +609,10 @@ const (
 	stayOnUntil        = "you stay on %s %s, without security fixes after %s."
 	stayOnToday        = "you stay on the %s version of today."
 	stayOnBuild        = "you stay on the %s build of today."
+	stayOnLower        = "you stay on %s."
+	stayIfMerged       = "if %s is merged, you stay on %s."
+	stayIfNext         = "If not, and %s is merged, you stay on %s."
+	stayIfNot          = "If not, %s"
 	countsOnNew        = "Audit worked the counts of this part out for %s %s, so they can differ."
 	countsOnNewNoToday = "Audit worked the counts of this part out for %s %s and does not know the version of today, so they can differ."
 )
@@ -1039,6 +1046,7 @@ var testWords = map[string]string{
 var earlierWords = map[string]string{
 	plan.EarlierDone:      "Its work ended with an earlier plan. If the plan below asks for the same, it is needed again.",
 	plan.EarlierReplaced:  "The plan below has other changes in its place.",
+	plan.EarlierDuplicate: "Another pull request of the plan below makes the same change.",
 	plan.EarlierNotNeeded: "The plan below does not need it.",
 	plan.EarlierNoOrder:   "Audit has no order for this project now, so whether it is still needed is not known.",
 }

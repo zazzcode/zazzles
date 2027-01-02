@@ -108,12 +108,13 @@ Zazzles in the first line:
 
 ```sh
 installer=/path/to/zazzles/agent/install/install.sh
-test -x "$installer" && rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder .zazzles/docs/remediation .zazzles/SETUP.md
+test -x "$installer" && chmod 644 .zazzles/.gitignore && rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder .zazzles/docs/remediation .zazzles/SETUP.md
 "$installer" install --target .
 git status --short
 ```
 
-Use the version of Zazzles with which the project was installed. Then `git status` names none of these files. When it names some, you have another
+`chmod` is there because the installer asks for exactly this mode of the file, and on some computers a clone gives it another one. Use the
+version of Zazzles with which the project was installed. Then `git status` names none of these files. When it names some, you have another
 version, or somebody changed them in the project. Another version can also refuse the [saved plan](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project).
 If the project uses `--separate-setup`, use that option here too, and remove `.zazzles/REMEDIATION.md` in place of `.zazzles/SETUP.md`.
 

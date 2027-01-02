@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
 	"github.com/zazzcode/zazzles/agent/internal/scanplan"
 	"github.com/zazzcode/zazzles/agent/internal/scanplanpage"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 func sampleFindingsPath(t *testing.T, app string) string {
@@ -57,10 +58,31 @@ func TestScanPlanPageIsTheSame(t *testing.T) {
 		PlanSHA256:  scanplan.SHA256(planBytes),
 		Phases:      []scanplan.PhaseGroup{{Phase: 1, Items: []string{plan.Items[0].ID}}},
 	}
-	first := renderHTML(t, plan, planBytes, phases, nil)
-	second := renderHTML(t, plan, planBytes, phases, nil)
+	work := &scanplan.Work{
+		Schema:     scanplan.WorkSchema,
+		PlanSHA256: scanplan.SHA256(planBytes),
+		ReadAt:     "2027-01-04T12:00:00Z",
+		Items: []scanplan.WorkItem{
+			{
+				Item:     plan.Items[0].ID,
+				SpecFile: ".zazzles/specs/item-1.md",
+				Spec: remediationplan.Request{
+					Unit:  "spec",
+					State: "open",
+					URL:   "https://git.example/app/pull/1",
+					Tests: "not_run",
+				},
+				Fixes:     []remediationplan.Request{},
+				Answers:   []scanplan.FindingAnswer{},
+				Decisions: []scanplan.Decision{},
+			},
+		},
+		Scans: []scanplan.ScanRecord{},
+	}
+	first := renderHTML(t, plan, planBytes, phases, work)
+	second := renderHTML(t, plan, planBytes, phases, work)
 	if first != second {
-		t.Fatal("same inputs produced different HTML bytes")
+		t.Fatal("same three inputs produced different HTML bytes")
 	}
 }
 
@@ -306,6 +328,36 @@ func TestScanPlanPageHostileText(t *testing.T) {
 	var decoded map[string]any
 	if err := json.Unmarshal([]byte(jsonPayload), &decoded); err != nil {
 		t.Fatalf("embedded JSON payload corrupted by hostile text: %v", err)
+	}
+
+	// Wrong PR address (javascript: URL) must be refused with zero bytes written.
+	badWork := &scanplan.Work{
+		Schema:     scanplan.WorkSchema,
+		PlanSHA256: scanplan.SHA256(planBytes),
+		ReadAt:     "2027-01-04T12:00:00Z",
+		Items: []scanplan.WorkItem{
+			{
+				Item:     plan.Items[0].ID,
+				SpecFile: ".zazzles/specs/bad.md",
+				Spec: remediationplan.Request{
+					Unit:  "spec",
+					State: "open",
+					URL:   "javascript:alert(1)",
+					Tests: "not_run",
+				},
+				Fixes:     []remediationplan.Request{},
+				Answers:   []scanplan.FindingAnswer{},
+				Decisions: []scanplan.Decision{},
+			},
+		},
+		Scans: []scanplan.ScanRecord{},
+	}
+	var out bytes.Buffer
+	if err := scanplanpage.Write(&out, plan, planBytes, nil, badWork, scanplanpage.Options{PlansFolder: ".zazzles/plans/scan"}); err == nil {
+		t.Fatal("expected Write to refuse work with javascript: URL")
+	}
+	if out.Len() != 0 {
+		t.Fatalf("refused Write wrote %d bytes, want 0", out.Len())
 	}
 }
 

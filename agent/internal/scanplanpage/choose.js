@@ -333,5 +333,3 @@ function saved(){
   }
   return {schema:KIND,application:app,plan_sha256:planSha,phases};
 }
-
-const fileName='remediation-phases.json';

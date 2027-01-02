@@ -220,12 +220,22 @@ func TestScanPlanWorkCommandsCLI(t *testing.T) {
 		}
 		var res struct {
 			WorkSHA256 string `json:"work_sha256"`
+			PagePath   string `json:"page_path"`
 		}
 		if err := json.Unmarshal([]byte(out), &res); err != nil {
 			t.Fatal(err)
 		}
+		if !strings.HasSuffix(res.PagePath, "remediation-plan.html") {
+			t.Fatalf("set(%v) missing remediation-plan.html page_path: %q", step["step"], res.PagePath)
+		}
+		if _, err := os.Stat(res.PagePath); err != nil {
+			t.Fatalf("set(%v) did not write %s: %v", step["step"], res.PagePath, err)
+		}
 		return res.WorkSHA256
 	}
+
+	// Remove HTML created by make so we verify set redraws remediation-plan.html.
+	_ = os.Remove(filepath.Join(plansDir, "remediation-plan.html"))
 
 	wSHA := runStep(map[string]any{
 		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": "",

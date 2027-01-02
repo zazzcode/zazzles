@@ -11,19 +11,14 @@ import (
 )
 
 type pageView struct {
-	Title         string
-	Application   string
-	PlanSHA12     string
-	CommitShort   string
-	PlansFolder   string
-	ScriptHash    string
-	HasMultiple   bool
-	Parts         []partSummaryView
-	IntroTargets  string
-	StaticItems   []staticItemView
-	DataJSON      string
-	Styles        string
-	Script        string
+	Title        string
+	PlanSHA12    string
+	CommitShort  string
+	PlansFolder  string
+	Parts        []partSummaryView
+	IntroTargets string
+	StaticItems  []staticItemView
+	DataJSON     string
 }
 
 type partSummaryView struct {
@@ -84,23 +79,38 @@ type clientNeedRow struct {
 }
 
 type clientItem struct {
-	Part    int          `json:"part"`
-	Number  int          `json:"n"`
-	Phase   int          `json:"p"`
-	Kind    string       `json:"kind"`
-	ID      string       `json:"id"`
-	Name    string       `json:"name"`
-	EK      string       `json:"ek"`
-	Kinds   []string     `json:"kinds"`
-	Rework  string       `json:"rw"`
-	Files   []string     `json:"files"`
-	Hits    [][2]string  `json:"hits"`
-	On      []int        `json:"on"`
-	Same    []int        `json:"same"`
-	Covers  []int        `json:"covers,omitempty"`
-	AlsoFor []string     `json:"also_for,omitempty"`
-	Review  int          `json:"review"`
-	Repair  int          `json:"repair"`
+	Part    int         `json:"part"`
+	Number  int         `json:"n"`
+	Phase   int         `json:"p"`
+	Kind    string      `json:"kind"`
+	ID      string      `json:"id"`
+	Name    string      `json:"name"`
+	EK      string      `json:"ek"`
+	Kinds   []string    `json:"kinds"`
+	Rework  string      `json:"rw"`
+	Files   []string    `json:"files"`
+	Hits    [][2]string `json:"hits"`
+	On      []int       `json:"on"`
+	Same    []int       `json:"same"`
+	Covers  []int       `json:"covers,omitempty"`
+	AlsoFor []string    `json:"also_for,omitempty"`
+	Review  int         `json:"review"`
+	Repair  int         `json:"repair"`
+}
+
+type epLookupKey struct {
+	part string
+	name string
+}
+
+type entryPointIndex struct {
+	partIdx      map[string]int
+	partName     map[string]string
+	itemNumByID  map[string]int
+	epKindByKey  map[epLookupKey]string
+	epHitsByItem map[string][][2]string
+	allKinds     []string
+	reviewByPart map[string]int
 }
 
 func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases, _ *scanplan.Work, opts Options) (pageView, error) {
@@ -111,141 +121,9 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 	}
 	plansFolder = strings.TrimRight(plansFolder, "/") + "/"
 
-	partIdx := make(map[string]int, len(plan.Parts))
-	partName := make(map[string]string, len(plan.Parts))
-	for i, p := range plan.Parts {
-		partIdx[p.ID] = i
-		partName[p.ID] = p.Name
-	}
-
-	itemNumByID := make(map[string]int, len(plan.Items))
-	for _, it := range plan.Items {
-		itemNumByID[it.ID] = it.Number
-	}
-
-	epKindByKey := map[epLookupKey]string{}
-	epHitsByItem := map[string][][2]string{}
-	allKinds := make([]string, 0, len(plan.EntryPoints))
-	for _, ep := range plan.EntryPoints {
-		allKinds = append(allKinds, ep.Kind)
-		if _, exists := epKindByKey[epLookupKey{part: ep.Part, name: ep.Name}]; !exists {
-			epKindByKey[epLookupKey{part: ep.Part, name: ep.Name}] = ep.Kind
-		}
-		for _, itemID := range ep.Items {
-			epHitsByItem[itemID] = append(epHitsByItem[itemID], [2]string{ep.Name, ep.Kind})
-		}
-	}
-
-	reviewFindingsByPart := map[string]int{}
-	for _, it := range plan.Items {
-		for _, f := range it.Findings {
-			if strings.HasPrefix(f.ID, "R-") {
-				reviewFindingsByPart[it.Part]++
-			}
-		}
-	}
-
-	partViews := make([]partSummaryView, len(plan.Parts))
-	clientParts := make([]clientPart, len(plan.Parts))
-	for i, p := range plan.Parts {
-		var allPartKinds, confKinds, poorKinds, revKinds, cleanKinds []string
-		var need []clientNeedRow
-		for _, ep := range plan.EntryPoints {
-			if ep.Part != p.ID {
-				continue
-			}
-			allPartKinds = append(allPartKinds, ep.Kind)
-			switch ep.Worst {
-			case scanplan.WorstConfirmed:
-				confKinds = append(confKinds, ep.Kind)
-				nums := mapItemNumbers(ep.Items, itemNumByID)
-				if len(nums) > 0 {
-					need = append(need, clientNeedRow{Kind: ep.Kind, Items: nums})
-				}
-			case scanplan.WorstPoorPractice:
-				poorKinds = append(poorKinds, ep.Kind)
-			case scanplan.WorstReview:
-				revKinds = append(revKinds, ep.Kind)
-			default:
-				cleanKinds = append(cleanKinds, ep.Kind)
-			}
-		}
-		where := folderSentence(p.Folder)
-		partViews[i] = partSummaryView{
-			Name:              p.Name,
-			Side:              p.Side,
-			Heading:           fmt.Sprintf("%s: %s", p.Name, formatCountedKinds(allPartKinds)),
-			Where:             where,
-			ConfirmedCount:    len(confKinds),
-			ConfirmedLabel:    bucketLabel(confKinds, allPartKinds, "with a confirmed finding"),
-			PoorCount:         len(poorKinds),
-			PoorLabel:         bucketLabel(poorKinds, allPartKinds, "with only poor practice"),
-			ReviewOnlyCount:   len(revKinds),
-			ReviewOnlyLabel:   bucketLabel(revKinds, allPartKinds, "with only Review items"),
-			CleanCount:        len(cleanKinds),
-			CleanLabel:        bucketLabel(cleanKinds, allPartKinds, "with no open finding"),
-			ReviewFindings:    reviewFindingsByPart[p.ID],
-			ReviewFindingsStr: formatMany(reviewFindingsByPart[p.ID], "Review item", "Review items"),
-			ReviewScope:       formatUnitNames(allPartKinds, 1, "or"),
-		}
-		clientParts[i] = clientPart{
-			ID:    p.ID,
-			Side:  p.Side,
-			Name:  p.Name,
-			Where: where,
-			Need:  need,
-		}
-	}
-
-	phaseByItem := scanplan.PhaseByItem(phases)
-	clientItems := make([]clientItem, 0, len(plan.Items))
-	staticItems := make([]staticItemView, 0, len(plan.Items))
-	for _, it := range plan.Items {
-		kind := itemClientKind(it)
-		ek := ""
-		if it.Kind == scanplan.KindEntry {
-			ek = epKindByKey[epLookupKey{part: it.Part, name: it.Name}]
-		}
-		weaknesses := collectFindingTypes(it.Findings)
-		files := collectFindingFiles(it.Findings)
-		hits := collectItemHits(it, epHitsByItem[it.ID], epKindByKey)
-		repair, review := countFindingRoles(it.Findings)
-
-		clientItems = append(clientItems, clientItem{
-			Part:    partIdx[it.Part],
-			Number:  it.Number,
-			Phase:   it.SuggestedPhase,
-			Kind:    kind,
-			ID:      it.ID,
-			Name:    it.Name,
-			EK:      ek,
-			Kinds:   weaknesses,
-			Rework:  reworkLabel(it.Rework),
-			Files:   files,
-			Hits:    hits,
-			On:      mapItemNumbers(it.StandsOn, itemNumByID),
-			Same:    mapItemNumbers(it.SameFunction, itemNumByID),
-			Covers:  mapItemNumbers(it.Covers, itemNumByID),
-			AlsoFor: it.AlsoFor,
-			Review:  review,
-			Repair:  repair,
-		})
-
-		phaseLabel := "No phase yet"
-		if ph := phaseByItem[it.ID]; ph > 0 {
-			phaseLabel = fmt.Sprintf("Phase %d", ph)
-		}
-		staticItems = append(staticItems, staticItemView{
-			Number:     it.Number,
-			Name:       it.Name,
-			PartName:   partName[it.Part],
-			KindLabel:  staticKindLabel(kind),
-			PhaseLabel: phaseLabel,
-			Rework:     reworkLabel(it.Rework),
-			Weaknesses: weaknesses,
-			Files:      files,
-		})
-	}
+	idx := indexPlanEntries(plan)
+	partViews, clientParts := buildPartSummaries(plan, idx)
+	clientItems, staticItems := buildItemViews(plan, phases, idx)
 
 	var savedPhases []clientPhaseRef
 	if phases != nil {
@@ -272,7 +150,7 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 	}
 
 	introUnits := []string{"shared function"}
-	for _, k := range orderedKinds(allKinds) {
+	for _, k := range orderedKinds(idx.allKinds) {
 		s, _ := unitFor(k)
 		introUnits = append(introUnits, s)
 	}
@@ -284,16 +162,156 @@ func buildPageView(plan scanplan.Plan, planBytes []byte, phases *scanplan.Phases
 
 	return pageView{
 		Title:        plan.Application,
-		Application:  plan.Application,
 		PlanSHA12:    planSHA[:12],
 		CommitShort:  commitShort,
 		PlansFolder:  plansFolder,
-		HasMultiple:  len(plan.Parts) > 1,
 		Parts:        partViews,
 		IntroTargets: joinWords(introUnits, "or"),
 		StaticItems:  staticItems,
 		DataJSON:     string(rawJSON),
 	}, nil
+}
+
+func indexPlanEntries(plan scanplan.Plan) entryPointIndex {
+	idx := entryPointIndex{
+		partIdx:      make(map[string]int, len(plan.Parts)),
+		partName:     make(map[string]string, len(plan.Parts)),
+		itemNumByID:  make(map[string]int, len(plan.Items)),
+		epKindByKey:  map[epLookupKey]string{},
+		epHitsByItem: map[string][][2]string{},
+		allKinds:     make([]string, 0, len(plan.EntryPoints)),
+		reviewByPart: map[string]int{},
+	}
+	for i, p := range plan.Parts {
+		idx.partIdx[p.ID] = i
+		idx.partName[p.ID] = p.Name
+	}
+	for _, it := range plan.Items {
+		idx.itemNumByID[it.ID] = it.Number
+		for _, f := range it.Findings {
+			if strings.HasPrefix(f.ID, "R-") {
+				idx.reviewByPart[it.Part]++
+			}
+		}
+	}
+	for _, ep := range plan.EntryPoints {
+		idx.allKinds = append(idx.allKinds, ep.Kind)
+		key := epLookupKey{part: ep.Part, name: ep.Name}
+		if _, exists := idx.epKindByKey[key]; !exists {
+			idx.epKindByKey[key] = ep.Kind
+		}
+		for _, itemID := range ep.Items {
+			idx.epHitsByItem[itemID] = append(idx.epHitsByItem[itemID], [2]string{ep.Name, ep.Kind})
+		}
+	}
+	return idx
+}
+
+func buildPartSummaries(plan scanplan.Plan, idx entryPointIndex) ([]partSummaryView, []clientPart) {
+	partViews := make([]partSummaryView, len(plan.Parts))
+	clientParts := make([]clientPart, len(plan.Parts))
+	for i, p := range plan.Parts {
+		var allPartKinds, confKinds, poorKinds, revKinds, cleanKinds []string
+		var need []clientNeedRow
+		for _, ep := range plan.EntryPoints {
+			if ep.Part != p.ID {
+				continue
+			}
+			allPartKinds = append(allPartKinds, ep.Kind)
+			switch ep.Worst {
+			case scanplan.WorstConfirmed:
+				confKinds = append(confKinds, ep.Kind)
+				if nums := mapItemNumbers(ep.Items, idx.itemNumByID); len(nums) > 0 {
+					need = append(need, clientNeedRow{Kind: ep.Kind, Items: nums})
+				}
+			case scanplan.WorstPoorPractice:
+				poorKinds = append(poorKinds, ep.Kind)
+			case scanplan.WorstReview:
+				revKinds = append(revKinds, ep.Kind)
+			default:
+				cleanKinds = append(cleanKinds, ep.Kind)
+			}
+		}
+		where := folderSentence(p.Folder)
+		partViews[i] = partSummaryView{
+			Name:              p.Name,
+			Side:              p.Side,
+			Heading:           fmt.Sprintf("%s: %s", p.Name, formatCountedKinds(allPartKinds)),
+			Where:             where,
+			ConfirmedCount:    len(confKinds),
+			ConfirmedLabel:    bucketLabel(confKinds, allPartKinds, "with a confirmed finding"),
+			PoorCount:         len(poorKinds),
+			PoorLabel:         bucketLabel(poorKinds, allPartKinds, "with only poor practice"),
+			ReviewOnlyCount:   len(revKinds),
+			ReviewOnlyLabel:   bucketLabel(revKinds, allPartKinds, "with only Review items"),
+			CleanCount:        len(cleanKinds),
+			CleanLabel:        bucketLabel(cleanKinds, allPartKinds, "with no open finding"),
+			ReviewFindings:    idx.reviewByPart[p.ID],
+			ReviewFindingsStr: formatMany(idx.reviewByPart[p.ID], "Review item", "Review items"),
+			ReviewScope:       formatUnitNames(allPartKinds, 1, "or"),
+		}
+		clientParts[i] = clientPart{
+			ID:    p.ID,
+			Side:  p.Side,
+			Name:  p.Name,
+			Where: where,
+			Need:  need,
+		}
+	}
+	return partViews, clientParts
+}
+
+func buildItemViews(plan scanplan.Plan, phases *scanplan.Phases, idx entryPointIndex) ([]clientItem, []staticItemView) {
+	phaseByItem := scanplan.PhaseByItem(phases)
+	clientItems := make([]clientItem, 0, len(plan.Items))
+	staticItems := make([]staticItemView, 0, len(plan.Items))
+	for _, it := range plan.Items {
+		kind := itemClientKind(it)
+		ek := ""
+		if it.Kind == scanplan.KindEntry {
+			ek = idx.epKindByKey[epLookupKey{part: it.Part, name: it.Name}]
+		}
+		weaknesses := collectFindingTypes(it.Findings)
+		files := collectFindingFiles(it.Findings)
+		hits := collectItemHits(it, idx.epHitsByItem[it.ID], idx.epKindByKey)
+		repair, review := countFindingRoles(it.Findings)
+
+		clientItems = append(clientItems, clientItem{
+			Part:    idx.partIdx[it.Part],
+			Number:  it.Number,
+			Phase:   it.SuggestedPhase,
+			Kind:    kind,
+			ID:      it.ID,
+			Name:    it.Name,
+			EK:      ek,
+			Kinds:   weaknesses,
+			Rework:  reworkLabel(it.Rework),
+			Files:   files,
+			Hits:    hits,
+			On:      mapItemNumbers(it.StandsOn, idx.itemNumByID),
+			Same:    mapItemNumbers(it.SameFunction, idx.itemNumByID),
+			Covers:  mapItemNumbers(it.Covers, idx.itemNumByID),
+			AlsoFor: it.AlsoFor,
+			Review:  review,
+			Repair:  repair,
+		})
+
+		phaseLabel := "No phase yet"
+		if ph := phaseByItem[it.ID]; ph > 0 {
+			phaseLabel = fmt.Sprintf("Phase %d", ph)
+		}
+		staticItems = append(staticItems, staticItemView{
+			Number:     it.Number,
+			Name:       it.Name,
+			PartName:   idx.partName[it.Part],
+			KindLabel:  staticKindLabel(kind),
+			PhaseLabel: phaseLabel,
+			Rework:     reworkLabel(it.Rework),
+			Weaknesses: weaknesses,
+			Files:      files,
+		})
+	}
+	return clientItems, staticItems
 }
 
 func bucketLabel(bucketKinds, fallbackKinds []string, suffix string) string {
@@ -382,11 +400,6 @@ func collectFindingFiles(findings []scanplan.PlanFinding) []string {
 	}
 	slices.Sort(out)
 	return out
-}
-
-type epLookupKey struct {
-	part string
-	name string
 }
 
 func collectItemHits(it scanplan.PlanItem, fromPlan [][2]string, epKindByKey map[epLookupKey]string) [][2]string {

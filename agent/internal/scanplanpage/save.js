@@ -1,3 +1,4 @@
+const fileName='remediation-phases.json';
 const canWrite='showSaveFilePicker' in window;
 const note=(title,sub,ok)=>{
   $('auto').textContent=title;
@@ -42,13 +43,14 @@ function shelf(mode,run){
 
 const initialized=()=>!!handle&&written===handle;
 const label=()=>{
-  const now=!initialized()&&!asking&&wave.size>0&&downloaded!==json();
+  const busy=!!asking;
+  const now=!busy&&!initialized()&&wave.size>0&&downloaded!==json();
   $('save').className=now?'pulse':'main';
-  $('save').hidden=initialized();
-  $('save-foot').hidden=initialized()||!!asleep;
+  $('save').hidden=busy||initialized();
+  $('save-foot').hidden=busy||initialized()||!!asleep;
   $('save').textContent=!canWrite?'Download phases JSON':asleep?'Reconnect '+asleep.name:'Initialize plan';
-  $('save').disabled=initialized();
-  $('other').hidden=!canWrite||(!asleep&&!initialized());
+  $('save').disabled=busy||initialized();
+  $('other').hidden=busy||!canWrite||(!asleep&&!initialized());
   const f=parse(recall(replaced)||'');
   $('undo').hidden=!!f.bad||same(f);
   if(!f.bad){
@@ -95,7 +97,7 @@ function keep(){
     return;
   }
   if(!wave.size){
-    note('Choose items for your phases below','Once you pick items, click Initialize plan once to enable auto-saving for the Agent.',false);
+    note('Choose items for your phases below',canWrite?'Once you pick items, click Initialize plan once to enable auto-saving for the Agent.':'Once you pick items, click Download phases JSON to save '+fileName+' for the Agent.',false);
     return;
   }
   note('Not saved to a file yet',ok?(canWrite?'Remembered in this browser, but the Agent needs it saved to a file once to auto-save.':'Remembered in this browser. Download the file so the Agent can read it.'):'Choose a file once so the Agent can read your phases.',false);
@@ -139,10 +141,14 @@ function restore(s){
   return 'Opened: '+many(f.next.size,'item','items')+' in '+many(f.phases,'phase','phases')+'.';
 }
 const same=f=>f.next.size===wave.size&&[...f.next].every(([n,p])=>wave.get(n)===p);
-const read=async h=>{try{const f=await h.getFile();return {text:await f.text(),when:f.lastModified}}catch(e){if(e.name==='NotFoundError')return {text:''};throw e}};
+const read=async(h,allowMissing)=>{
+  try{const f=await h.getFile();return {text:await f.text(),when:f.lastModified}}
+  catch(e){if(allowMissing&&e.name==='NotFoundError')return {text:''};throw e}
+};
 
 function ask(h,old,f){
   asking=h;handle=null;
+  label();
   note(h.name+' has different phases than this page','Choose which version to keep.',false);
   $('which').textContent='Which phases count?';
   $('take').textContent='The file: '+many(f.next.size,'item','items')+(old.when?', saved '+new Date(old.when).toLocaleString():'');
@@ -151,11 +157,11 @@ function ask(h,old,f){
   $('mine').onclick=()=>{done();store(lastFile,old.text);take(h);write()};
   $('ask').hidden=false;
 }
-function done(){asking=null;$('ask').hidden=true}
-function take(h){handle=h;asleep=null;label();shelf('readwrite',s=>s.put(h,memory)).catch(()=>{})}
+function done(){asking=null;$('ask').hidden=true;label()}
+function take(h){handle=h;asleep=null;label()}
 
 async function mayWrite(h){
-  const old=await read(h);
+  const old=await read(h,written!==h);
   if(!old.text.trim()||old.text===recall(lastFile))return true;
   const f=parse(old.text);
   if(f.bad){handle=null;asleep=null;label();note('File not changed',f.bad+' Choose another file.',false);return false}
@@ -175,24 +181,30 @@ async function write(){
       waiting=false;
       if(!await mayWrite(h))return;
       const s=json();
-      if(s!==recall(lastFile)||s!==(await read(h)).text){
+      if(s!==recall(lastFile)||s!==(await read(h,written!==h)).text){
         const w=await h.createWritable();
         await w.write(s);
         await w.close();
         store(lastFile,s);
       }
       written=h;
+      shelf('readwrite',st=>st.put(h,memory)).catch(()=>{});
       label();
       note('Auto-saving to '+h.name+' · '+clock(),'Every change in every phase is saved automatically for the Agent.',true);
     }
   }catch(e){
-    if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}
+    const wasInit=written===h;
     if(e.name==='NotFoundError'){
-      handle=null;written=null;
-      shelf('readwrite',s=>s.delete(memory)).catch(()=>{});
+      handle=null;written=null;asleep=null;
+      shelf('readwrite',st=>st.delete(memory)).catch(()=>{});
       note(h.name+' was moved or deleted','Click Initialize plan to choose a file again.',false);
+    }else if(e.name==='NotAllowedError'){
+      handle=null;
+      if(wasInit){asleep=h;asked=false}else{asleep=null}
+      note('Could not save to '+h.name,'Error: '+e.name+'.'+(wasInit?' Click Reconnect or Change file.':' Try Initialize plan again.'),false);
     }else{
-      note('Could not save to '+h.name,'Error: '+e.name+'. Your next change will retry.',false);
+      if(!wasInit)handle=null;
+      note('Could not save to '+h.name,'Error: '+e.name+'.'+(wasInit?' Your next change will retry.':' Try Initialize plan again.'),false);
     }
     label();
   }finally{writing=false}
@@ -258,7 +270,7 @@ $('load').onclick=async()=>{
       else throw e;
     }
     const [h]=list;
-    const old=await read(h),f=parse(old.text);
+    const old=await read(h,false),f=parse(old.text);
     if(f.bad){$('done').textContent=f.bad+' Your phases did not change.';return}
     if(await h.requestPermission({mode:'readwrite'})!=='granted'){
       $('done').textContent='NOT opened: the browser did not allow writing to '+h.name+'. Your phases did not change.';
@@ -290,10 +302,29 @@ if(before){
 ready=true;
 keep();
 
+// Never write to disk on open. Reattach read-only if already in sync; otherwise wait for user action.
 if(canWrite){
   shelf('readonly',s=>s.get(memory)).then(async h=>{
     if(!h||handle)return;
-    if(await h.queryPermission({mode:'readwrite'})==='granted'){await use(h);return}
+    if(await h.queryPermission({mode:'readwrite'})==='granted'){
+      try{
+        const old=await read(h,false);
+        const f=parse(old.text);
+        if(!f.bad&&(same(f)||!wave.size)){
+          if(!wave.size&&f.next.size){$('done').textContent=restore(old.text)}
+          store(lastFile,old.text);
+          handle=h;written=h;asleep=null;
+          label();
+          note('Auto-saving to '+h.name+' · connected','Every change in every phase is saved automatically for the Agent.',true);
+          return;
+        }
+      }catch(e){
+        if(e.name==='NotFoundError'){
+          shelf('readwrite',st=>st.delete(memory)).catch(()=>{});
+          return;
+        }
+      }
+    }
     asleep=h;label();keep();
   }).catch(()=>{});
 }

@@ -58,7 +58,7 @@ is only missing from the list proves nothing.
    - `publisher_check_incomplete`: the publisher was not checked on one side. Capture both
      sides with the [flag](../publisher-advisories.md#let-audit-look-first). If the reason
      stays, the advisory stays undecided.
-   - `binding_unbound`, for a package that you removed or replaced: there is no new
+   - `binding_unbound`, or `after_graph_incomplete` with Composer, for a package that you removed or replaced: there is no new
      version to compare. It is fixed when no copy in an affected version is left, in the
      lockfile and in a clean install, and the feature still works. With a list that
      names only some packages, another one can still bring it in: check the

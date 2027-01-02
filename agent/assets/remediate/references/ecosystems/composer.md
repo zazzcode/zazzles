@@ -17,7 +17,9 @@ artifact verification. Review the recipe lock separately for Symfony.
    locked all and no-dev evidence. Keep abandonment separate from advisories.
 2. Inspect the parent chain and constraints. In isolation, preview a
    [Composer update](https://getcomposer.org/doc/03-cli.md) with
-   `composer --no-plugins --no-scripts --no-interaction update vendor/package --dry-run --minimal-changes`.
+   `composer --no-plugins --no-scripts --no-interaction update vendor/package:TARGET --dry-run --minimal-changes`.
+   `TARGET` is the `target` of the plan's step. Without it Composer takes the newest release that `composer.json` allows. That can
+   be a new major version, also because a plugin that holds the packages on one line, such as Symfony Flex, is off here.
    Use the installed version's supported flags. For a reviewed trial replace
    `--dry-run` with `--no-install`. When packages block each other, name all of them
    in one command and add `--with-all-dependencies`. When Composer reports a conflict

@@ -52,7 +52,8 @@ first repair, such as after a failed project or a missing lockfile, save that ne
 the first one. If work on an earlier plan has begun, it carries the entries over that still fit, and lists the
 others as `earlier`. Close no pull request because of that list: name it in the overview, and the owner decides.
 [Resume safely](recovery.md#go-on-with-a-saved-plan) says which of them you change.
-Keep these files out of your drafts. The owner decides whether they go into Git.
+Keep these files out of your drafts. Advise the owner to put the folder into Git, because nobody can go on with the plan on
+another computer without it. The owner decides.
 
 Exit 3, "not audited" or "not fully audited" means that the network, a package manager or a
 source failed, or that Audit left something out, such as a line without an exact version.
@@ -246,7 +247,7 @@ when its row says `replace` or that its use is inconclusive, or when it has no r
 
 Put the removals into their own draft, before the upgrades, also before a runtime
 upgrade. List each removed package there with the reason. The tests must pass before and
-after. When the tests cannot run yet, make them [work](tests.md) first.
+after, except for [known failures](tests.md#check-what-is-there). When the tests cannot run yet, make them [work](tests.md) first.
 
 [One rule](stack.md#what-a-draft-stands-on) says what stands on this draft. Compare Audit results with the
 original baseline as before.
@@ -281,10 +282,13 @@ Each line is JSON and says in `kind` what it is:
 
 `./.zazzles/bin/audit query schema remediation-plan` prints the schema with every field.
 
+A step for a package that one of your removals took out is done. Leave it out, and name it in the draft.
+If the owner closes the draft of that removal, the package is back, and so is its step.
+
 A step's `source` names the record that it comes from. For npm, pnpm and Yarn that is
 its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
 notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
-`audit query deps --decision`. These two need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
+`audit query deps --decision`. A last line `{"more":n}` says that n lines are missing: ask again with a larger `--limit`. Both commands need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
 details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
@@ -310,7 +314,7 @@ root. Run no command from `digest.md`: its sets move packages of several planned
 3. Only then hold it: take it out of its draft, and list it under "Not fixed, and why" with what failed.
    Hold with it only the steps that name it in `needs`, directly or through others, and with a runtime
    those whose `runtime.state` is `needed`. Go on with all others, and
-   try those that stood above it again on their new base. Never offer a draft whose tests fail.
+   try those that stood above it again on their new base. Never offer a draft whose tests fail, except for [known failures](tests.md#check-what-is-there).
 
 When a step's `open` has `command_covers_more`, do not run its row's command: it also moves versions that
 belong to another step. Move only the versions in this step's `edits`, by a targeted trial, or hold the step.
@@ -409,7 +413,8 @@ Only the lead writes this file, in the checkout that has the plan. An entry stan
 | `merged`, `closed` | The owner did it |
 | `not_made` | There is no pull request. `note` says why in one line: what failed, "Held:" with the reason, or "Nothing to do:" with the reason. `url` is `not created yet` and `tests` is `not_run` |
 
-- **`tests`** is `passed`, `failed` or `not_run`, for the latest version.
+- **`tests`** is `passed`, `failed` or `not_run`, for the latest version. It is `passed` too when only
+  [known failures](tests.md#check-what-is-there) are left: `note` names them.
 - **`note`** is one line of at most 500 characters for the owner. Use plain words and no secret.
 - **One pull request for two planned ones:** give both entries the same `url`, `state` and `tests`.
 - **Two pull requests for one planned one:** the entry has the last of them, and `note` names the others. It is `ready` or

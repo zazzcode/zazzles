@@ -38,15 +38,16 @@ keep this version, in any language. Read:
   documents;
 - page texts and templates;
 - package descriptions, and comments in manifests;
-- comments in code, tests, configuration and CI files.
+- comments in code, tests, configuration and CI files;
+- images: a screenshot can list planted flaws.
 
 ## What to change
 
 | Text | Do |
 |---|---|
 | Says that a flaw, package or version is vulnerable on purpose, or that this is the purpose of the project | Remove it |
-| Lists planted flaws, in one place or as single comments beside the code, with or without their fixes | Remove it, and links to it. A comment that labels a planted flaw, and a commented-out ready-made fix beside it, belong to the list. Delete a file that holds nothing else, unless code, a test or the build uses it |
-| Tells people to keep a pinned version | Remove the instruction. Keep the version itself and any technical reason, as a fact: "version 8.8 broke replication" |
+| Lists planted flaws, in one place or as single comments beside the code, with or without their fixes | Remove it, and links to it. A comment that labels a planted flaw, and a commented-out ready-made fix beside it, belong to the list. Delete a file that holds nothing else, unless code, a test or the build uses it. An instruction in a document for a set-up step that only creates a planted flaw belongs to the list too. Keep the script or setting itself, and report its path |
+| Tells people to keep a pinned version | Remove the instruction. Keep the version itself and any technical reason, as a fact: "version 8.8 broke replication". A setting that holds a version, such as in the file of an update bot, is no text: keep it, and report its path |
 | An absolute warning against changing a piece of code, a setting or a package, such as "Don't change this ever, or this will break" | Reword it: "Use caution if you change this". Keep any stated reason |
 
 In an application that was built to show flaws, treat every comment that names a

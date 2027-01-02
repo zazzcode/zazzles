@@ -72,7 +72,7 @@ shows a flaw, and turn it around in the draft that fixes the flaw.
 
 ## Deliver the tests
 
-- A few files, and every later draft builds on the first one: a commit of their
+- A few files in a project that had tests, and every later draft builds on the first one: a commit of their
   own at the start of that draft, before it removes or upgrades anything.
 - Otherwise: a draft of their own. It has what makes the tests of the project work, and the first tests of
   a project that had none. It can

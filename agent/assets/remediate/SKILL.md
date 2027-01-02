@@ -89,7 +89,7 @@ only with its proof beside it, such as the reviewed commit, the name of the save
 or the audit folder.
 
 1. Every pull request has a [passed review of its latest version](references/stack.md#publish-and-maintain),
-   or says "Not reviewed by another agent".
+   or says "Not reviewed by another agent", or "No passed review" with what is still open after the last round.
 2. Each review is [saved in full, word for word](references/stack.md#publish-and-maintain).
 3. A [final audit](references/dependencies.md#the-loop) of the last version is saved. With several
    drafts, also audit [one commit that holds every reviewed dependency draft](references/stack.md#integrate-the-drafts).

@@ -6,13 +6,15 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
 `remediation-work.json` has entries:
 
 1. Read the state of each pull request in that file from the host. Correct the entries and
-   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). Look also for
-   local branches of drafts that were never published, and do not do their work again.
+   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). A removal that you
+   found has no entry, so look on the host for the draft of removals too, also a closed one. Look also for local branches of
+   drafts that were never published, and do not do their work again.
 2. Correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says
-   that this was done.
+   that this was done. When the closed one was a removal, do the [steps that come back](dependencies.md#apply-a-plan-row) first, also
+   those of a planned pull request that is `not_made` or `merged`. For a merged one, open a new draft and name both in its `note`.
 3. Go on in the order of the plan with the first planned pull request that has no entry, is `open`, or has a `note` that begins
    with "Held:". For one that is `open`, do what its checks and reviews ask for. Pass over a held one unless its reason is gone.
-4. Leave the others. Do not make a closed one again: the owner decided.
+4. Leave the others. Do not make a closed one again: the owner decided. Only the steps that come back in point 2 are an exception.
    What stands on a merged one now stands on the branch into which it was merged.
 5. Save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or
    `not_made`. Audit then carries your entries over.

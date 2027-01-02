@@ -389,6 +389,9 @@ static binding names in T1-8.
 in the PHP call switch in T1-9.
 [Contract 47](47-php-string-calls.md) covers six names
 in the PHP call switch in T1-9.
+[Contract 104](104-php-guard-names.md) groups seven PHP guard names in T1-9.
+The reader checks binding before the lookup and keeps both results
+and their precedence during traversal.
 [Contract 48](48-php-file-calls.md) covers six file names
 in the PHP call switch in T1-9.
 [Contract 49](49-php-mysqli-calls.md) covers MySQLi names
@@ -1317,6 +1320,7 @@ the chosen base contains all separately delivered prerequisites.
 | 65 | T1-9 · Java interpreter names | [65](65-java-interpreter-names.md) | `scan-declared-facts-65-java-interpreter-names` | `scan-declared-facts-64-java-implicit-types` | 11 | Java command reader after #1044 | Exact first operand, common option and saved label |
 | 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
+| 104 | T1-9 · PHP guard names | [104](104-php-guard-names.md) | `scan-declared-facts-104-php-guard-names` | `scan-declared-facts-103-js-process-state-calls` | 10 | Dated indexes after [103](103-js-process-state-calls.md) in #1123 | Seven keys, binding before lookup, both results, traversal order and equal output |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Approved callback category and T1-4 | Equal output, scoped names test and allocation check |

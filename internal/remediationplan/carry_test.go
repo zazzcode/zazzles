@@ -210,6 +210,17 @@ func TestAnEntryComesBack(t *testing.T) {
 	if got := carried(t, failed, work, bakery()); standing(got) != "earlier option_b merged done" {
 		t.Errorf("after it is needed again %q", standing(got))
 	}
+	// Somebody corrects its state: it was never merged.
+	work.Projects[0].Earlier[0].State = WorkOpen
+	if got := carried(t, failed, work, bakery()); standing(got) != "requests option_b open" {
+		t.Errorf("after its state was corrected %q", standing(got))
+	}
+	// Every plan asks for the tests, so that a clean one does not says nothing.
+	work = bakeryWork(became("tests", WorkMerged, 7))
+	work.Projects = carried(t, bakery(), work, clean)
+	if got := carried(t, clean, work, bakery()); standing(got) != "requests tests merged" {
+		t.Errorf("the tests after a clean plan %q", standing(got))
+	}
 	// Somebody wrote a new entry for it. Then that one counts, and the older one stays where it is.
 	old := without("option_b")
 	work = bakeryWork(became("option_b", WorkClosed, 7))
@@ -218,6 +229,20 @@ func TestAnEntryComesBack(t *testing.T) {
 	back.Projects[0].Requests = []Request{became("option_b", WorkOpen, 8)}
 	if got := carried(t, bakery(), back, bakery()); standing(got) != "requests option_b open, earlier option_b closed replaced" {
 		t.Errorf("beside a new entry %q", standing(got))
+	}
+}
+
+// Each merged one that the plan asks for is named with its project, and the tests are not.
+func TestStillAsked(t *testing.T) {
+	r := bakery()
+	second := without("option_b").Projects[0]
+	second.Dir = "cellar\x1b"
+	r.Projects = append(r.Projects, second)
+	work := bakeryWork(became("tests", WorkMerged, 1), became("common", WorkReady, 2), became("option_b", WorkMerged, 3))
+	work.Projects = append(work.Projects, WorkProject{Dir: second.Dir, Ecosystem: "bread", Requests: []Request{became("common", WorkMerged, 4)}})
+	want := []string{`project "." (bread), unit "option_b"`, `project "cellar\x1b" (bread), unit "common"`}
+	if got := work.StillAsked(r); !slices.Equal(got, want) {
+		t.Errorf("it names %q, want %q", got, want)
 	}
 }
 

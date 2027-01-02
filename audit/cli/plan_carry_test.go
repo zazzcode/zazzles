@@ -112,7 +112,7 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		folder := before(t, encodedWork(t, merged))
 		put(t, filepath.Join(folder, planName), plan)
 		expect(t, 0, env, save(clean, folder)...)
-		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Entries that still fit: 0.") {
+		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Entries that still fit: 1.") {
 			t.Error(got.stderr)
 		}
 		if page := get(t, filepath.Join(folder, planPageName)); bytes.Contains(page, []byte("Each of them is decided.")) {
@@ -120,7 +120,7 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}
 		// Without the clean audit nobody knows whether the audit had the merges, so save names them.
 		folder = before(t, bytes.ReplaceAll(encodedWork(t, merged), []byte(digest(plan)), []byte(digest(old))))
-		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Merged, but the new plan still asks for it: removals. See whether the audited commit has that merge\n") {
+		if got := expect(t, 0, env, save(run, folder)...); !strings.Contains(got.stderr, "Merged, but the new plan still asks for it: project \".\" (npm), unit \"removals\". See whether the audited commit has that merge\n") {
 			t.Error(got.stderr)
 		}
 	})
@@ -135,6 +135,7 @@ func TestWorkIsCarriedOver(t *testing.T) {
 			return w
 		}
 		torn := swapped(t, old, `"parent":"tests"`, `"parent":"nobody"`)
+		circle := swapped(t, old, `"parent":"tests"`, `"parent":"removals"`)
 		long := work
 		long.Projects = []remediationplan.WorkProject{work.Projects[0]}
 		for i := range 1400 { // without the spaces of the form in which Audit writes it, it is under the limit
@@ -153,7 +154,8 @@ func TestWorkIsCarriedOver(t *testing.T) {
 		}{
 			"no plan":                       {nil, encodedWork(t, work), "the plans folder has no " + planName + ". Put that plan back first"},
 			"an edited plan":                {swapped(t, old, `"target":"1.0.9"`, `"target":"1.0.8"`), encodedWork(t, work), "it is about plan " + digest(old)[:12]},
-			"a plan whose parts do not fit": {torn, encodedWork(t, about(torn)), "its parts do not fit together. Put that plan back first"},
+			"a plan whose parts do not fit": {torn, encodedWork(t, about(torn)), "its parts do not fit together. Put back the plan that it was first, and its SHA-256 as plan_sha256"},
+			"a plan in a circle":            {circle, encodedWork(t, about(circle)), "its parts do not fit together. Put back the plan that it was first"},
 			"too much written":              {old, compact.Bytes(), "would be over its limit of 1048576 bytes. Take entries of earlier plans out of it"},
 			"no JSON":                       {old[:len(old)/2], encodedWork(t, work), "Put that plan back first, from Git or with audit plan save and the run that it came from"},
 			"an entry of no unit ":          {old, encodedWork(t, wrong), `unit "nobody": it is not in the plan. Correct it first`},

@@ -161,7 +161,7 @@ func carryWork(folder string, work remediationplan.Work, now remediationplan.Rec
 	}
 	titled, err := planpage.Titled(old, work)
 	if err != nil {
-		return nil, fmt.Errorf("%s cannot be read: %w. Put that plan back first, from Git or with audit plan save and the run that it came from", planName, err)
+		return nil, fmt.Errorf("%s was changed: %w. Put back the plan that it was first, and its SHA-256 as plan_sha256 into %s", planName, err, planWorkName)
 	}
 	return remediationplan.Carry(old, titled, now), nil
 }
@@ -174,7 +174,7 @@ func carriedOver(work remediationplan.Work, now remediationplan.Record) string {
 	}
 	says := fmt.Sprintf("the work on an earlier plan was carried over. Entries that still fit: %d. Entries listed as earlier: %d", fit, earlier)
 	if again := work.StillAsked(now); len(again) > 0 {
-		says += ". Merged, but the new plan still asks for it: " + strings.Join(again, ", ") + ". See whether the audited commit has that merge"
+		says += ". Merged, but the new plan still asks for it: " + strings.Join(again, "; ") + ". See whether the audited commit has that merge"
 	}
 	return says
 }

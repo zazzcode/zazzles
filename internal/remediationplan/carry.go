@@ -3,6 +3,7 @@ package remediationplan
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"slices"
 )
 
@@ -12,7 +13,8 @@ import (
 // have the titles that the page of that plan gives them. Rule: an entry follows what its pull request does. When the new plan has
 // a pull request that does the same, the entry is about that one. Every other entry goes into Earlier with the reason, and one
 // that nobody began is left out. An entry of Earlier is asked the same again, after those of the old plan. Only one that was done
-// never goes back: a plan in between did not ask for it, so the plan that asks again needs it again.
+// does not go back: a plan in between did not ask for it, so the plan that asks again needs it again. Every plan with a pull
+// request asks for the tests, so that says nothing about them.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
 	out := Work{Projects: []WorkProject{}}
@@ -45,7 +47,7 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 			if i < 0 {
 				i = slices.IndexFunc(is.Units, free)
 			}
-			if i >= 0 && !e.done() {
+			if i >= 0 && (!e.done() || is.Units[i].Kind == UnitTests) {
 				e.Unit, e.Title = is.Units[i].ID, ""
 				to.Requests = append(to.Requests, e.Request)
 				continue
@@ -65,15 +67,14 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 // done tells an entry whose work a later plan did not ask for any more.
 func (e Earlier) done() bool { return e.Reason == EarlierDone && e.State == WorkMerged }
 
-// StillAsked gives the units whose pull request is merged and that the plan asks for all the same. The tests are always in a
-// plan, so they say nothing.
+// StillAsked names each planned pull request that is merged and that the plan asks for all the same, without the tests.
 func (w Work) StillAsked(r Record) []string {
 	var out []string
 	for _, p := range w.Projects {
 		for _, of := range r.Projects {
 			for _, e := range p.Requests {
 				if p.same(WorkProject{Dir: of.Dir, Ecosystem: of.Ecosystem}) && e.State == WorkMerged && of.unit(e.Unit).Kind != UnitTests {
-					out = append(out, e.Unit)
+					out = append(out, fmt.Sprintf("project %q (%s), unit %q", p.Dir, p.Ecosystem, e.Unit))
 				}
 			}
 		}
@@ -119,6 +120,19 @@ func (w Work) Once() Work {
 	}
 	w.Projects = slices.DeleteFunc(w.Projects, func(p WorkProject) bool { return len(p.Requests)+len(p.Earlier) == 0 })
 	return w
+}
+
+// ParentsFirst tells whether what each planned pull request stands on comes before it. So nothing stands on itself, on a later
+// one or on one that is missing.
+func (r Record) ParentsFirst() bool {
+	for _, p := range r.Projects {
+		for i, u := range p.Units {
+			if u.Parent != "" && !slices.ContainsFunc(p.Units[:i], func(o Unit) bool { return o.ID == u.Parent }) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // unit gives the planned pull request with an ID, or an empty one.

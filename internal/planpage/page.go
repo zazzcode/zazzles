@@ -66,6 +66,9 @@ func Titled(r remediationplan.Record, work remediationplan.Work) (titled remedia
 			err = errors.New(partsDoNotFit)
 		}
 	}()
+	if !r.ParentsFirst() { // the page would follow a circle without end
+		return work, errors.New(partsDoNotFit)
+	}
 	v, _ := view(r, nil)
 	work.Projects = slices.Clone(work.Projects)
 	for i, p := range work.Projects {

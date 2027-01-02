@@ -33,6 +33,7 @@ func expectedDeclaredCounts() map[string]int {
 		"php/path/PHPFileCall":                           6,
 		"php/content_effect/PHPUnknownStringEffect":      6,
 		"php/content_effect/PHPStringTransform":          12,
+		"php/deserialization/PHPDeserializationTransfer": 9,
 		"java/command/JavaCommandMethod":                 1,
 		"java/command/JavaInterpreter":                   6,
 		"java/path/JavaPathMethod":                       1,

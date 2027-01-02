@@ -260,7 +260,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == planName || name == planPageName || name == planWorkName || name == nextPlanName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == planName || name == planPageName || name == planWorkName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

@@ -14,9 +14,10 @@ import (
 // and not in the template.
 type pageView struct {
 	Title    string
-	About    []string   // the line below the title
-	Run      []string   // the audit run, below that line. Empty for a run without an ID
-	Work     *topView   // nil on the page of a plan
+	About    []string // the line below the title
+	Run      []string // the audit run, below that line. Empty for a run without an ID
+	Work     *topView // nil on the page of a plan
+	Earlier  []earlierView
 	Parts    *partsView // what the repository has, when that is more than one part
 	List     listView
 	Projects []projectView

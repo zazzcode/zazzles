@@ -49,8 +49,9 @@ Run it in the checkout in which the owner started you, not in a worktree for a d
 the page: tell it to the owner. Save the audit with `--scope all`, and never one of your
 `audit-after` folders: the plan would change under your work. Only when you had to audit again before the
 first repair, such as after a failed project or a missing lockfile, save that new audit: it takes the place of
-the first one. If it says that the new plan is
-`remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan.
+the first one. If work on an earlier plan has begun, it carries the entries over that still fit, and lists the
+others as `earlier`. Close no pull request because of that list: name it in the overview, and the owner decides.
+[Resume safely](recovery.md#go-on-with-a-saved-plan) says which of them you change.
 Keep these files out of your drafts. The owner decides whether they go into Git.
 
 Exit 3, "not audited" or "not fully audited" means that the network, a package manager or a

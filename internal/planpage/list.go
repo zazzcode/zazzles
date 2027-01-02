@@ -2,6 +2,7 @@ package planpage
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"html/template"
@@ -113,6 +114,9 @@ func (v *listView) fill(r plan.Record, work, old *plan.Work) error {
 		if l, err = l.Keep(*old); err != nil {
 			return fmt.Errorf(listNotKept, err)
 		}
+	}
+	if from := cmp.Or(work, old); from != nil {
+		l = l.WithEarlier(*from)
 	}
 	data, err := l.Encode()
 	if err != nil {

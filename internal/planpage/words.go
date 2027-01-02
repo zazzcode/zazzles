@@ -894,6 +894,7 @@ const (
 // What Write says when it refuses a record.
 const (
 	recordDoesNotHold = "the record does not hold: %w"
+	partsDoNotFit     = "its parts do not fit together"
 	listNotFound      = "another tool changed the page, and its list cannot be read. Write what became of the pull requests into remediation-work.json"
 	listNotKept       = "the list of pull requests was not kept: %w"
 	workDoesNotFit    = "the record of the work does not fit the plan: %w"
@@ -913,6 +914,7 @@ const (
 	setSeverity  = "severity"
 	setWork      = "state of a pull request"
 	setTests     = "result of the tests"
+	setEarlier   = "reason for a pull request of an earlier plan"
 )
 
 // ---- after the work ----
@@ -1002,6 +1004,14 @@ var testWords = map[string]string{
 	plan.TestsPassed: "tests passed",
 	plan.TestsFailed: "tests failed",
 	plan.TestsNotRun: "tests not run",
+}
+
+// earlierWords says why a pull request of an earlier plan is not in this one.
+var earlierWords = map[string]string{
+	plan.EarlierDone:      "Its work ended with an earlier plan. If the plan below asks for the same, it is needed again.",
+	plan.EarlierReplaced:  "The plan below has other changes in its place.",
+	plan.EarlierNotNeeded: "The plan below does not need it.",
+	plan.EarlierNoOrder:   "Audit has no order for this project now, so whether it is still needed is not known.",
 }
 
 // What stays open with the chosen option.

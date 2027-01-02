@@ -14,8 +14,8 @@ import (
 )
 
 // planWorkName is the record of what became of the planned pull requests. The remediation or a person writes it
-// beside the plan. audit report reads the one of a run folder. The one of the plans folder begins with audit plan save, and
-// Audit writes no entry into it.
+// beside the plan. audit report reads the one of a run folder. The one of the plans folder begins with audit plan save, which
+// also carries its entries over to a new plan.
 const planWorkName = "remediation-work.json"
 
 // What audit report says when it cannot use what somebody wrote about the work. The reason follows.

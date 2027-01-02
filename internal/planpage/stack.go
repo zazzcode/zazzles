@@ -45,7 +45,7 @@ func (p *project) orderOf(u plan.Unit) orderView {
 	var gone []string
 	for _, below := range f.gone {
 		name, says := thatPull, isClosed
-		if below.ID != on {
+		if below.ID != on || v.Says != "" && !f.close { // a sentence about another one stands between
 			name = capital(p.short[below.ID])
 		}
 		if p.stateOf(below) != plan.WorkClosed {

@@ -19,12 +19,17 @@
 {{if .Run}}<p class="sub">{{range $i, $about := .Run}}{{if $i}} · {{end}}{{template "text" $about}}{{end}}</p>
 {{end}}</header>
 <main>
-{{with .Work}}<p>{{.Said}}</p>
-<p class="sub">{{.Read}}</p>
+{{with .Work}}{{with .Said}}<p>{{.}}</p>
+{{end}}<p class="sub">{{.Read}}</p>
 {{else}}<p class="sub" id="plan-now">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
 {{if .List.Any}}<p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
 {{end}}{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
-{{range .Projects}}{{template "project" .}}{{end}}
+{{with .Earlier}}<h2 id="earlier">Pull requests of an earlier plan</h2>
+<p>Work on these began before the plan below was made. Audit closes and changes none of them. Closing one is your decision.</p>
+<ul>{{range .}}<li><p><strong>{{.Title}}</strong> {{template "made" .Made}} <span class="sub">{{template "text" .Where}}</span></p>
+<p>{{.Why}}</p>{{with .Note}}<p>{{.}}</p>{{end}}</li>
+{{end}}</ul>
+{{end}}{{range .Projects}}{{template "project" .}}{{end}}
 <h2 id="source">About this page</h2>
 {{range .Notes}}<p>{{template "text" .}}</p>
 {{end}}<details><summary>Where the plan came from</summary>

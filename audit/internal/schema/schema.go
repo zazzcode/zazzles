@@ -26,7 +26,7 @@ const (
 	// RemediationPlan describes remediation-plan.json, the record of the remediation plan.
 	RemediationPlan = "zazzles.audit.remediation-plan.v1.schema.json"
 	// RemediationWork describes remediation-work.json, what became of the planned pull requests.
-	RemediationWork = "zazzles.remediation.plan-work.v2.schema.json"
+	RemediationWork = "zazzles.remediation.plan-work.v3.schema.json"
 	// Comparison, ComparisonObjective and ComparisonContext describe audit compare output, its
 	// objective, and the --comparison-context declaration and saved capture.
 	Comparison          = "zazzles.audit.comparison.v1.schema.json"
@@ -56,7 +56,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.usage/v1":                Usage,
 	"zazzles.audit.inventory/v1":            Inventory,
 	"zazzles.audit.remediation-plan/v1":     RemediationPlan,
-	"zazzles.remediation.plan-work/v2":      RemediationWork,
+	"zazzles.remediation.plan-work/v3":      RemediationWork,
 	"zazzles.audit.comparison/v1":           Comparison,
 	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,

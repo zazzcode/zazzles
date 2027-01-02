@@ -177,9 +177,9 @@ decided on [two files, each with one job](../specifications/initiatives/audit-re
 ## After the work
 
 These rules hold when a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) stands beside the
-plan. The page is built ([09a](../specifications/initiatives/audit-remediation-planner/09a-page-after-the-work.md)). That the
-remediation writes the record is planned as
-[slice 04b-2](../specifications/initiatives/audit-remediation-planner/04b-plan-and-work-files.md) and not built.
+plan. The page is that of [09a](../specifications/initiatives/audit-remediation-planner/09a-page-after-the-work.md). The
+remediation writes the record since
+[slice 04b-2](../specifications/initiatives/audit-remediation-planner/04b-plan-and-work-files.md).
 
 - The remediation writes which planned pull request became which real one, in a record of its own. The
   page is then drawn again from both records.
@@ -212,6 +212,8 @@ remediation writes the record is planned as
 - The counts of the plan are then called "planned". The page MUST NOT say that something is fixed whose pull request was
   not made or was closed. What is fixed is known from a new audit.
 - The page says when the states were read, because a file does not follow the pull requests.
+- **Pull requests of an earlier plan** that this plan does not have stand in a list of their own, above the directories: the title, the number with its link, the state, and the
+  reason in words. They MUST NOT take a box or count as planned. The page MUST say that Audit closes none of them and that the owner decides.
 - **Without `:has()` in the browser** the choice MUST be hidden and both options stay in full. No rule may hide a list there.
 - **The approved pages are checked by a test.** `TestApprovedPagesAfterTheWork` compares what the work changes on the three
   approved plans with the [mockups](../specifications/initiatives/audit-remediation-planner/mockups/README.md). Its table names each allowed

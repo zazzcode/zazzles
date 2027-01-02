@@ -114,6 +114,22 @@ owner's page shows it.
      "Built again without PR #N" into its `note`. N is the real number, and each closed one is named.
 ````
 
+## 8. Texts for 00b
+
+With [00b](../scan-remediation/00-plans-folder.md#d-4-audit-carries-the-work-over-00b) Audit carries the progress over to a new plan. The owner approved two texts for it word for word.
+
+`dependencies.md`, "Run Audit": the sentence "If it says that the new plan is `remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan." becomes:
+
+````text
+If work on an earlier plan has begun, it carries the entries over that still fit, and lists the others as `earlier`. Close no pull request because of that list: name it in the overview, and the owner decides.
+````
+
+`recovery.md`, "Go on with a saved plan": the last point of [section 2](#2-recoverymd-new-section-at-the-beginning) becomes:
+
+````text
+5. Save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or `not_made`. Audit then carries your entries over.
+````
+
 ## Changed after the approval
 
 **Not yet seen by the owner.** The lead decided it overnight on 2027-01-01, as the owner asked.
@@ -130,3 +146,6 @@ owner's page shows it.
 | `recovery.md`, step 4 | "Leave those that are `ready`, `merged`, `closed` or `not_made`." | "Leave the others." | Shorter, and right for a held one |
 | `stack.md` | "A unit without a draft, because there was nothing to do or it is held"; "What needs a held unit is held with it." | "… because there was nothing to do, its work failed or it is held"; "What needs a unit that failed or is held, is held with it." | Failed work was missing |
 | `stack.md` | | The two points on a closed draft in [part 7](#7-stackmd-what-a-draft-stands-on-the-first-points) | One rule for everything above a closed one (review passes 2 and 3) |
+| `recovery.md`, "Go on with a saved plan", new point 6, with 00b | None | "An entry of `earlier` that is `open` or `ready` with the reason `replaced`: the new plan has other steps for the same planned pull request. Change that draft to the new steps, and write its entry in `requests` again. Do not open a second one. Pass over a held one, as in point 3. Name all the others in the overview: only the owner closes them." | No card said what to do with an open draft whose steps the new plan changed. The Agent would open a second one for the same planned pull request |
+| `recovery.md`, "Go on with a saved plan", new point 7, with 00b | None | "`save` names a `merged` or `not_made` one that the new plan still asks for: see whether the audited commit has its merge, and whether its `note` still holds. If the commit lacks the merge, audit one that has it. If the change is gone or did not help, or the `note` no longer holds, make it again, and write the new pull request into its entry." | Point 4 says to leave merged ones, so a repair that was lost again was never made (review of 00b) |
+| `dependencies.md`, "Run Audit", with 00b | | Added after the approved sentence: "[Resume safely](recovery.md#go-on-with-a-saved-plan) says which of them you change." | The two cards disagreed on an open draft that is `replaced` |

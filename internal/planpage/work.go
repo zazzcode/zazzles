@@ -58,6 +58,43 @@ type leftOutView struct {
 	List []ref
 }
 
+// earlierView is a pull request of an earlier plan that the plan of the page does not have.
+type earlierView struct {
+	Title, Where, Why, Note string
+	Made                    *madeView
+}
+
+// earlierOf lists the pull requests of earlier plans, in the order of the record.
+func (w *words) earlierOf(work *plan.Work) []earlierView {
+	if work == nil {
+		return nil
+	}
+	var out []earlierView
+	for _, p := range work.Projects {
+		for _, e := range p.Earlier {
+			out = append(out, earlierView{Title: e.Title, Where: fmt.Sprintf(withKind, directory(p.Dir), p.Ecosystem),
+				Why: say(w, setEarlier, earlierWords, e.Reason), Note: e.Note, Made: w.made(e.Request)})
+		}
+	}
+	return out
+}
+
+// made says what became of a pull request: its number with its link, its state and the result of its tests.
+func (w *words) made(r plan.Request) *madeView {
+	if r.State == plan.WorkPlanned {
+		return &madeView{State: r.State, Says: statePlanned}
+	}
+	v := &madeView{State: r.State, Says: say(w, setWork, stateWords, r.State)}
+	if r.State == plan.WorkNotMade {
+		return v
+	}
+	v.Request, v.Tests = linked(fmt.Sprintf(requestReal, r.PR()), &r.URL), say(w, setTests, testWords, r.Tests)
+	if r.Tests != plan.TestsPassed {
+		v.Result = r.Tests
+	}
+	return v
+}
+
 // writtenOf gives what the record of the work says of each planned pull request of a project, by its ID. It is nil only
 // without the work.
 func writtenOf(work *plan.Work, p plan.Project) map[string]plan.Request {
@@ -102,6 +139,9 @@ func top(r plan.Record, work *plan.Work) *topView {
 		}
 	}
 	v := &topView{Read: fmt.Sprintf(workRead, moment(work.ReadAt)), Styles: template.CSS(workStyles)}
+	if all == 0 {
+		return v
+	}
 	if finished < all {
 		v.Said = workGoesOn.of(finished, finished, all)
 		return v
@@ -220,10 +260,10 @@ func begun(entries map[string]plan.Request) map[string]plan.Request {
 	return out
 }
 
-// link gives a real pull request in one of its two forms.
-func (p *project) link(u plan.Unit, form string) ref {
+// link gives a real pull request by its number alone.
+func (p *project) link(u plan.Unit) ref {
 	request := p.requests[u.ID]
-	return linked(fmt.Sprintf(form, request.PR()), &request.URL)
+	return linked(fmt.Sprintf(requestShort, request.PR()), &request.URL)
 }
 
 // made adds to a box what became of its pull request.
@@ -235,14 +275,10 @@ func (p *project) made(b *box, u plan.Unit) {
 	if !begun {
 		return
 	}
-	b.Made = &madeView{State: request.State, Says: say(p.words, setWork, stateWords, request.State)}
+	b.Made = p.words.made(request)
 	if request.State == plan.WorkNotMade {
 		b.Lines = append(b.Lines, fmt.Sprintf(boxNotMade, request.Note))
 		return
-	}
-	b.Made.Request, b.Made.Tests = p.link(u, requestReal), say(p.words, setTests, testWords, request.Tests)
-	if request.Tests != plan.TestsPassed {
-		b.Made.Result = request.Tests
 	}
 	if request.State != plan.WorkOpen && request.State != plan.WorkReady {
 		return
@@ -306,7 +342,7 @@ func (p *project) ready(places ...string) []plan.Unit {
 func (p *project) links(units []plan.Unit) []ref {
 	var out []ref
 	for _, u := range units {
-		if link := p.link(u, requestShort); !slices.Contains(out, link) { // one can stand for two planned ones
+		if link := p.link(u); !slices.Contains(out, link) { // one can stand for two planned ones
 			out = append(out, link)
 		}
 	}

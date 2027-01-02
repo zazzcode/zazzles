@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
@@ -16,9 +17,6 @@ import (
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// nextPlanName is the plan of a later run that waits in the plans folder, because somebody works on the one that is there.
-const nextPlanName = "remediation-plan.next.json"
-
 // defaultPlans is the plans folder of an application whose settings name none.
 const defaultPlans = ".zazzles/plans/audit"
 
@@ -26,7 +24,7 @@ const defaultPlans = ".zazzles/plans/audit"
 const stageName = ".audit-publish"
 
 // plansFolderNames are all files that Audit writes into the plans folder.
-var plansFolderNames = []string{nextPlanName, planPageName, planWorkName, planName}
+var plansFolderNames = []string{planPageName, planWorkName, planName}
 
 var (
 	errNoSavedPlan = errors.New("the plans folder has no " + planName)
@@ -101,10 +99,15 @@ func savedPlanFiles(target, setting string, vars sysenv.Vars) []string {
 	return out
 }
 
-// followedPlan is a saved plan with the work on it. work is nil for a plan without a pull request, which has none.
+// followedPlan is a saved plan with the work on it. work is nil for a plan that has none.
 type followedPlan struct {
 	provenRecord
 	work *remediationplan.Work
+}
+
+// followed says whether a plan has a work file: it has a pull request, or there was work on an earlier plan.
+func followed(r remediationplan.Record, work *remediationplan.Work) bool {
+	return work != nil && work.HasEarlier() || slices.ContainsFunc(r.Projects, func(p remediationplan.Project) bool { return len(p.Units) > 0 })
 }
 
 // workable says why no command may work in folder: a save there was stopped, or the plan there is that of another tool. A plan
@@ -162,7 +165,7 @@ func readPlansFolder(folder string) (*followedPlan, error) {
 	}
 	out := &followedPlan{provenRecord: provenRecord{record: record, sha256: digest(data), data: data}}
 	switch {
-	case !hasRequests(record):
+	case !followed(record, work):
 		return out, nil
 	case work == nil:
 		return nil, errNoSavedWork
@@ -180,19 +183,10 @@ func absent(folder, name string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-// draw draws the page of the plan, with the progress when the plan has pull requests.
+// draw draws the page of the plan, with the progress when it has a work file.
 func (p followedPlan) draw(w io.Writer) error {
 	if p.work == nil {
 		return planpage.Write(w, p.record)
 	}
 	return planpage.WriteWork(w, p.record, *p.work)
-}
-
-func hasRequests(r remediationplan.Record) bool {
-	for _, p := range r.Projects {
-		if len(p.Units) > 0 {
-			return true
-		}
-	}
-	return false
 }

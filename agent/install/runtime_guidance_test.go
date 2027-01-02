@@ -23,7 +23,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 		}, nil},
 		{"references/dependencies.md", []string{
 			"runtimes.md", "zero package findings", "exact integrated commit", "unresolved runtime",
-			"`runtime` layer first", "only `dependent` actions", "`independent` actions on the base",
+			"only `dependent` actions", "[one rule](stack.md#what-a-draft-stands-on) says what each draft stands on",
 			"audit compare --before", "--parent", "--format evidence", "--advisory", "--library",
 		}, []string{
 			"check [runtime lifecycle](runtimes.md)", "[run audit](#run-audit) at that clean revision",

@@ -59,11 +59,11 @@ The lead sees only the file list and that lockfiles did not change.
    the list [before your final message](#before-your-final-message).
 2. Read the project's rules and choose the objective, as below.
 3. [Run Audit](references/dependencies.md#run-audit) on the commit of step 0 with the
-   command there, and keep its output folder.
+   command there, keep its output folder, and save its plan in the project.
 4. Make the [tests work](references/tests.md).
 5. Remove [packages that nothing uses](references/dependencies.md#find-out-whether-anything-uses-a-package).
 6. Upgrade an [end-of-life runtime](references/runtimes.md). Upgrades that do not depend on
-   it need not wait.
+   it need not wait: with a plan they come first, and the runtime stands on them.
 7. Upgrade and [replace](references/substitution.md) packages.
 8. Do Code Scan work, if the request includes it, on the upgraded application. Zazzles
    installs no Code Scan tool here, so this needs a saved report. Without one, write "Code
@@ -171,8 +171,8 @@ it needs an unauthorized dependency change.
 For dependency-only and combined work, check runtime support before package
 selection or resolution, including when Audit reports zero package findings.
 Use the [runtime lifecycle card](references/runtimes.md) to start from
-`audit query runtime` and Audit's runtime layer, verify target pins and make a
-required end-of-life upgrade the first implementation layer.
+`audit query runtime` and Audit's runtime layer, verify target pins and plan a
+required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands-on) says what its draft stands on.
 [Working tests](references/tests.md), a needed
 [compatibility slice](references/stack.md#size-review-units) and the
 [removal of unused packages](references/dependencies.md#find-out-whether-anything-uses-a-package)
@@ -233,7 +233,7 @@ This is the index of all cards. The [strategy index](references/strategies/index
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
 | Before the first upgrade: check, repair or add the tests | [Working tests first](references/tests.md) |
-| Applying Audit's plan rows: commands, sets, `none` rows, rows with no command, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
+| Applying Audit's plan: its steps, planned pull requests and their order, commands, steps with no command, forced versions, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Advisories that Audit's sources do not have yet, at the baseline, for each target and on the final head | [Publishers' advisories](references/publisher-advisories.md) |
 | A package or line that Audit does not audit, or a package from a Git branch | [Look it up](references/dependencies.md#look-up-a-package-that-audit-does-not-check), [pin it](references/dependencies.md#pin-a-package-from-git-to-a-commit) |

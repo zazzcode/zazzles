@@ -28,8 +28,11 @@ parent, prerequisites, review areas, estimated counted files, checks and any
 planned exception. A refactor keeps it in its [specification](migration.md).
 Routine work keeps it in the work record: the lead's plan for the run, kept
 in `.zazzles/runs/`, which Git ignores, unless the target tracks plans. Write down there
-what is done, also the commit of step 0, so that another session can go on. Repeat each unit's row in its draft PR body. Estimate from Audit's runtime layer, `dependent` and
-`independent` actions, `relations` and the caller inventory. Aim for under
+what is done, also the commit of step 0, so that another session can go on. For upgrades, begin the
+table with [the plan's units](dependencies.md#apply-a-plan-row), one row for each: its project (`dir`, and the
+ecosystem where one folder has two), its ID, its parent, its steps, and the audit that the plan came from.
+Repeat each unit's row in its draft PR body. You may split a unit that is
+too large: each part names the unit. Estimate from the steps, `relations` and the caller inventory. Aim for under
 50 counted files per unit where the prerequisites allow.
 
 - If this run installed Zazzles, that commit has a draft of its own below all others. It is
@@ -40,20 +43,15 @@ what is done, also the commit of step 0, so that another session can go on. Repe
   base for everything else. Treat its commit as the original base. Reviewers
   of repairs do not open its diff.
 - Put [working tests](tests.md) first after it. They need a draft of their own when they
-  are more than a few files or when sibling drafts follow. That draft is then
-  the base for the runtime layer and the `independent` actions.
+  are more than a few files or when sibling drafts follow.
 - Put the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package)
-  into its own draft after the tests and before the upgrades. When there is one, it takes
-  the place of the tests draft as the base for the drafts below.
+  into its own draft. [The rule below](#what-a-draft-stands-on) says what stands on both.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the
-  packages. Use the Audit target by default and the fallback only for a
+  packages that need it. Use the Audit target by default and the fallback only for a
   recorded reason.
   Include only the dependency and caller changes required to make that
-  layer testable. Stack only Audit's `dependent` actions on it and branch
-  `independent` actions from the last of the tests and removals drafts, or from
-  the base when there is none. If the test tool had to
-  move together with the runtime, that layer is the tests draft and carries
-  both kinds. If the target requires an atomic
+  layer testable. If the test tool had to
+  move together with the runtime, that layer is the tests draft. If the target requires an atomic
   change, test the runtime transition inside that proposal. Preserve
   existing published history.
 - On a maintained runtime, start with independently passing compatible
@@ -63,8 +61,9 @@ what is done, also the commit of step 0, so that another session can go on. Repe
 - Keep a breaking upgrade with the smallest necessary caller, configuration,
   test and documentation changes. Group shared fixes once. An audit pass
   alone does not justify another branch.
-- Branch independent migrations from the compatible layer in parallel when
-  they can be integrated in either order. Prefer sequential layers for shared
+- Split independent migrations into parallel drafts where
+  [the rule below](#what-a-draft-stands-on) allows it. The plan has decided it for its
+  units, also when they change the same lock. For other work, prefer sequential layers for shared
   locks, callers, generated files or runtime changes. Each child targets its
   immediate parent. Respect a target that requires one atomic change.
 - Run clean installs, installed version checks, meaningful tests and both
@@ -75,6 +74,36 @@ what is done, also the commit of step 0, so that another session can go on. Repe
   base using
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
+
+### What a draft stands on
+
+The plan says it: **a draft stands on the draft of its unit's `parent`.** Below the first one is the commit of
+step 0, or the one with a first lockfile. This section adds only what the plan cannot know. Decide it in the
+trial, before you publish.
+
+- **A unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`.
+  What needs a held unit is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
+- **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests, and
+  what stood on the tests stands on it.
+- **A change that also needs another draft** stands on that one, such as an update that runs only on the new
+  runtime. If only some steps of a unit need it, give those a draft of their own there. Everything that they need
+  must still be below them: move that too.
+- **Two drafts that need each other** become one, in the place of the lower one. Its PR names both units. An example is a
+  test tool that has to move together with the runtime. Then the removals come below that draft, where the old tool
+  still tests them, and what stood on the removals stands on that draft. If no test runs on the old runtime, the
+  removals come right after it, and the updates on them.
+- **Projects that take their runtime from one file** and move to the same version share one runtime draft. The tests of
+  the second project stand on the common updates of the first, and the runtime stands on those of the last. If they move
+  to different versions, there are two runtime drafts, the higher version on the lower one.
+- **Work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a
+  runtime that the plan does not name, stands on the last of the tests and removals drafts, or on the draft
+  whose change it needs.
+- **The [full list](ecosystems/python.md#write-down-the-full-installed-list) of a Python project** stands on the last
+  draft of that project.
+- **Nothing stands on a draft that may not be merged as it is:** a [young release](cooldown.md#when-the-only-fix-is-younger),
+  or one of two [options](#compare-mutually-exclusive-options), except the drafts of that option. What needs it waits.
+
+Code Scan drafts, the integration branch, the installation and the prepared text have their place in their own cards.
 
 ## Size review units
 
@@ -111,10 +140,8 @@ in force and cannot qualify an unmatched remote draft.
 - Keep each manifest and its lock update together when separating them would
   leave a head that cannot install. If no intermediate revision can install
   and pass checks, use one atomic unit and record why.
-- Stack a runtime prerequisite first and put only dependent changes on it,
-  unless it also carries the [working tests](tests.md).
-  Land dual-runtime caller changes that stand on the original base as a
-  preceding slice when that makes the runtime layer smaller.
+- Land dual-runtime caller changes that also work on the old runtime as a
+  preceding slice, a first part of the runtime draft, when that makes the runtime layer smaller.
 - Check every head with a clean install using the pinned resolver, focused
   behavior tests and the target's required build and checks. Check installed
   versions and keep fresh Audit comparisons for each applicable scope. Verify
@@ -129,7 +156,8 @@ in force and cannot qualify an unmatched remote draft.
 ## Compare mutually exclusive options
 
 When two solutions have meaningful tradeoffs, create sibling branches from
-the same parent commit. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
+the same parent commit. When the plan's `shape` is `fork`, its Option A and Option B are two such
+solutions, and [the rule on drafts](#what-a-draft-stands-on) holds for their units. Test and audit each independently. Open a separate draft for each. Cross-link them as mutually
 exclusive. Name them "Option A" and "Option B", and write "merge only one" in both. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
 other, combine their results or close the unselected PR.
@@ -299,6 +327,7 @@ this run. Do not wait for a merge:
 
 - All drafts are in one stack: take the head of the top draft.
 - Some stand beside it: merge them all into a new local branch and run the checks there.
+  When two change the same lockfile, keep the one on the branch and apply the steps of the other draft again.
   Publish it as a draft with the title "Integration only, do not merge", which links the
   drafts it holds.
 - Leave out each draft with a [young release](cooldown.md#mark-the-draft-with-the-young-release)

@@ -4,8 +4,7 @@
 the first change. Preserve the original baseline. If the runtime is end of life,
 use the Audit target by default and the fallback only for a recorded reason.
 Verify the selected line before comparing package strategies that depend on it.
-Trial `independent` actions on the original base, or on the last of the
-[tests and removals drafts](stack.md#choose-review-units) when there is one.
+Trial each step on [what its draft stands on](stack.md#what-a-draft-stands-on).
 Capture any required compatibility changes with that transition and use
 the same new base for both trials of dependent strategies.
 
@@ -29,8 +28,8 @@ infer clearance from projection. Let `compare` partition and reconcile.
 
 Prefer the first independently testable layer of compatible updates. Check
 parent ranges, peers and the actual installed tree. An override can conceal
-an incompatible parent pin. Audit's override set applies without an owner
-decision ([plan rows](dependencies.md#apply-a-plan-row)), but its trial must
+an incompatible parent pin. The plan's forced versions apply without an owner
+decision ([the plan](dependencies.md#apply-a-plan-row)), but the trial of each must
 exercise the callers of each dependent whose range it replaces and confirm
 clearance by recapture. Rebuild native dependencies and exercise their
 callers before accepting a change across a supported version boundary.
@@ -143,8 +142,8 @@ targeted trial so both comparisons start from the same versions.
 
 - Use the native fix in the [manager's card](ecosystems/index.md). Where the
   card gives none, skip this trial and record that.
-- Avoid force and the overrides that a native fix adds by itself. Use Audit's
-  override set only for what is left after
+- Avoid force and the overrides that a native fix adds by itself. Use the
+  plan's forced versions only for what is left after
   [upgrading or removing the parent](dependencies.md#prove-an-override). Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.

@@ -24,7 +24,7 @@ nothing and hold the row. Keep install scripts off while you change versions.
    range already admits it. If the list was cut (`action.edits_more`), find the other
    manifests that declare the package. Then run
    `pnpm install --ignore-scripts`.
-2. **Refresh.** From the project root, with only the set's packages, run
+2. **Refresh.** From the project root, with only the packages of the draft's `refresh` steps, run
    `pnpm update NAME... --depth Infinity --no-save --ignore-scripts` in a
    single project, and
    `pnpm -r update NAME... --depth Infinity --no-save --ignore-scripts` in a

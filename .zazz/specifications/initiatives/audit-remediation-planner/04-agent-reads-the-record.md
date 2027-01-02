@@ -1,7 +1,7 @@
 # Audit remediation planner 04 — The Agent works from the plan
 
-**Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `planner-04-agent-reads`, on [04a](04a-plan-query.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** in review, not built. The owner approved the
+**Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `plans-04-agent-reads`, on [00a](../scan-remediation/00-plans-folder.md) · **Integration branch:** `stage`, merged by a person
+**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** built on 2027-01-01, in review. The owner approved the
 [texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review passes 5 and 6 changed are marked there, and the owner approved them on 2027-01-01
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [03c](03c-one-upgrade-one-request.md), [13](13-python-version-set.md)
 
@@ -46,6 +46,10 @@ that no longer exist. It stands in the history of this branch at `de20a3d3b`.
 ## Decisions
 
 ### D-1 — One plan, the saved one, and only when it is proven
+
+**Changed on 2027-01-01 for the [plans folder](../scan-remediation/00-plans-folder.md).** The Agent saves the plan of its first audit in the project with `audit plan save`, which proves it
+once. After that `audit query plan` reads it from there, and refuses it when it was changed since. So a later session, or one on another computer, goes on without the folder of the run. What follows
+is about the proof, which now belongs to `save`.
 
 The Agent asks [`audit query plan`](04a-plan-query.md). Each call proves the file against the evidence before it prints anything. When it refuses, the Agent runs `audit report` once,
 which writes the plan again. When it still refuses, the Agent audits again into a new folder and follows that plan.
@@ -153,7 +157,7 @@ No byte of a plan, a report or a page changes, and `algorithm` stays.
 | # | What holds | Test |
 |---:|---|---|
 | 1 | The cards name `audit query plan` as the source of the plan, and none sends the Agent to `digest.md` or `remediation.json` for an order | `TestInstallPlanIsTheSource`, new. Fails when an old sentence comes back |
-| 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema. The one exception is `plan_sha256`, which the query adds | `TestInstallPlanFields`, new. Fails when a field is renamed |
+| 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema. The exceptions are `plan_sha256`, `run` and `proven`, which the query adds | `TestInstallPlanFields`, new. Fails when a field is renamed |
 | 3 | `stack.md` has the rule on what a draft stands on. Each card that had a sentence of the old rule links to it, and none of these sentences is left. The test lists the cards and the sentences | `TestInstallPlanIsTheSource` |
 | 4 | Each error of the query, and each reason of `no_plan`, has a next step in `recommendations.md`. Three reasons fall under "another reason": `project_not_audited`, `evaluation_unsupported`, `recommendations_not_computed` | `TestInstallPlanStates`, new. It reads the reasons from `internal/remediationplan` and names these three, so a new reason fails |
 | 5 | `inspect` and `coverage` print no `plan`, and all else as before | `TestNoPlanInTheOutput` in `agent/internal/intake`, new. Both commands print this one type. Fails when the field comes back |

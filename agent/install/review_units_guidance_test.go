@@ -32,7 +32,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"staying under 100 files is desired, but never at the expense of an overcomplicated implementation",
 			"at most three dependent layers", "prefer small layers", "never fold caller groups",
 			"plan `exception`", "draft pr body", "cannot qualify an unmatched remote draft",
-			"group by prerequisites first", "cannot install", "runtime prerequisite first",
+			"group by prerequisites first", "cannot install", "a first part of the runtime draft",
 			"dual-runtime caller changes", "clean install using the pinned resolver", "same head",
 			"interfaces between areas", "build `plan.json` from the unit table",
 			"`generated`", "`atomic`, `mechanical`, `generated` or `depth`", "`sizes`", "`counted`",
@@ -50,7 +50,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"not cutting up a finished branch", "compatibility slice", "temporary adapter",
 			"behavior tests before moving callers", "caller groups", "remove the temporary adapter",
 			"original baseline and the immediate parent", "integrated final revision",
-			"sibling on the original base", "own chained layer", "`depth` exception",
+			"[sibling](stack.md#what-a-draft-stands-on)", "own chained layer", "`depth` exception",
 		},
 		"/references/dependencies.md": {
 			"before implementing, plan the review units", "stack.md#choose-review-units",

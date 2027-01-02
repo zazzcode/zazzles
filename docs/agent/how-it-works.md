@@ -48,12 +48,10 @@ companion, and the offline replay must reproduce them
 (`lifecycle_replay_mismatch` otherwise). Intake reports
 `runtime_evidence_missing` only when both the companion's runtime and the
 lifecycle rows are absent. The saved `runtime` baseline passes through the
-Audit target (`recommended`), `recommended_reason`, `upgrade` and any Python projection. Each plan action keeps Audit's `basis` and
-`prerequisite` and gains a `layer`: `runtime` for the runtime move, which
-comes first, `dependent` for an action linked to it or judged on a runtime line while today's
-version is not known, and `independent`
-otherwise. Only dependent actions stack on the runtime layer and they stay
-held until it is verified. `runtime_layer` copies the baseline's
+Audit target (`recommended`), `recommended_reason`, `upgrade` and any Python projection. The output has no
+plan: the agent takes its pull requests, their steps and their order from
+[`audit query plan`](../audit/query.md#plan). It reads the plan that `audit plan save` proved and put
+[into the project](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project), and from which the owner's page is drawn. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
 layer is `required` (upgrade to the Audit target by default), `floor_only` (raise a
 stale floor that a measured supported release verifies), `unverified`

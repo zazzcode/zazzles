@@ -26,7 +26,7 @@ Finish [step 0](prepare-text.md) before the first capture.
   use authorized saved evidence or `--offline` capture. Audit offline mode
   controls enrichment. Isolate native detector access separately and preserve
   any resulting gaps.
-- Keep `findings.json`, `remediation.json`, `digest.md` and `raw/` in private
+- Keep `findings.json`, `remediation.json`, `remediation-plan.json`, `digest.md` and `raw/` in private
   evidence storage. Verify the exact revision, project, scope, runtime,
   resolver, Audit build and input digests. Retain signed comparison inputs
   unchanged. When a signed capture cannot supply recommendations, keep
@@ -67,19 +67,20 @@ unsupported paths as coverage gaps. Absent evidence cannot establish a zero
 result. Record an empty assessed result only when replay confirms the evaluator
 ran for the expected project and scope.
 
-Read the actual plan in `digest.md` and bound `remediation.json` for the
-projects not held. Trace the controller, ordered actions, target releases and
+Read the plan of each project not held with [`audit query plan`](dependencies.md#apply-a-plan-row),
+and the details of a step in its row or in
+the bound `remediation.json`. Trace the controller, ordered actions, target releases and
 alternatives, selectors, runtime requirements, conditional and remaining
 copies, advisory IDs and coverage gaps. Treat
 projected coverage as a trial hypothesis. Compare Audit actions with native and
 targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
-locks and installs. Apply the digest rows as
+locks and installs. Apply the plan's steps as
 [Apply a plan row](dependencies.md#apply-a-plan-row) says. Follow the
 [draft PR review checklist](stack.md#draft-pr-review-checklist).
 
-A project with no controller to recommend from, such as flat Python requirements, has an
-empty `recommendations` list and no plan. Its row then carries `groups` from the companion:
+A Python project with flat requirements gets a plan when Audit finds one set of versions that fits together.
+When it does not, its plan has no order (`pins_without_order`). Its row then can carry `groups` from the companion:
 each names the `package`, `current` and `target` release, `change_size`, `basis` and the
 `covered` and `uncovered` locations. Treat each as a proposed target for one pin, not as a change
 that installs alone:
@@ -92,24 +93,24 @@ that installs alone:
    checked against the advisories of the releases themselves.
 5. The evidence for a unit is a trial of exactly the command and package list that it commits.
 
-Composer and Python projects have no dependency records or digest decision set, so
-`remediation.json` is the plan source. A package with an `unknown` assessment, such as
+Composer and Python projects have no dependency records or digest decision set. Their plan is
+in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 `inconclusive_search`, gets no group; read its `fix.target` and `fix.unresolved` in
 `findings.json` and keep the unresolved advisories open. The Dependency Audit reason-code
 reference says what each code means and what to check next.
 
 ### Read plan layers and runtime fields
 
-- Keep each recommendation's `eligibility` and `runtime_option`, and the plan's
-  `conflicts` and `excluded`, as Audit wrote them. Read each action's `basis`,
-  `prerequisite` and `prerequisite_reason`.
-- Intake adds each action's `layer`. The `runtime-upgrade` action is `runtime`
-  and comes first. An action with a `prerequisite`, including a `basis: projected`
-  Python action, is `dependent`: it holds until the runtime layer is verified and
-  is never eligible now. Every other action is `independent` and is planned on
-  the base revision, or on the last of the [tests and removals drafts](stack.md#choose-review-units)
-  when there is one. `plan_prerequisite_invalid` marks a plan intake could not
-  read, so every non-runtime action is `dependent`.
+- Keep each recommendation's `eligibility` and `runtime_option`, and the
+  `conflicts` and `excluded` of `candidates[].plan` in `remediation.json`, as Audit wrote them.
+  Read each action's `basis`, `prerequisite` and `prerequisite_reason` there. They are evidence and give no order.
+- The plan has no field `layer`. A step is `dependent` when its unit stands on a unit of kind
+  `runtime`, directly or through others: it holds until the runtime layer is verified and
+  is never eligible now. Every other step is `independent`.
+  `plan_prerequisite_invalid` marks saved evidence that intake could not
+  read: then every step is `dependent`.
+- A step whose `runtime.state` is `not_verified` stays in its unit. Try it on today's runtime.
+  When it needs the newer one, [move it](stack.md#what-a-draft-stands-on).
 - Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
   and `observed[]` through `runtime_layer`, and follow the
   [runtime layer state](runtimes.md#start-from-audits-lifecycle-evidence).
@@ -123,6 +124,30 @@ reference says what each code means and what to check next.
   record any line choice outside Audit's advice.
 - `lifecycle_replay_mismatch` means the saved lifecycle rows differ from the
   replay. Treat the capture as invalid and recapture.
+
+### When there is no plan to follow
+
+| What `audit query plan` says | Next step |
+|---|---|
+| `plan_absent` | No plan was saved. [Run Audit](dependencies.md#run-audit) and save its plan |
+| `plan_not_usable` | `message` says what is wrong. If the plan was changed or is missing, run `audit plan save` again with the audit that it came from: that keeps the work file. If the work file has a mistake, correct it. Never delete it |
+| `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
+| `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
+| `audit plan save` says that no project has an order | Ask `./.zazzles/bin/audit query plan --bundle DIR`: `no_plan` of each project has the reason, and the rows below the next step |
+| `missing` | The audit folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and save that plan |
+| `no_plan`: `nothing_affected` | No package to upgrade |
+| `unknown_project`, `unknown_unit` or `usage` | Your call is wrong. The list has the folders and the IDs |
+| `no_plan`: `pins_without_order` | Use the `groups`, as above. Without them, take `fix.target` of each package in `findings.json` as the proposed target for its pin, and go on with the same five points |
+| `no_plan`: `no_step_found` or `evidence_incomplete` | Packages are affected and no step repairs them. Read them as below |
+| `no_plan`: `plan_not_placed` or `digest_unbalanced` | Hold the package upgrades of this project, and name it with `look` under "Not fixed, and why". Build no order from other files |
+| `no_plan`: another reason | Follow `recovery` |
+
+In every row, go on with the tests, the removal of unused packages, the runtime and the other projects.
+
+**Affected packages without a step:** for npm, pnpm and Yarn, `audit query residual` lists them with the
+reason. For Composer and Python, read `fix.target` and `fix.unresolved` in `findings.json`. For a package that no
+release repairs, [choose the replacement](substitution.md#choose-the-replacement), or list it under "Not fixed, and
+why" when that card says not to start.
 
 ### Check the evaluated runtime
 

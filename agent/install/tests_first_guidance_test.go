@@ -23,20 +23,20 @@ func TestInstallTestsFirst(t *testing.T) {
 		want []string
 	}{
 		{"SKILL.md", []string{"[working tests](references/tests.md), a needed", "come before it. no package upgrade that depends on the runtime does, except the test tool's", "[working tests first](references/tests.md)"}},
-		{"references/dependencies.md", []string{"make the [tests work](tests.md) before the first upgrade", "or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
-		{"references/stack.md", []string{"put [working tests](tests.md) first", "or when sibling drafts follow", "that layer is the tests draft", "that draft is then the base for the runtime layer"}},
-		{"references/runtimes.md", []string{"after the [tests work](tests.md)", "or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
-		{"references/recommendations.md", []string{"or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
-		{"references/strategy.md", []string{"make the [tests work](tests.md) before the first change", "or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
+		{"references/dependencies.md", []string{"make the [tests work](tests.md) before the first upgrade", "[one rule](stack.md#what-a-draft-stands-on) says what each draft stands on"}},
+		{"references/stack.md", []string{"put [working tests](tests.md) first", "or when sibling drafts follow", "that layer is the tests draft", "a draft stands on the draft of its unit's `parent`", "their draft comes right after the tests", "stands on the last of the tests and removals drafts"}},
+		{"references/runtimes.md", []string{"after the [tests work](tests.md)", "[one rule](stack.md#what-a-draft-stands-on) says what each draft stands on"}},
+		{"references/recommendations.md", []string{"when it needs the newer one, [move it](stack.md#what-a-draft-stands-on)"}},
+		{"references/strategy.md", []string{"make the [tests work](tests.md) before the first change", "trial each step on [what its draft stands on](stack.md#what-a-draft-stands-on)"}},
 		{"references/behavior.md", []string{"before dependency work, make the [tests work](tests.md)", "(starter `.zazzles/standards/writing-tests.md`)"}},
 		{"references/tests.md", []string{
 			"indexed standards for tests say (starters `.zazzles/standards/writing-tests.md`", "repair the setup without changing application code",
 			"every later draft builds on the first one", "succeeds with zero tests counts as no tests", "change no application code",
-			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "base the independent units on it too. in that case the removals of unused packages come first", "if no test runs there, they come directly after this draft", "on the old version, before any upgrade",
+			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "[one rule](stack.md#what-a-draft-stands-on) places it and the removals of unused packages. test the removals with the old tool on the old runtime. if no test runs there, the pr says so", "on the old version, before any upgrade",
 			"cover only the code that uses a package that will change", "missing, empty and wrong-typed input",
 			"what the application does today", "every later draft must be able to run these tests",
-			"on the base or the original base, use this draft", "before it removes or upgrades anything",
-			"comes directly after this one and then takes its place as that base", "compare audit results with the original baseline"}},
+			"before it removes or upgrades anything",
+			"[one rule](stack.md#what-a-draft-stands-on) says what stands on it", "only when a version is forced, or when you have to change application code", "compare audit results with the original baseline"}},
 	} {
 		for _, dir := range []string{skillDir, guidesDir} {
 			t.Run(dir+"/"+tc.file, func(t *testing.T) {

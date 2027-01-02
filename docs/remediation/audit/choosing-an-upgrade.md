@@ -10,8 +10,8 @@ explains its rules. The rules here say what the agent does with these suggestion
 **What the agent does.** It uses one plan for the whole run, made from the first audit. It starts with
 updates that need no change in your code. It tries each step in a separate copy and compares it with the
 fix that your package manager offers, where there is one. A later audit checks what was fixed. It does not
-replace the plan without a reason. One part comes later: the steps that need a new runtime are taken from
-an audit on that runtime.
+replace the plan without a reason. The updates that need a new runtime come after it in the plan, and an
+audit on that runtime checks them.
 
 **Why.** Each new audit can suggest something different. Without one plan, later drafts could undo
 earlier ones.

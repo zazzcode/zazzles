@@ -485,7 +485,8 @@ See [which commands need migration](guides/saved-audits.md#compatibility) and
 
 ### What the Agent consumes
 
-The remediation Agent reads `findings.runtimes` and the companion's runtime baseline and plan
+The remediation Agent takes its pull requests from the plan, through [`audit query plan`](query.md#plan). It
+also reads `findings.runtimes` and the companion's runtime baseline and actions
 (`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
 recognizes. The inline lifecycle and schedule fields contain no `{path, sha256}` pairs.
 A project's `lockfile` and the manifest's `excluded_locks` carry target-relative paths, even

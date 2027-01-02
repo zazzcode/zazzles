@@ -44,7 +44,7 @@ line exists.
 
 | `runtime_layer.state` | Next step |
 |---|---|
-| `required` | Upgrade to the Audit target first and include changes required to run the application on it. |
+| `required` | Upgrade to the Audit target, in the place that the plan gives it, and include changes required to run the application on it. |
 | `floor_only` | Raise the stale declared floor only. A measured supported release verifies it. |
 | `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
 | `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
@@ -68,11 +68,12 @@ verify the selected line. The row stays `partial` with `review_gaps`. The strict
 check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
-Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base, or on the last of the drafts with the
+Audit's plan gives the order: the updates, then the runtime, then only what needs the new runtime. Each planned pull request
+stands on the one that the plan names as its `parent`. The first one stands on the original base, or on the last of the drafts with the
 [working tests](#make-the-tests-work-first) and the
 [removals](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses)
-when there is one.
+when there is one. An update that turns out to need the new runtime moves onto the runtime's draft.
+[What a draft stands on](../../agent/assets/remediate/references/stack.md#what-a-draft-stands-on)
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -221,12 +222,10 @@ jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/inta
 ```
 
 Both strict inspection examples retain the exit code with `set -e` enabled.
-For exit 0 or 2, read the JSON. The `coverage` rows give the candidate plan's
-actions and the recovery details. Override, `replace` and usage-based rows are
-only in Audit's digest rows (`digest.md` and `dependencies.jsonl`); read and
-apply them as [Apply a plan row](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
-says ([issue 478](https://github.com/zazzcode/zazzles/issues/478) tracks reading
-them in the Agent). Resolve or record holds before selecting a trial.
+For exit 0 or 2, read the JSON. The `coverage` rows give each project's reasons and the recovery details, and no plan. Save the
+plan of the first audit [in the project](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project), ask for
+the planned pull requests with [`audit query plan`](../audit/query.md#plan), and apply them as
+[Apply a plan row](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row) says. Resolve or record holds before selecting a trial.
 For exit 1 or an unexpected code, diagnose the error and repeat the inspection
 before using that capture.
 
@@ -263,8 +262,8 @@ has the full steps, also for a stack with a runtime upgrade.
 ## Prepare and inspect the trial
 
 Use the assessed baseline and any evidenced native preview to choose a trial.
-If an end-of-life runtime must change first, assess the maintained runtime
-before selecting subsequent package work. For this single-layer example,
+If a package needs the new runtime, assess that runtime
+before selecting the package work on top of it. For this single-layer example,
 prepare one isolated commit directly on the base and make its Git object
 available in the repository. Set `trial` to that full commit ID and
 `trial_checkout` to its clean checkout. Preserve resolver, runtime and test

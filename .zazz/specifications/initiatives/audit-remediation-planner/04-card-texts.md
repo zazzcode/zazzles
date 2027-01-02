@@ -3,7 +3,7 @@
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
 **Approved by the owner on 2026-12-31 at `489cf3a9d`. Review passes 5 and 6 then changed 14 passages, marked "Changed after the first approval". The owner
-approved these on 2027-01-01. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
+approved these on 2027-01-01, and on the same day the five passages for the [plans folder](../scan-remediation/00-plans-folder.md).** The build has these texts word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
 
@@ -24,7 +24,7 @@ removals need no word of the owner. How an override is proven, the look at a hig
 ## How to read it
 
 Each passage shows the text of today, copied from the card at `fb9db22e3`, then the proposed text, then why. Everything else in the cards stays.
-50 passages in 12 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+52 passages in 12 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
 
 ## What changed after the approval
 
@@ -43,12 +43,14 @@ Each passage shows the text of today, copied from the card at `fb9db22e3`, then 
 | [`python.md` 2](#pythonmd-2-the-place-of-the-full-lists) | It points to the one rule |
 | [`python.md` 3](#pythonmd-3-audit-after-the-new-python) | With a plan, the updates come before the new Python |
 | [`substitution.md` 1](#substitutionmd-1-a-replacement-and-the-runtime) | It waits for a new runtime only when it needs it |
+| [`SKILL.md` 4](#skillmd-4-save-the-plan), [`dependencies.md` 16](#dependenciesmd-16-save-the-plan-of-the-first-audit) | **New, for the plans folder.** The Agent saves the plan of its first audit in the project |
+| [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is), [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime), [`stack.md` 1](#stackmd-1-the-unit-table) | **Changed again, for the plans folder.** The Agent asks for the plan without the folder of the run, and the table has the errors of that question |
 | [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime) | **New.** How a Python or PHP fix is proven when the runtime stands on the updates. Without it the Agent would report such fixes as undecided |
 
 | Card, under `agent/assets/remediate/` | Passages |
 |---|---:|
-| [`SKILL.md`](#skillmd) | 3 |
-| [`references/dependencies.md`](#referencesdependenciesmd) | 15 |
+| [`SKILL.md`](#skillmd) | 4 |
+| [`references/dependencies.md`](#referencesdependenciesmd) | 16 |
 | [`references/recommendations.md`](#referencesrecommendationsmd) | 7 |
 | [`references/stack.md`](#referencesstackmd) | 8 |
 | [`references/runtimes.md`](#referencesruntimesmd) | 4 |
@@ -117,6 +119,25 @@ required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands
 ````
 
 **Why:** The Agent reads this list first, and it has to agree with the plan.
+
+### SKILL.md 4: Save the plan
+
+**New for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.** The approved text has one more sentence, on work that has begun. It
+points to a section that [04b-2](04b-plan-and-work-files.md#slices) adds, so it comes with that slice.
+
+**Today:**
+
+````text
+   command there, and keep its output folder.
+````
+
+**Proposed:**
+
+````text
+   command there, keep its output folder, and save its plan in the project.
+````
+
+**Why:** The Agent reads this list first.
 
 ## `references/dependencies.md`
 
@@ -246,6 +267,8 @@ original baseline as before.
 
 ### dependencies.md 7: Where the plan is
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
@@ -265,23 +288,26 @@ in these rows. Composer and Python projects have no rows; their plan is in
 **Proposed:**
 
 ````text
-Audit's plan is `remediation-plan.json`, for every package manager. The owner's page
-`remediation-plan.html` is drawn from the same file, so the owner finds each of your drafts there.
-Never take the plan from the page, from `digest.md` or from another file. Ask for it:
+Audit's plan is `remediation-plan.json`, for every package manager. [Run Audit](#run-audit) saves it in the
+project, in `.zazzles/plans/audit/` or the folder that `.zazzles/settings.yaml` names. The owner's page
+`remediation-plan.html` beside it is drawn from the same file, so the owner finds each of your drafts there.
+Never take the plan from the page, from `digest.md` or from another file. Ask for it from the project's root:
 
 ```sh
-./.zazzles/bin/audit query plan --bundle DIR
-./.zazzles/bin/audit query plan --bundle DIR --project FOLDER --unit ID
+./.zazzles/bin/audit query plan
+./.zazzles/bin/audit query plan --project FOLDER --unit ID
 ```
 
 The first command lists each project, its planned pull requests in their order, and the packages that
-stay open. The second gives one planned pull request with its steps, so read one at a time. Both first
-prove that the file is what Audit makes from this evidence. If they refuse, or a project has no order,
-[see here](recommendations.md#when-there-is-no-plan-to-follow). With a folder for each scope, use the one
-with `--scope all`. Each line is JSON and says in `kind` what it is:
+stay open. The second gives one planned pull request with its steps, so read one at a time. In a worktree
+for a draft, add `--target` with the checkout that has the plan. Both refuse a plan that was
+changed after it was saved. If they refuse, or a project has no order,
+[see here](recommendations.md#when-there-is-no-plan-to-follow).
+Each line is JSON and says in `kind` what it is:
 
 | `kind` | What to read in it |
 |---|---|
+| `source` | `run` names the audit that the plan came from. `proven` is always `false` here: `audit plan save` proved the plan before it saved it |
 | `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks to choose from. With any other shape there is nothing to choose: prepare every unit, and write no "Option B" and no "merge only one". `no_plan` says why there is no order |
 | `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
 | `runtime` | The new version of Node.js, Python or PHP for a unit of kind `runtime` |
@@ -293,7 +319,8 @@ with `--scope all`. Each line is JSON and says in `kind` what it is:
 A step's `source` names the record that it comes from. For npm, pnpm and Yarn that is
 its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
 notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
-`audit query deps --decision`. Composer and Python projects have no rows:
+`audit query deps --decision`. These two need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
+details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
 ````
@@ -555,6 +582,29 @@ Use each layer's own capture to check what it cleared and to find what is new.
 
 **Why:** The plan of a capture on the new runtime can have other units. The first plan keeps the places.
 
+### dependencies.md 16: Save the plan of the first audit
+
+**New for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.** It stands in "Run Audit", after the paragraph on `audit-after-1`.
+
+**Proposed:**
+
+`````text
+Then put the plan of this first audit into the project. The owner opens its page there, and a later
+session goes on from it:
+
+```sh
+./.zazzles/bin/audit plan save --bundle .zazzles/runs/audit-before --target .
+```
+
+Run it in the checkout in which the owner started you, not in a worktree for a draft. It prints the path of
+the page: tell it to the owner. Save the audit with `--scope all`, and never one of your
+`audit-after` folders: the plan would change under your work. If it says that the new plan is
+`remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan.
+Keep these files out of your drafts. The owner decides whether they go into Git.
+`````
+
+**Why:** The plan, its page and the progress need one place that a later session and the owner find.
+
 ## `references/recommendations.md`
 
 ### recommendations.md 1: What to keep
@@ -680,6 +730,8 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 ### recommendations.md 7: New section, before "Check the evaluated runtime"
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
@@ -695,8 +747,12 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 | What `audit query plan` says | Next step |
 |---|---|
-| `plan_absent` or `plan_not_proven` | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and ask again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and follow that plan. Keep the drafts that exist |
-| `missing` | The folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and follow that plan |
+| `plan_absent` | No plan was saved. [Run Audit](dependencies.md#run-audit) and save its plan |
+| `plan_not_usable` | `message` says what is wrong. If the plan was changed or is missing, run `audit plan save` again with the audit that it came from: that keeps the work file. If the work file has a mistake, correct it. Never delete it |
+| `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
+| `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
+| `audit plan save` says that no project has an order | Ask `./.zazzles/bin/audit query plan --bundle DIR`: `no_plan` of each project has the reason, and the rows below the next step |
+| `missing` | The audit folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and save that plan |
 | `no_plan`: `nothing_affected` | No package to upgrade |
 | `unknown_project`, `unknown_unit` or `usage` | Your call is wrong. The list has the folders and the IDs |
 | `no_plan`: `pins_without_order` | Use the `groups`, as above. Without them, take `fix.target` of each package in `findings.json` as the proposed target for its pin, and go on with the same five points |
@@ -720,6 +776,8 @@ why" when that card says not to start.
 
 ### stack.md 1: The unit table
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Today:**
 
 ````text
@@ -733,7 +791,7 @@ what is done, also the commit of step 0, so that another session can go on. Repe
 ````text
 what is done, also the commit of step 0, so that another session can go on. For upgrades, begin the
 table with [the plan's units](dependencies.md#apply-a-plan-row), one row for each: its project (`dir`, and the
-ecosystem where one folder has two), its ID, its parent, its steps, and the audit folder with the plan.
+ecosystem where one folder has two), its ID, its parent, its steps, and the audit that the plan came from.
 Repeat each unit's row in its draft PR body. You may split a unit that is
 too large: each part names the unit. Estimate from the steps, `relations` and the caller inventory. Aim for under
 50 counted files per unit where the prerequisites allow.

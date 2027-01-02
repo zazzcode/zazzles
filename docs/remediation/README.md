@@ -22,7 +22,7 @@ The two are fixed in different ways, so each has its own rules. The [shared rule
 apply to both.
 
 Audit also draws its [remediation plan as a page](../audit/guides/remediation-plan.md) for you to read.
-The agent does not work from that page yet.
+The agent saves that plan in your project, under `.zazzles/plans/audit/`, and works from it. So its pull requests are the ones on the page.
 
 ## From start to end
 
@@ -98,7 +98,7 @@ Each group follows the order in which things happen.
 | Rule | In short |
 |---|---|
 | [Make the tests work first](audit/before-an-upgrade.md#make-the-tests-work-first) | Working tests come before the first upgrade. |
-| [Upgrade an old runtime first](audit/before-an-upgrade.md#upgrade-an-old-runtime-first) | A runtime without security fixes is upgraded before the packages that depend on it. |
+| [Upgrade an old runtime](audit/before-an-upgrade.md#upgrade-an-old-runtime) | A runtime near or past its end of support is upgraded after the updates that run on today's version, and before the packages that need it. |
 | [Write down everything that a Python project installs](audit/before-an-upgrade.md#write-down-everything-that-a-python-project-installs) | Packages that no list names are written down, so that Audit can check them. |
 | [Follow one plan](audit/choosing-an-upgrade.md#follow-one-plan) | Audit's plan guides the work, and each step is tried before it is accepted. |
 | [Ask the publishers for their advisories](audit/choosing-an-upgrade.md#ask-the-publishers-for-their-advisories) | Every installed package is looked up at its publisher, because databases can be days behind. |

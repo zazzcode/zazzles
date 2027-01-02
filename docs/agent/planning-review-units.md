@@ -20,7 +20,7 @@ Before the first edit, the agent records a unit table. Each row is one draft:
 | Branch and parent | The draft's branch and the branch it builds on |
 | Prerequisites | What must land first, such as a runtime upgrade or a compatibility API |
 | Review areas | Runtime pins and CI, lock evidence, caller behavior, or documentation and configuration; one per unit where the prerequisites allow |
-| Estimated counted files | From Audit's runtime layer and actions, package relations and the caller inventory |
+| Estimated counted files | From the steps of Audit's plan, package relations and the caller inventory |
 | Checks | Clean install, focused behavior tests, the target's required checks and Audit scopes |
 | Planned exception | Only when a unit must exceed the limits below, with the reason |
 
@@ -30,13 +30,12 @@ dependency work keeps it in the work record: the agent's plan for the run, kept
 with its other run records and outside tracked files unless the target tracks
 plans. Each draft PR body repeats its row.
 
-The agent groups work by prerequisite. Independent changes become siblings on
-the original base. Dependent changes stack on their immediate parent. Missing or
+Audit's plan groups the dependency work: each planned pull request names the one that it stands on. Work that is not in the
+plan is grouped by prerequisite. Missing or
 broken tests come first. When they are more than a few files, or when siblings
 follow, they get a draft of their own and the other units build on it. A draft that
 removes packages that nothing uses comes next, and the other units then build on that one.
-A runtime prerequisite follows, with only the changes that depend on it stacked on
-top. A manifest and its lockfile stay together when separating them would leave
+The updates follow, then the runtime, and on it only the changes that need it. A manifest and its lockfile stay together when separating them would leave
 a head that cannot install.
 
 ## Keep each unit small while working

@@ -19,6 +19,8 @@ making changes, including both dependency scopes and their original advisory IDs
   `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
   or a newer line exists than the schedule lists. Otherwise cite the saved
   schedule's identity and age.
+- When the plan has a unit of kind `runtime`, and the state below is `none`, upgrade as for
+  `required`: the plan also upgrades a runtime whose support ends soon.
 - Act on `runtime_layer.state`. It reads the baseline's `current_basis` and
   measured releases (`observed`), so a declared floor never passes for the
   running release. An `eol` row bound by an exact or line declaration, in any
@@ -26,10 +28,10 @@ making changes, including both dependency scopes and their original advisory IDs
 
 | State | Next step |
 |---|---|
-| `required` | Upgrade to the Audit target first. |
+| `required` | Upgrade to the Audit target. |
 | `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
 | `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
-| `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. Plan package work on the base. |
+| `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. |
 
 - `recommended_below_locked_minimum` means a locked package requires a newer
   line than the maintained target. Check the blocking package and its runtime range.
@@ -104,9 +106,8 @@ This card is about runtimes. For packages, read
   Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
-  layer for affected work, after the [tests work](tests.md). Stack only Audit's
-  `dependent` actions on it and plan `independent` actions on the base, or on the
-  last of the [tests and removals drafts](stack.md#choose-review-units) when there is one. Include
+  layer for affected work, after the [tests work](tests.md). [One rule](stack.md#what-a-draft-stands-on)
+  says what each draft stands on. Include
   the minimum dependency or caller changes needed to build and run that layer. If compatibility requires intermediate
   steps, identify the blockers and keep the path to the maintained release explicit.
 - Investigate unknown versions, environments or support. If a dependency on

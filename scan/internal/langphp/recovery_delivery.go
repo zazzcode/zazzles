@@ -67,14 +67,6 @@ func depKey(d phpDep) string {
 	return spanKey(d.dep.Source.Span)
 }
 
-// Secret sources: a CSPRNG, or a predictable value. A value computed from a
-// secret keeps its source and strength. Bits change only for the modeled
-// transforms, and only on a copy of the secret.
-var (
-	csprngFunctions = map[string]bool{"random_bytes": true, "random_int": true, "openssl_random_pseudo_bytes": true}
-	weakFunctions   = map[string]bool{"uniqid": true, "mt_rand": true, "rand": true, "lcg_value": true, "microtime": true, "time": true}
-)
-
 // accountCall marks secret sources and records mail(), array spreads and
 // password digests on the result of one call.
 func (f *phpFlow) accountCall(n *sitter.Node, nodes []*sitter.Node, values []phpValue, v phpValue) phpValue {
@@ -89,12 +81,13 @@ func (f *phpFlow) accountCall(n *sitter.Node, nodes []*sitter.Node, values []php
 		if !f.builtin(name) {
 			return v
 		}
+		source, _ := analysispacks.PHPSecretSources.Get(name)
 		fresh := false
 		switch {
-		case csprngFunctions[name]:
-			v.secret = &phpSecret{source: f.module.evidence("secret_source", n), strength: analysis.SecretCSPRNG, bits: f.csprngBits(name, nodes)}
+		case source == analysispacks.PHPSecretBytes || source == analysispacks.PHPSecretInterval:
+			v.secret = &phpSecret{source: f.module.evidence("secret_source", n), strength: analysis.SecretCSPRNG, bits: f.csprngBits(source, nodes)}
 			fresh = true
-		case weakFunctions[name]:
+		case source == analysispacks.PHPSecretWeak:
 			v.secret = &phpSecret{source: f.module.evidence("secret_source", n), strength: analysis.SecretWeak, bits: -1}
 			fresh = true
 		case name == "mail":
@@ -184,15 +177,15 @@ func (f *phpFlow) digestEncoding(nodes []*sitter.Node, binary int) string {
 	return "hex"
 }
 
-func (f *phpFlow) csprngBits(name string, nodes []*sitter.Node) float64 {
-	switch name {
-	case "random_bytes", "openssl_random_pseudo_bytes":
+func (f *phpFlow) csprngBits(source analysispacks.PHPSecretSource, nodes []*sitter.Node) float64 {
+	switch source {
+	case analysispacks.PHPSecretBytes:
 		n, ok := literalInt(f.module, nthNode(nodes, 0))
 		if !ok || n < 0 {
 			return -1
 		}
 		return float64(8 * n)
-	case "random_int":
+	case analysispacks.PHPSecretInterval:
 		a, aok := literalInt(f.module, nthNode(nodes, 0))
 		b, bok := literalInt(f.module, nthNode(nodes, 1))
 		if !aok || !bok || b < a {

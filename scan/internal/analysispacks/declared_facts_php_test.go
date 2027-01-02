@@ -607,3 +607,37 @@ func TestPHPSymfonyRequestProperties(t *testing.T) {
 		}
 	}
 }
+
+func TestPHPAccountSourceLookup(t *testing.T) {
+	want := map[string]PHPSecretSource{
+		"random_bytes": PHPSecretBytes, "openssl_random_pseudo_bytes": PHPSecretBytes,
+		"random_int": PHPSecretInterval,
+		"uniqid":     PHPSecretWeak, "mt_rand": PHPSecretWeak, "rand": PHPSecretWeak,
+		"lcg_value": PHPSecretWeak, "microtime": PHPSecretWeak, "time": PHPSecretWeak,
+	}
+	if names := PHPSecretSources.Names(); len(names) != len(want) {
+		t.Fatalf("registered %q, want %d names", names, len(want))
+	}
+	for name, source := range want {
+		if got, ok := PHPSecretSources.Get(name); !ok || got != source || got == 0 {
+			t.Errorf("%q returned %v, %v, want %v, true", name, got, ok, source)
+		}
+	}
+	for _, name := range []string{"", "TIME", "\\rand", "random_ints", "mail", "md5"} {
+		if got, ok := PHPSecretSources.Get(name); ok || got != 0 {
+			t.Errorf("%q returned %v, %v, want a miss", name, got, ok)
+		}
+	}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range []string{"random_bytes", "random_int", "time", "other"} {
+			if _, ok := PHPSecretSources.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocs != 0 || hits != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocs, hits)
+	}
+}

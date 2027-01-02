@@ -104,6 +104,7 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/xss/NodeViewEngine":        4,
 		"php/account/PHPDigestCall":            6,
 		"php/account/PHPMailMethod":            10,
+		"php/account/PHPSecretSource":          9,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
 		"php/content_effect/PHPContentEffect":  6,

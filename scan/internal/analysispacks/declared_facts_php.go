@@ -831,6 +831,32 @@ var PHPMailMethods = declare(lang.PHP, accountFamilyName, map[string]PHPMailMeth
 	"context": PHPMailContent,
 })
 
+// PHPSecretSource selects the argument rule for a fresh account value.
+// Zero leaves the existing value handling in place.
+type PHPSecretSource uint8
+
+const (
+	// PHPSecretBytes takes a byte count.
+	PHPSecretBytes PHPSecretSource = iota + 1
+	// PHPSecretInterval takes two inclusive bounds.
+	PHPSecretInterval
+	// PHPSecretWeak leaves the count unknown.
+	PHPSecretWeak
+)
+
+// PHPSecretSources groups the two source choices under the same folded name.
+var PHPSecretSources = declare(lang.PHP, accountFamilyName, map[string]PHPSecretSource{
+	"random_bytes":                PHPSecretBytes,
+	"random_int":                  PHPSecretInterval,
+	"openssl_random_pseudo_bytes": PHPSecretBytes,
+	"uniqid":                      PHPSecretWeak,
+	"mt_rand":                     PHPSecretWeak,
+	"rand":                        PHPSecretWeak,
+	"lcg_value":                   PHPSecretWeak,
+	"microtime":                   PHPSecretWeak,
+	"time":                        PHPSecretWeak,
+})
+
 // PHPInvocationMethod is the zero-based position of a method in a callable object search.
 type PHPInvocationMethod uint8
 

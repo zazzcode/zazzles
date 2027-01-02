@@ -1,6 +1,6 @@
 # Dependency audit digest
 
-`zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `15`
+`zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `16`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 

@@ -146,7 +146,7 @@ A Python projection records `line`, `tested`, `status`, recommendation `changes`
 `blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
 `projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
 and the three-line bound. The second is also a limit for Node.js and PHP. The current package assessment
-stays on its recorded environment. See the
+stays on the Python that the project has. See the
 [selection and impact rules](rules/runtime.md#runtime-target).
 
 ## Next steps and schedule
@@ -159,8 +159,8 @@ names the one with the fewest, with `affected_release:<advisories>` or
 release, or that only deprecated releases clear it, since a deprecated release is never named. Its reason ends in `_deprecated` when only deprecated releases clear or the newest release
 is deprecated. See [reason codes](rules/reasons.md). A `parent-upgrade` step names the lowest parent release
 whose declaration admits a clearing version, and its reason names that version. [With an upgrade](rules/runtime.md#runtime-target) of Node.js or PHP, Audit evaluates the
-recommendations on the target line and starts the plan with a `runtime-upgrade` action. Python keeps its binding and evaluates
-targets through projections. Evaluator version 11
+recommendations on the target line and starts the plan with a `runtime-upgrade` action. Python is assessed on the version that the project has, and
+targets are evaluated through projections. Evaluator version 11
 saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
 fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
 rows for the current line, the limits `recommended_below_locked_minimum` and
@@ -187,6 +187,10 @@ cleared. It also adds the reason `dependency_too_new` and `actions[].undated_dep
 versions is held like one that is itself too new. `candidates[].release_age.new_packages_unchecked` says where
 overrides turn that check off. A version 13 bundle needs `ingest --raw --reevaluate`.
 
+Evaluator version 16 adds no field. It assesses a Python project with a lockfile [on the version that the project has](rules/runtime.md#python-projection),
+so the counts agree with the steps, and one copy of a package gets one release. `runtime.projections` is absent when the plan needs no other Python line.
+A version 15 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
@@ -202,6 +206,7 @@ adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-gr
 | `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
 | `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
 | `next_steps[].reason: dependency_too_new:<name> <version> <published>` | The lowest clearing release needs this new package, and no version that fits is old enough yet; this one is old enough first |
+| `plan.remaining[].reason: not_installed_on:<runtime>`, `not_assessed_for:<runtime>`, `not_assessed`, `not_planned:<input>` | Python and PHP: a vulnerable locked package that the plan neither clears nor has another reason for. In this order: the lockfile installs it only on another Python, the evaluation did not reach its copy for that runtime, it did not reach it and no runtime is known or named, and the evaluation reached it but made no step for that input, such as a `Pipfile.lock`. When a project has several inputs, the input follows the runtime in parentheses. When the Python of the plan installs the package, `not_installed_on` ends with ", but on Python 3.11" and `not_assessed_for` with ", and Python 3.11 installs it". The entry has no selectors, and a step only when the plan moves the package on that Python: `upgrade-blocked`, with the target |
 | `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
 
 ## Combined plan

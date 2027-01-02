@@ -837,6 +837,7 @@ building:
   dependent.
 - **Python needs a bound version for the exception.** Audit knows that a Python fix needs a newer line only when the lockfile binds one
   version, as `==3.12.4` does. Without that, a Python with enough support gets no upgrade for a fix. That is as before.
+  Since [13-3](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts) a known version of the project is enough.
 - **A sentence more** in the reports: "No supported version line has longer support, so the plan has no upgrade."
 - **The Agent refused the key `reports`,** which Audit reads since it exists. It now accepts `reports` and `runtime`, with the one list of
   keys that Audit has.
@@ -858,7 +859,7 @@ the cleared copies and those left open are the same. Each new run replays to its
 - **No report is silent about an ended runtime.** With the upgrade in the plan, the same place says "The plan has the upgrade to 24.x."
 - **A Python line that is not due is projected on itself,** whether it ends within a year or later. So the plan keeps the updates in
   order. Before the slice a line with more than a year of support had no ordered plan, and now it has one when a lockfile gives
-  recommendations. Pinned packages still have none.
+  recommendations. Pinned packages still have none. 13-3 took this projection out: the first check now knows the version.
 - **`projection_lines_bounded`** comes from one function for all runtimes.
 - **Only two keys take a number** in the settings.
 
@@ -883,7 +884,7 @@ the cleared copies and those left open are the same. Each new run replays to its
   a right step. With `requires-python = "==3.12.4"` in the lockfile the counts are right.
 - **Two releases for one package.** Today's result and the projection can choose different ones. The record then has no plan, with the
   reason `plan_not_placed`. It needs a later release that states no `Requires-Python`, and no real project is known to meet it.
-- Both are [requirements of 13-3](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts), and the code here stays as it is.
+- **Both are repaired with [13-3](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts)** on 2027-01-01.
 - **An ended Node whose only vulnerable package is an extraneous entry of the lockfile** gets no upgrade. The digest says that Audit found no
   order, and the record says `nothing_affected`.
 

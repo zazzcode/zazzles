@@ -306,8 +306,9 @@ func TestPythonPlanBeforeTheUpgradeIsDue(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			ended, _ := run(t, "3.9.18", tc.advisories, tc.needs)
-			want := updates(t, ended, "projected", "runtime-upgrade")
-			if len(want) != tc.steps {
+			// Each fix runs on 3.9 too, so none has to wait for the upgrade.
+			want := updates(t, ended, "", "")
+			if len(want) != tc.steps || ended.Plan.Actions[0].Action != "runtime-upgrade" {
 				t.Fatalf("the ended line has %q", want)
 			}
 			for version, status := range map[string]string{"3.11.4": "ending", "3.12.4": "supported", "3.13.1": "supported"} {
@@ -350,6 +351,15 @@ func TestBoundedRuntimeLinesSaySo(t *testing.T) {
 	}
 	if b := php("^8.5"); b.Recommended != "8.5.x" || slices.Contains(b.Limits, limit) {
 		t.Errorf("a fix for 8.5: %s, limits %v", b.Recommended, b.Limits)
+	}
+	python := func(requires string) *facts.RuntimeBaseline {
+		return baselineOf(t, lockedPythonRun(t, "uv.lock", "3.11.4", ">=3.9", []lockedPackage{
+			{"dunlin", "1.0.0", "1.0.1", "7.5", map[string]string{"1.0.0": "", "1.0.1": requires}},
+			{"kestrel", "1.0.0", "2.0.0", "5.0", map[string]string{"1.0.0": "", "2.0.0": ">=3.9"}}}))
+	}
+	// Python 3.12 to 3.14 are tried, and none of them runs the fix. So no upgrade is planned.
+	if b := python(">=3.15"); b.Upgrade != "" || len(b.Projections) != 0 || !slices.Contains(b.Limits, limit) {
+		t.Errorf("a fix for Python 3.15: upgrade %q, projections %+v, limits %v", b.Upgrade, b.Projections, b.Limits)
 	}
 	// Node has two lines, so none is left untried.
 	_, out := eolRun(t, lifecycleTime, ">=99", map[string]string{".nvmrc": "18.19.0\n"})

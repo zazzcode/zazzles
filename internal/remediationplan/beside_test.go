@@ -58,12 +58,45 @@ func forkOfFive(t *testing.T) (Project, Beside) {
 		openCopy{"gray", "unknown", []string{PlaceOptionA, PlaceOptionB}}, openCopy{"pale", "low", nil})
 }
 
-// kept is the project without what stands beside it: the plan that no value of Beside may change.
+// kept is the project without what stands beside it and without the counts of what it clears: the plan that no
+// value of Beside may change.
 func kept(t *testing.T, p Project) string {
 	t.Helper()
 	p.Beside = nil
+	p.Ends, p.Parts, p.Steps = slices.Clone(p.Ends), slices.Clone(p.Parts), slices.Clone(p.Steps)
+	for _, c := range countsOf(&p) {
+		*c = Count{}
+	}
 	p.Open = slices.DeleteFunc(slices.Clone(p.Open), func(o Open) bool { return o.Reason == ReasonBesideNotBalanced })
 	return inJSON(t, p)
+}
+
+// countsOf are the counts of what a plan clears: at its ends, in its parts and of its steps.
+func countsOf(p *Project) []*Count {
+	var out []*Count
+	for i := range p.Ends {
+		out = append(out, &p.Ends[i].Cleared)
+	}
+	for i := range p.Parts {
+		out = append(out, &p.Parts[i].Clears, &p.Parts[i].ForcedClears)
+	}
+	for i := range p.Steps {
+		out = append(out, &p.Steps[i].Clears)
+	}
+	return out
+}
+
+// valuesOf are the numbers of those counts, -1 for one that is not known.
+func valuesOf(p Project) []int {
+	var out []int
+	for _, c := range countsOf(&p) {
+		if c.Value == nil {
+			out = append(out, -1)
+		} else {
+			out = append(out, *c.Value)
+		}
+	}
+	return out
 }
 
 // clone copies a value, so that a case changes only its own.
@@ -154,6 +187,12 @@ func TestBesideAddsUp(t *testing.T) {
 			}{func(b *Beside) { *b.Severity[i].Of(severity)++ }, fmt.Sprintf("severity: the numbers at %s add up to %d", row.At, row.Total()+1)}
 		}
 	}
+	// Here the numbers still add up, so the counts of the plan stay.
+	addsUp := []string{"a release of no step", "a release of another place", "a runtime that nobody plans", "pins beside an order",
+		"a severity that is no word", "a way that is no word", "a state that is no word", "a status of the suggested line that is no word",
+		"a status of the fallback line that is no word", "a list that was not made", "a list deeper that was not made",
+		"an exploited one without a state", "an exploited one with a state where the plan does not end",
+		"an exploited one with its states in another order", "an end of support that is no day"}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			changed := clone(t, sound)
@@ -162,6 +201,17 @@ func TestBesideAddsUp(t *testing.T) {
 			got := r.Projects[0]
 			if got.Beside != nil || kept(t, got) != kept(t, p) {
 				t.Errorf("the project has %+v beside it, or lost a part of its plan", got.Beside)
+			}
+			counts := valuesOf(got)
+			if slices.Contains(addsUp, name) {
+				if !slices.Equal(counts, valuesOf(p)) {
+					t.Errorf("the plan clears %d, want %d", counts, valuesOf(p))
+				}
+			} else if slices.Max(counts[:len(got.Ends)]) >= 0 || slices.ContainsFunc(got.Steps, func(s Step) bool { return s.Clears.Value != nil }) {
+				t.Errorf("the numbers do not add up, and the plan clears %d", counts)
+			}
+			if err := got.checkAgainst(buildProject(got.input())); err != nil {
+				t.Errorf("the record is refused: %v", err)
 			}
 			last := got.Open[len(got.Open)-1]
 			if len(got.Open) != len(p.Open)+1 || last.About != "beside" || last.Reason != ReasonBesideNotBalanced ||
@@ -287,11 +337,12 @@ func TestRefusedValuesShareNoList(t *testing.T) {
 	}
 }
 
-// What stands beside a plan changes no place, unit, order or count of it, whether it fits or not.
+// What stands beside a plan changes no place, unit or order of it, whether it fits or not. It changes no count
+// when it fits.
 func TestBesideChangesNoPlan(t *testing.T) {
 	for _, name := range handRecords {
 		for _, p := range rebuilt(t, name).Projects {
-			before := inJSON(t, p)
+			before, plan := inJSON(t, p), kept(t, p)
 			var copies []openCopy
 			for i := range *p.Affected.Value {
 				c := openCopy{name: fmt.Sprint("copy ", i), severity: Severities[i%len(Severities)]}
@@ -310,9 +361,12 @@ func TestBesideChangesNoPlan(t *testing.T) {
 			broken := clone(t, fits)
 			broken.Severity[0].Low++
 			for _, after := range []Project{got, p.WithBeside(broken)} {
-				if kept(t, after) != before {
-					t.Errorf("%s, %s: the plan has changed\nbefore %s\nafter  %s", name, p.Dir, before, kept(t, after))
+				if kept(t, after) != plan {
+					t.Errorf("%s, %s: the plan has changed\nbefore %s\nafter  %s", name, p.Dir, plan, kept(t, after))
 				}
+			}
+			if !slices.Equal(valuesOf(got), valuesOf(p)) {
+				t.Errorf("%s, %s: the counts have changed from %d to %d", name, p.Dir, valuesOf(p), valuesOf(got))
 			}
 			if inJSON(t, p) != before {
 				t.Errorf("%s, %s: the caller's project has changed", name, p.Dir)

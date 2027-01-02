@@ -139,10 +139,10 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 	lifecycleTime = time.Date(2032, 6, 1, 0, 0, 0, 0, time.UTC)
 	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil),
 		withPythonFiles(t, map[string]string{".python-version": "3.16\n"}))
-	entry, projection := projectionOf(t, out)
+	entry := readRecommendationCompanion(t, out).Candidates[0]
 	b := entry.Runtime
-	if b.Current != "3.16" || b.CurrentStatus != "ending" || b.Recommended != "" || b.Upgrade != "" || projection.Line != "3.16" {
-		t.Fatalf("want a diagnostic projection of the ending, bound line: %+v", b)
+	if b.Current != "3.16" || b.CurrentStatus != "ending" || b.Recommended != "" || b.Upgrade != "" || len(b.Projections) != 0 {
+		t.Fatalf("want the ending, bound line and no other one: %+v", b)
 	}
 	if !slices.Contains(b.Limits, "no_line_with_longer_support") {
 		t.Errorf("no explanation for the missing target in %v", b.Limits)

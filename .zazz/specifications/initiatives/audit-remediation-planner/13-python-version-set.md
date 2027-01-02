@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · a branch for each slice, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started; 13-4 built on 2026-12-30 and repaired after two reviews; 13-5 built on 2026-12-30 and repaired after two reviews. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 built on 2027-01-01, decided by the lead and not yet seen by the owner; 13-4 built on 2026-12-30 and repaired after two reviews; 13-5 built on 2026-12-30 and repaired after two reviews. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -286,7 +286,30 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
   projection on today's line, and the counts from a check without a known version. So the page can say "Fixes 0 of 2" beside a right step.
 - **On every Python, one package has one release in the plan.** Today the first check and the projection can choose two, and then the record has no plan
   (`plan_not_placed`).
-- **The direction of the reviewer, not built:** bind today's version in the first check. Then there is one evaluation, and nothing to merge.
+- **The direction of the reviewer:** bind today's version in the first check. Then there is one evaluation, and nothing to merge.
+
+**Built on 2027-01-01.** The lead decided it while the owner was away; the owner has not seen it yet.
+
+- **The first check knows today's Python.** `pythonOfProject` puts the version of the runtime baseline into the environment in which a lockfile is read. One release stands for
+  itself. Each other value, such as `3.12` or the floor of `>=3.9`, stands for its whole line, as in the projection. A release that the lockfile names stays when the project
+  names only its line, because it says more. An unknown version, or two that disagree, changes nothing.
+- **The projection of a line on itself is gone.** It was the second source. Steps, `covered`, `remaining`, `cleared` and the severity come from the first check, and
+  `runtime.projections` is absent unless the plan needs another line.
+- **One copy, one release.** The projection adds an action only for a copy that no action of today moves.
+- **It holds for an ended Python too.** A fix that states `>=3.9` is then a step before the upgrade from 3.9, and it counts. Before, it waited for the upgrade.
+- **Only lockfiles.** Pinned files keep the Python on which pip-audit ran, so 13-1 and 13-2 give the answers of before.
+- **A package counts once.** The plan's list has copies by place, and two lockfiles give two places. A package is fixed when a copy of it is covered and no copy of it stays open.
+  The severity and the open list count the same packages. The rule is for every project that counts packages.
+- **What was not assessed stays open and has its name.** A lockfile has packages that today's Python does not install. Each vulnerable one that the plan neither covers nor names
+  gets an entry in `plan.remaining`, with a reason. "Not installed on Python 3.12" stands there only when the lockfile and the project file prove it. Otherwise the plan says what
+  is known: "Audit did not assess it for Python 3.12". PHP projects follow the same rule.
+  When the plan changes Python and the new one installs the package, the entry says so: "Not installed on Python 3.9, but on Python 3.11", or "Audit did not assess it for Python 3.9, and
+  Python 3.11 installs it". If a step of the plan moves the package
+  there, the entry names that step as the way, and says that it is blocked until Python is changed.
+- **Numbers that do not add up are not printed.** When the severity, the open list and the count of fixes disagree, the record has no count of fixes at all. Before, only the
+  severity and the open list went away, and the headline kept its number. This is for every project with a plan.
+- **More upgrades for a fix.** The exception of [03f](03f-runtime-sources.md), an upgrade because a step needs it, worked for Python only with `==3.12.4` in the lockfile.
+  Row 13a asks for the same result with `>=3.9`, so it now works for every known version.
 
 ### What the build showed
 
@@ -340,6 +363,28 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 - **The search does not remember choices that failed.** Of 400,000 small made-up projects none got another status and none came near the limit (130 tries at most). Of 40,000 larger
   ones, with up to 8 pins and 12 packages, one reached the 5,000 tries and got "not known" where the memory gave an answer.
 
+### Known after the build of 13-3
+
+- **With an upgrade in the plan, the record still counts only what is fixed before it.** So `python-eol-plan` on 3.9 says 1 of 3, and two steps wait for the upgrade. D-7 asks for
+  agreement on a Python that is not due. The page says on which version the count was made.
+- **A copy that a step of today moves stays there.** When that release leaves an advisory open and a later release on the newer Python would fix it, the plan does not name the later
+  one. The package stays in the open list. The next audit, on the new Python, finds it.
+- **Locked releases that refuse today's own Python** were blockers of the projection on itself. `report.html` listed them there, and on a Python that is not due it no longer does.
+  They were never in the plan or on its page.
+- **The warning about missing wheels** is no longer given on a Python without an upgrade. It spoke of a line that the plan did not propose.
+- **`Pipfile.lock` still gives no steps,** because it does not say which package brought in which. Its packages are now judged on today's Python as well.
+- **The samples in `docs/samples/` were not made again.** They are runs of evaluator 15, and none has a Python lockfile.
+- No real project with a Python lockfile was run. All cases are made up.
+
+### Known after the first review of 13-3
+
+- **Two lockfiles counted one package twice.** With a package that has no fix, the page said "Fixes all 2". The repair is the two rules above: the unit, and the check.
+- **A project whose only vulnerable packages were not assessed still has no plan.** Then the page has no open list. It says that the data was not enough, as before.
+- **An extra can hide the reason.** The reader does not know what an extra brings in. So when the project asks for one, a package is "not installed" only by its own condition,
+  and otherwise "not assessed".
+- **Beside a `Pipfile.lock`, a second lockfile's fixes no longer count.** The `Pipfile.lock` keeps the vulnerable version, and Audit has no step for it. Before, the page said that all was fixed.
+- **Each package has one entry, also when two lockfiles keep it open.** The entry shows the reason of one place, the first with a next step.
+
 ### Known after the third review of 13-2
 
 - **When the nearest release of a pin that has to move is too young, the set takes a later one, and no step says so.** It says only which range the pin has to meet. The schema
@@ -391,6 +436,9 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 | `constraintLimits` in `audit/cli/manifest.go` | Whether a project has flat Python inputs | Only requirements files can name another file as a constraint. It reads the inputs that the run has, and lockfiles have no such line |
 | `readPinSets` in `audit/cli/pin_set.go` | Whether files are one environment | It is inside the check for flat Python inputs above. Only these state versions in several files without saying which are installed together. The record has the packages and the files in `apart`, without a language. The search takes one file or several and asks for no name |
 | `beside.set` in the plan's record, a field that only a project with `pin_set` has | Whether it is there | The planner and the page read a set of versions, not a language. A test gives the same project another language and gets the same plan |
+| `pythonOfProject` in `audit/cli`, called in the case for `python` that exists, and only for a lockfile (`run.PythonLock`) | Which Python a lockfile is read on | A Python lockfile can hold packages for several Pythons, and conditions decide which are installed. Node and PHP set their version in their own readers. Pins were selected by pip-audit on its own Python, so another one would contradict what it found |
+| `NotOnPython` in `audit/internal/parse/python` | Which locked packages only another Python installs | The conditions of a Python lockfile are read in the Python package. The call stands in the Python case that exists. The shared function gets a reason for a place and knows no language |
+| `NameTheRest` in `audit/internal/facts`, called for Python and PHP | Nothing. It asks no name | npm, pnpm and Yarn count copies and have their own rows. Each open copy is in them already |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.
 
@@ -402,13 +450,13 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-2, the plan and the page | `planner-python-set-page` | 38 counted, 15 fixtures, 2 mirrors | 13-1, 03c, 03d-1 | One planned pull request for each found set |
 | 13-4, files that are not installed together | `planner-python-entry-files` | 29 counted, 1 fixture, 2 mirrors | 13-2, issue 988 | The new run of `vuln-django-play-plus` has a set; one file gives the answer of before |
 | 13-5, a file that another one names with `-c` | `planner-python-constraint-files` | 14 counted | 13-4 | The example above gives the advisories of both files; no saved run changes |
-| 13-3, one evaluation | — | not estimated; about 6 files of code, 10 tests and the saved bundle `python-eol-plan` | 13-2, a go for the tests and for a new evaluator number | Rows 13a and 13b |
+| 13-3, one evaluation | `python-lockfile-counts` | 31 counted, 49 fixtures, 1 mirror | 13-2, the lead's go of 2027-01-01 for the tests and for evaluator 16 | Rows 13a and 13b |
 
 | Slice | Files |
 |---|---|
 | 13-1 | New: `audit/internal/pythonset/` (`search.go`, `candidates.go`, `demands.go`, `explain.go`), `audit/internal/freshness/python_set.go`, `audit/internal/model/pin_set.go`, `audit/cli/pin_set.go`, tests, `audit/testdata/python-set/`. Changed: `freshness/candidates.go`, `candidate_registries.go`, `target_requirements.go` (each release is requested once in a run), `registry.go` (the new address), `facts/candidate_advisories.go`, `model/findings.go`, `cli/target_needs.go`, four commands that drop `pin_set` where they drop `requires_moves`, the schemas of the findings and of the inputs, the rules and the findings guide |
 | 13-2 | New: `audit/internal/plansteps/pin_set.go`, `internal/planpage/set.go`, tests. Changed: `plansteps/pins.go`, `found.go`, `plansteps.go`, `beside.go` · `audit/cli/plan_output.go`, `pin_set.go`, `recommendation_runtime.go`, `runtime_notes.go` · `freshness/runtime_target.go` · `model/pin_set.go`, `pythonset/search.go`, `explain.go` (the lines of a pin) · `internal/remediationplan/beside.go`, `record.go` · `internal/planpage/words.go`, `path.go`, `rows.go`, `stack.go`, `stays.go`, `view.go`, `page.html` · `audit/internal/digest/outcome.go` (the digest names the plan) · the schemas of the plan and of the findings · the guides |
-| 13-3 | `audit/cli/recommendation_inputs.go`, `recommendation_python_projection.go`, the evaluator's number, the saved bundle `python-eol-plan`, the tests of the Agent's intake |
+| 13-3 | New: `audit/cli/python_today_test.go`. Changed: `audit/cli/recommendation_inputs.go`, `recommendation_python_projection.go`, a comment in `facts/candidate_types.go`, one sentence of the schema of `remediation.json`, `runtime.md`, `candidate-data.md`, and [the tests and saved files](#existing-tests-and-saved-outputs-that-change). After its first review, new: `audit/internal/facts/recommendation_rest.go`, `parse/python/not_installed.go`, `audit/cli/python_open_test.go`. Changed: `plansteps/actions.go`, `beside.go`, `found.go`, `model/reason_text.go`, `internal/remediationplan/beside.go` |
 | 13-4 | New: `audit/internal/pythonset/files.go`, `apart_test.go`, `random_files_test.go`, `audit/cli/pin_apart_test.go`, `internal/planpage/apart_test.go`, `audit/internal/plansteps/pin_apart_test.go`. Changed: the other files of `pythonset`, `audit/cli/pin_set.go`, `model/pin_set.go`, `plansteps/pin_set.go`, `internal/remediationplan/beside.go`, `internal/planpage/set.go`, `words.go`, `path.go`, `rows.go`, `stays.go`, `warnings.go`, the schemas of the plan and of the findings, the guides |
 | 13-5 | New: `audit/internal/run/python_inputs_test.go`, `audit/cli/constraint_inputs_test.go`. Changed: `audit/internal/run/python.go`, `audit/internal/model/coverage_limits.go` and its test, `audit/cli/manifest.go`, `pin_set.go`, `pin_apart_test.go`, one sentence in `internal/planpage/words.go`, `ecosystems.md`, `evidence.md`, the guide of the plan, the Python audit's specification |
 
@@ -435,6 +483,17 @@ have a part in a failure, are most of the difference.
 | `TestFilesThatAreNotInstalledTogether` in the same file | 13-5 | Only the sentence about the other files, after the third review of 13-4 |
 | `TestNotChecked` in `audit/internal/model/coverage_limits_test.go` | 13-5 | One row more, for the new limit. The other rows and their order are the same |
 | All other tests and all saved outputs | 13-5 | None changes |
+| `TestRuntimeTargetPythonSameLine` in `audit/cli` | 13-3 | Before: one projection, on 3.16 itself. Now none. The three updates without an upgrade stay |
+| `TestPythonPlanBeforeTheUpgradeIsDue` | 13-3 | On the ended 3.9 the fixes that state `>=3.9` waited for the upgrade. Now they come before it. That every line has the same updates stays, and the upgrade is still checked |
+| `TestPythonProjectionPartialProvider` | 13-3 | Two limits more: the projection finds `action_evidence_incomplete` and `inconclusive_search`, and today's check has neither any more |
+| `TestOneRuntimeTargetInEveryView`, row "python, not due" | 13-3 | On 3.11.4 `zz-tool` needs 3.13, so that project now has the upgrade. It is a row of its own. The row "not due" has releases that run on 3.11 |
+| `python-eol-plan` in `audit/testdata/agent-intake/`, `runtime/ordering/python-eol-plan.base.json` and `internal/planpage/testdata/records/python-eol-plan.json` | 13-3 | For `zz-web` and `zz-tool`: `runtime_unbound` → `runtime_incompatible` with the range, `unknown` → `none-available`, and `candidates` `partial` → `computed`. The plan's actions are the same. In the page's record the two open packages name the Python that they need, and the search is `complete` |
+| The evaluator's number, 15 → 16, and the hashes that follow from it | 13-3 | `schema_test.go`, `runtime_query_test.go`, `evaluator_fallback_test.go`; the other runs in `agent-intake/`, `recommendations/bundle`, `remediation-plan/` with `expected/7/`, `query/two-controllers`, `compare/golden`, `pre19/copier-refs.json`, two READMEs |
+| `digest.md` of `DVWA`, `ThreatByte` and `node-ordering` in `remediation-plan/` | 13-3 | They lose the order of the steps and name `remediation-plan.html` instead, and the sentence about the runtime is the one of 03f. The code before 13-3 already writes them so. Nobody had saved them again, and no test compares them |
+| `raw/run.json` of `DVWA` and `ThreatByte` in the same folder | 13-3 | `reevaluated_from.lifecycle_algorithm` is gone. It is written only when the saved run had an older rule for support dates, and these two no longer do |
+| `TestBesideAddsUp` and `TestBesideChangesNoPlan` in `internal/remediationplan` | 13-3, review 1 | Values that do not fit changed no count of the plan. Now the counts of fixes go when the numbers do not add up. They stay for every other mistake, and the steps stay always |
+| `TestBoundedRuntimeLinesSaySo` in `audit/cli` | 13-3, review 1 | A Python case more |
+| All other tests and all saved outputs | 13-3 | None changes |
 
 Saved bundles of today have no `pin_set`, so their findings and plans keep their bytes, apart from that number.
 
@@ -465,8 +524,8 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
 | 11a | 13-2 | A package counts as fixed only when its new release was compared and is clear | `TestASetSaysWhatWasCompared`, and an own check of the saved runs |
 | 12 | 13-2 | Each statement of [D-5](#d-5--what-the-plan-shows) stands for its case and for no other | `TestWhatThePageSaysOfASet` |
 | 13 | 13-2 | A record without `pin_set` gives the page of before | The saved records |
-| 13a | 13-3 | With a lockfile and a Python that is not due, the counts, the open list and the severity agree with the steps. They are the same with `>=3.9` and with `==3.12.4` in `requires-python` | A table test on `python-eol-plan` |
-| 13b | 13-3 | A fix that needs `>=3.9` and a later release that states nothing give one step for the package | The same test, on Python 3.12 and on 3.9 |
+| 13a | 13-3 | With a lockfile and a Python that is not due, the counts, the open list and the severity agree with the steps. They are the same with `>=3.9` and with `==3.12.4` in `requires-python` | `TestPythonPlanOfBothRanges` on `python-eol-plan`; `TestPythonCountsAgreeWithTheSteps` with uv, Poetry, PDM and `pylock.toml`; `TestPackageOfTwoLockfilesCountsOnce`; `TestUnassessedPythonPackageStaysOpen`, `TestUnassessedPHPPackageStaysOpen`; `TestNoNumberIsFixedWhenTheSumsDidNotHold` |
+| 13b | 13-3 | A fix that needs `>=3.9` and a later release that states nothing give one step for the package | `TestPythonPlanHasOneReleaseOfAPackage`, on 3.12, on 3.9, on a line, on a lowest version and on an unknown one, with the same four lockfiles |
 | 14 | 13-2 | The project's own pip, on the project's Python, installs each sample's set in a container | The lead runs it once, by hand |
 | 15 | 13-4 | The answer holds in each file with a change, `none` is said exactly when trying all combinations finds nothing, and no left-out fix could be added in any file. Each line that keeps a vulnerable version beside a change of it is named. The order and the names of the files change nothing | `TestFindApartAgainstAllCombinations`, with conditions, extras, constraints and shared lines |
 | 16 | 13-4 | One file, or files without a clash, give the answer of before | 600,000 made-up projects, compared once by hand with the search of 13-1. 15 of them, all with a limit of a few tries, name a reason that was missing; the tests of 13-1 |

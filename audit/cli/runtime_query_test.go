@@ -183,12 +183,12 @@ func TestReevaluateMigrationIntoNewFolder(t *testing.T) {
 	if err := json.Unmarshal(get(t, filepath.Join(migrated, "raw", "run.json")), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || recommendationEvaluator != 15 ||
+	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || recommendationEvaluator != 16 ||
 		m.ReevaluatedFrom == nil {
 		t.Fatalf("migrated run.json: evaluator %v, reevaluated from %+v", m.CandidateEvaluationVersion, m.ReevaluatedFrom)
 	}
 	companion := companionDocument(t, migrated)
-	if v, _ := companion["candidate_evaluation_version"].(float64); v != 15 {
+	if v, _ := companion["candidate_evaluation_version"].(float64); v != 16 {
 		t.Fatalf("migrated companion evaluator %v", companion["candidate_evaluation_version"])
 	}
 	queryOK(t, "validate", "--bundle", migrated)

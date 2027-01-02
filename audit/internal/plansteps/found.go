@@ -245,8 +245,15 @@ func keyOf(record *facts.RecordKey, name, version string) facts.RecordKey {
 	return facts.RecordKey{Name: name, Version: version}
 }
 
+// samePackage says whether two keys name one installed version, by the rule that counts the affected packages.
+func (s Source) samePackage(a, b facts.RecordKey) bool {
+	return a.Name == b.Name && s.sameVersion(a.Version, b.Version)
+}
+
 func (b *shown) finding(key facts.RecordKey) *FoundPackage {
-	i := slices.IndexFunc(b.Packages, func(p FoundPackage) bool { return p.Name == key.Name && p.Version == key.Version })
+	i := slices.IndexFunc(b.Packages, func(p FoundPackage) bool {
+		return b.samePackage(key, facts.RecordKey{Name: p.Name, Version: p.Version})
+	})
 	if i < 0 {
 		return nil
 	}

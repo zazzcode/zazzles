@@ -253,6 +253,17 @@ func changed(t *testing.T, r plan.Record, change func(*plan.Beside)) plan.Record
 	return r
 }
 
+// withoutSums puts numbers beside each plan that do not add up.
+func withoutSums(r plan.Record) plan.Record {
+	r.Projects = slices.Clone(r.Projects)
+	for i, p := range r.Projects {
+		p.Beside = nil
+		b := plan.Beside{Severity: []plan.SeverityRow{{At: plan.AtToday, High: 999}}}
+		r.Projects[i] = p.WithBeside(b)
+	}
+	return r
+}
+
 // The made-up plans, one for each state that no sample shows.
 func noLines(t *testing.T) plan.Record {
 	in := madeProject("bakery", madeStep("flour", noLine), madeStep("yeast", noLine))
@@ -345,6 +356,9 @@ func everyPage(t *testing.T) map[string]plan.Record {
 	}
 	for _, status := range []string{plan.StatusSupported, plan.StatusEnding, plan.StatusEOL} {
 		out["made-runtime-of-today-"+status] = runtimeOfToday(t, status)
+	}
+	for name, r := range map[string]plan.Record{"stack": richStack(t), "fork": richFork(t), "fork-with-values": forkWithValues(t)} {
+		out["made-sums-did-not-hold-"+name] = withoutSums(r)
 	}
 	for _, name := range slices.Concat(sampleNames, handNames) {
 		out[name] = saved(t, name)

@@ -1,5 +1,5 @@
 {
- "candidate_evaluation_version": 15,
+ "candidate_evaluation_version": 16,
  "candidates": [
   {
    "advisory_sources": [
@@ -44,7 +44,7 @@
     },
     {
      "location": "uv.lock#zz-tool@1.0.0:3",
-     "reason": "action_evidence_incomplete",
+     "reason": "all_actions_exhausted",
      "record": {
       "name": "zz-tool",
       "version": "1.0.0"
@@ -57,8 +57,8 @@
        "location": "uv.lock#zz-tool@1.0.0:3",
        "minimum_known": false,
        "package": "zz-tool",
-       "reason": "inconclusive_search",
-       "status": "unknown"
+       "reason": "releases_exhausted",
+       "status": "none-available"
       },
       {
        "action": "direct-upgrade",
@@ -67,15 +67,15 @@
        "location": "uv.lock#zz-tool@1.0.0:3",
        "minimum_known": false,
        "package": "zz-tool",
-       "reason": "inconclusive_search",
-       "status": "unknown"
+       "reason": "releases_exhausted",
+       "status": "none-available"
       }
      ],
-     "status": "unknown"
+     "status": "none-available"
     },
     {
      "location": "uv.lock#zz-web@1.0.0:4",
-     "reason": "action_evidence_incomplete",
+     "reason": "all_actions_exhausted",
      "record": {
       "name": "zz-web",
       "version": "1.0.0"
@@ -88,8 +88,8 @@
        "location": "uv.lock#zz-web@1.0.0:4",
        "minimum_known": false,
        "package": "zz-web",
-       "reason": "inconclusive_search",
-       "status": "unknown"
+       "reason": "releases_exhausted",
+       "status": "none-available"
       },
       {
        "action": "direct-upgrade",
@@ -98,11 +98,11 @@
        "location": "uv.lock#zz-web@1.0.0:4",
        "minimum_known": false,
        "package": "zz-web",
-       "reason": "inconclusive_search",
-       "status": "unknown"
+       "reason": "releases_exhausted",
+       "status": "none-available"
       }
      ],
-     "status": "unknown"
+     "status": "none-available"
     }
    ],
    "dir": ".",
@@ -132,11 +132,6 @@
      "target": "1.0.1",
      "uncovered": []
     }
-   ],
-   "reasons": [
-    "action_evidence_incomplete",
-    "inconclusive_search",
-    "runtime_unbound"
    ],
    "recommendations": [
     {
@@ -262,33 +257,33 @@
       "to": "uv.lock#zz-tool@1.0.0:3",
       "workspace": "."
      },
-     "coverage": "unknown",
+     "coverage": "complete",
      "covered": [],
      "eligibility": "eligible",
      "evaluated": [
       {
-       "coverage": "unknown",
+       "coverage": "complete",
        "covered": 0,
        "eligibility": "eligible",
        "held": [
-        "runtime_unbound"
+        "runtime_incompatible"
        ],
-       "status": "unknown"
+       "status": "none-available"
       },
       {
        "coverage": "unknown",
        "covered": 0,
-       "eligibility": "unknown",
+       "eligibility": "ineligible",
        "held": [
-        "runtime_unbound"
+        "runtime_incompatible"
        ],
-       "status": "unknown",
+       "status": "none-available",
        "target": "3.0.0"
       }
      ],
      "id": "f1e9724a71656f4f90c991af5deaeb0fb97be82cb39593ed0c8410837f172fb0",
      "minimum_known": false,
-     "reason": "runtime_unbound",
+     "reason": "runtime_incompatible",
      "release_evidence": [],
      "remaining": [
       {
@@ -304,12 +299,12 @@
          "current": "1.0.0",
          "location": "uv.lock#zz-tool@1.0.0:3",
          "package": "zz-tool",
-         "reason": "runtime_unbound:python_full_version",
+         "reason": "runtime_incompatible:python_full_version \u003e=3.13",
          "refactor_required": true,
          "target": "3.0.0"
         }
        ],
-       "reason": "runtime_unbound",
+       "reason": "runtime_incompatible",
        "record": {
         "name": "zz-tool",
         "version": "1.0.0"
@@ -329,8 +324,14 @@
       }
      ],
      "requires_resolution": false,
+     "runtime_option": {
+      "engines": {
+       "python_full_version": "\u003e=3.13"
+      },
+      "target": "3.0.0"
+     },
      "scope": "prod",
-     "status": "unknown"
+     "status": "none-available"
     },
     {
      "actions": [
@@ -365,33 +366,33 @@
       "to": "uv.lock#zz-web@1.0.0:4",
       "workspace": "."
      },
-     "coverage": "unknown",
+     "coverage": "complete",
      "covered": [],
      "eligibility": "eligible",
      "evaluated": [
       {
-       "coverage": "unknown",
+       "coverage": "complete",
        "covered": 0,
        "eligibility": "eligible",
        "held": [
-        "runtime_unbound"
+        "runtime_incompatible"
        ],
-       "status": "unknown"
+       "status": "none-available"
       },
       {
        "coverage": "unknown",
        "covered": 0,
-       "eligibility": "unknown",
+       "eligibility": "ineligible",
        "held": [
-        "runtime_unbound"
+        "runtime_incompatible"
        ],
-       "status": "unknown",
+       "status": "none-available",
        "target": "2.0.0"
       }
      ],
      "id": "796e98774627fc604108d348a6580d5aee6321afbc9aeab7afccec1e84dbd530",
      "minimum_known": false,
-     "reason": "runtime_unbound",
+     "reason": "runtime_incompatible",
      "release_evidence": [],
      "remaining": [
       {
@@ -407,12 +408,12 @@
          "current": "1.0.0",
          "location": "uv.lock#zz-web@1.0.0:4",
          "package": "zz-web",
-         "reason": "runtime_unbound:python_full_version",
+         "reason": "runtime_incompatible:python_full_version \u003e=3.10",
          "refactor_required": true,
          "target": "2.0.0"
         }
        ],
-       "reason": "runtime_unbound",
+       "reason": "runtime_incompatible",
        "record": {
         "name": "zz-web",
         "version": "1.0.0"
@@ -432,8 +433,14 @@
       }
      ],
      "requires_resolution": false,
+     "runtime_option": {
+      "engines": {
+       "python_full_version": "\u003e=3.10"
+      },
+      "target": "2.0.0"
+     },
      "scope": "prod",
-     "status": "unknown"
+     "status": "none-available"
     }
    ],
    "registry": "PyPI",
@@ -449,7 +456,7 @@
     "schedule_retrieved": "2026-11-29",
     "schedule_sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da"
    },
-   "status": "partial",
+   "status": "computed",
    "tool": "osv-scanner"
   }
  ],

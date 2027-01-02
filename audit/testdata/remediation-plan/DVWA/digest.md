@@ -1,20 +1,21 @@
 # Dependency audit digest
 
-`zazzles.audit.digest/v1` · generated `2026-12-30T03:50:07.369553Z` · audit `dev` (`255e5e5`) · evaluator `15`
+`zazzles.audit.digest/v1` · generated `2027-01-02T04:08:12.718052Z` · audit `dev` (`255e5e5`) · evaluator `16`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where the text counts advisories and package versions.
-Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
 ## Verdict
 
-2 advisories found in 1 package version: 2 high. This report has no step-by-step plan for PHP. Both are still open. Audit's recommendations are in `remediation.json`.
+2 advisories found in 1 package version: 2 high. Both are still open. `remediation-plan.html` says what the plan leaves open. The advisories are in `findings.json`.
+
+What to do, and in which order: `remediation-plan.html`. For a program: `audit query plan --bundle <this folder>`.
 
 Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
 ## Run conditions
 
 - Scope `all`. Target revision `a1978a2f`.
-- Project `vulnerabilities/api` (php): tool `composer 2.11.3`, lockfile `vulnerabilities/api/composer.lock` `sha256:589993ae`; copies not computed (unsupported: ecosystem). Runtime: `php` not bound by the project; evaluated on `8.4.x`; target `8.4.x` (`enough_support`).
+- Project `vulnerabilities/api` (php): tool `composer 2.11.3`, lockfile `vulnerabilities/api/composer.lock` `sha256:589993ae`; copies not computed (unsupported: ecosystem). Runtime: `php` not bound by the project; evaluated on `8.4.x`. Line with enough support: `8.4.x` (until 2028-12-31). Whether an upgrade is needed is not known, so none is planned.
 - Advisory sources: `FIRST EPSS` `fetched`, `CISA KEV` `fetched`, `NVD` `fetched`, `OSV` `fetched, unavailable (not_found)`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
@@ -28,7 +29,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 ## Left open
 
-2 advisories found in 1 package version: 2 high. This report has no step-by-step plan for PHP. Both are still open. Audit's recommendations are in `remediation.json`.
+2 advisories found in 1 package version: 2 high. Both are still open. `remediation-plan.html` says what the plan leaves open. The advisories are in `findings.json`.
 
 ## Not shown
 

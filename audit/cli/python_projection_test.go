@@ -335,7 +335,7 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 		t.Errorf("zz-web change %+v", webChange)
 	}
 	// The projected pass's own reason for the unread release is kept beside the limit.
-	if !slices.Equal(p.Limits, []string{"child_routes_unverified", "metadata_unavailable:zz-web"}) {
+	if !slices.Equal(p.Limits, []string{"action_evidence_incomplete", "child_routes_unverified", "inconclusive_search", "metadata_unavailable:zz-web"}) {
 		t.Errorf("limits %+v", p.Limits)
 	}
 	if len(entry.Plan.Actions) != 3 || entry.Plan.Actions[0].Action != "runtime-upgrade" ||

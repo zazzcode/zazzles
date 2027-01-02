@@ -48,7 +48,10 @@ func TestOneRuntimeTargetInEveryView(t *testing.T) {
 		}},
 		{"php", "php", "8.3.x", "ended", "", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", nil) }},
 		{"python", "python", "3.13.x", "ended", "", python("")},
-		{"python, not due", "python", "3.12.x", "", "2028-10", python("3.11.4")},
+		{"python, not due", "python", "3.12.x", "", "2028-10", func(t *testing.T) string {
+			return pythonFixtureRun(t, "python-eol-plan", pythonReleases(t, ">=3.9", ""), withPythonFiles(t, map[string]string{".python-version": "3.11.4\n"}))
+		}},
+		{"python, a step needs it and the lockfile names a lowest version", "python", "3.13.x", "needed_by_step", "", python("3.11.4")},
 		{"python, a step needs it", "python", "3.13.x", "needed_by_step", "", bound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

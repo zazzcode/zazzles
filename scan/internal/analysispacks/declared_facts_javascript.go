@@ -590,6 +590,20 @@ var JSSQLMethods = declare(lang.JavaScript, tagSQL, map[string]JSSQLMethod{
 	"raw":      {},
 })
 
+// JSAxiosURLMethod marks an Axios method whose first argument is the URL.
+type JSAxiosURLMethod struct{}
+
+// JSAxiosURLMethods uses the exact member after the reader verifies the import.
+var JSAxiosURLMethods = declare(lang.JavaScript, tagSSRF, map[string]JSAxiosURLMethod{
+	"get":     {},
+	"delete":  {},
+	"head":    {},
+	"options": {},
+	"post":    {},
+	"put":     {},
+	"patch":   {},
+})
+
 // NodeProcess is the identifier of the Node global. The reader checks local bindings.
 const NodeProcess = "process"
 

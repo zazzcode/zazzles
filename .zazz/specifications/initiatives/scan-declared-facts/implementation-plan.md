@@ -372,6 +372,9 @@ Prisma method tables in T1-7.
 collection writes in T1-7.
 [Contract 41](41-js-sql-methods.md) covers SQL
 method names in T1-7.
+[Contract 100](100-js-axios-url-methods.md) keeps the seven Axios methods
+that take a URL first separate from Express registrations. The reader
+verifies the import before asking about a member in T1-9.
 [Contract 42](42-java-servlet-methods.md) covers Java
 servlet request methods in T1-8.
 [Contract 43](43-java-receiver-names.md) covers two Java
@@ -1298,6 +1301,7 @@ the chosen base contains all separately delivered prerequisites.
 | 39 | T1-7 · JavaScript Prisma methods | [39](39-js-prisma-methods.md) | `scan-declared-facts-39-js-prisma-methods` | `stage` | 14 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 40 | T1-7 · JavaScript model and collection writes | [40](40-js-model-writes.md) | `scan-declared-facts-40-js-model-writes` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 41 | T1-7 · JavaScript SQL methods | [41](41-js-sql-methods.md) | `scan-declared-facts-41-js-sql-methods` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 100 | T1-9 · JS/TS Axios URL methods | [100](100-js-axios-url-methods.md) | `scan-declared-facts-100-js-axios-url-methods` | `fix-agent-sample-folder-readers` | 10 and a scoped fixture | Client family in [31](31-python-destinations.md) | Keep binding, first argument and named observation checks independent |
 | 42 | T1-8 · Java servlet request methods | [42](42-java-servlet-methods.md) | `scan-declared-facts-42-java-servlet-methods` | `stage` | 13 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 43 | T1-8 · Java receiver names | [43](43-java-receiver-names.md) | `scan-declared-facts-43-java-receiver-names` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 44 | T1-8 · Java instance method names | [44](44-java-instance-methods.md) | `scan-declared-facts-44-java-instance-methods` | `stage` | 16 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |

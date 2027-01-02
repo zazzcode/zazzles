@@ -9,9 +9,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// axiosURLMethods take the destination URL as their first argument.
-var axiosURLMethods = map[string]bool{"get": true, "delete": true, "head": true, "options": true, "post": true, "put": true, "patch": true}
-
 func nodeHTTPModule(module string) bool {
 	switch module {
 	case "http", "https", "node:http", "node:https":
@@ -58,7 +55,10 @@ func (f *flow) outboundOperation(call, fn, args *sitter.Node) (op, contract stri
 			return "", "", nil, -1, false
 		}
 		method = "axios"
-	case len(rest) == 1 && axiosURLMethods[rest[0]]:
+	case len(rest) == 1:
+		if _, known := analysispacks.JSAxiosURLMethods.Get(rest[0]); !known {
+			return "", "", nil, -1, false
+		}
 		method = "axios." + rest[0]
 	default:
 		return "", "", nil, -1, false

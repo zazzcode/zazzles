@@ -108,7 +108,14 @@ async function wake(){
   const h=asleep;
   let perm='denied';
   try{perm=await h.requestPermission({mode:'readwrite'})}catch{}
-  if(perm==='granted'){await use(h,false);return}
+  if(perm==='granted'){
+    try{await use(h,false);return}
+    catch(e){
+      note('Could not save to '+h.name,'Error: '+e.name+'. Click Reconnect or Change file.',false);
+      label();
+      return;
+    }
+  }
   if(asleep===h)note('Not saved — file permission declined','Click Reconnect '+h.name+' or Change file to save your plan choices.',false);
 }
 

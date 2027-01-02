@@ -240,11 +240,13 @@ function makeMockHandle(name, initialText = '') {
     lastModified: Date.now(),
     permission: 'granted',
     failWriteErr: null,
+    failReadErr: null,
     getFileMissing: false,
     writes: 0,
     async queryPermission() { return h.permission; },
     async requestPermission() { return h.permission; },
     async getFile() {
+      if (h.failReadErr) throw h.failReadErr;
       if (h.getFileMissing) {
         const err = new Error('not found');
         err.name = 'NotFoundError';
@@ -551,6 +553,30 @@ const totalItemsInJSON = (s) => JSON.parse(s).phases.reduce((a, p) => a + p.item
   assert.equal(env.$('save').className, 'pulse');
   assert.equal(env.$('save').textContent, 'Initialize plan');
   assert.equal(env.$('save-foot').hidden, false);
+
+  // 10c. Reconnect hitting a non-NotFoundError read failure surfaces an error note cleanly and keeps Reconnect / Change file usable
+  const hReadErr = makeMockHandle('remediation-phases.json', '');
+  env.win.showSaveFilePicker = async () => hReadErr;
+  await env.$('save').click();
+  await flush();
+  assert.equal(env.$('saving').className, 'saved');
+  hReadErr.permission = 'prompt';
+  env = bootPage({ storageMap, idbMap, canWrite: true });
+  await flush();
+  const readErr = new Error('unreadable');
+  readErr.name = 'NotReadableError';
+  hReadErr.permission = 'granted';
+  hReadErr.failReadErr = readErr;
+  await env.$('save').click();
+  await flush();
+  assert.ok(env.$('auto').textContent.includes('Could not save to remediation-phases.json'));
+  assert.ok(env.$('auto-sub').textContent.includes('NotReadableError'));
+  assert.equal(env.$('save').hidden, false);
+  assert.equal(env.$('other').hidden, false);
+  hReadErr.failReadErr = null;
+  await env.$('save').click();
+  await flush();
+  assert.equal(env.$('saving').className, 'saved');
 
   // 11. Download-only fallback when direct file writing is unavailable
   const dlStorage = new Map();

@@ -277,6 +277,26 @@ func (r Request) problem() string {
 	return ""
 }
 
+// Problem returns a plain-English description of what is invalid about this
+// pull-request entry, or "" when it is valid.
+func (r Request) Problem() string { return r.problem() }
+
+// Names returns the canonical identifiers (PR number and normalized URL) that
+// uniquely identify a made pull request so two entries cannot share one PR.
+func (r Request) Names() []string { return r.names() }
+
+// ValidTime reports whether s is a valid RFC 3339 timestamp in UTC.
+func ValidTime(s string) bool {
+	_, err := time.Parse(time.RFC3339, s)
+	return err == nil && timeForm.MatchString(s)
+}
+
+// ValidSHA256 reports whether s is a 64-character lowercase hex SHA-256 digest.
+func ValidSHA256(s string) bool { return sha256Form.MatchString(s) }
+
+// HasVisibleText reports whether s contains at least one visible non-space character.
+func HasVisibleText(s string) bool { return strings.ContainsFunc(s, seen) }
+
 // seen says whether a reader sees a character. The page leaves out the ones that do not print.
 func seen(r rune) bool {
 	return r != ' ' && unicode.IsPrint(r) && !unicode.In(r, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)

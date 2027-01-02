@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Code Scan Remediation Work v1",
+  "description": "Progress, pull request states, owner approvals, finding answers, decisions, and follow-up scan records for one Code Scan remediation plan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "plan_sha256", "read_at", "items", "scans"],
+  "properties": {
+    "schema": {"const": "zazzles.scan.plan-work/v1"},
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "read_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-9]+)?(Z|[+-]00:00)$"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "spec_file", "spec", "approved", "fixes", "answers", "decisions"],
+        "properties": {
+          "item": {"type": "string", "minLength": 1},
+          "spec_file": {"type": "string"},
+          "spec": {"$ref": "#/$defs/request"},
+          "approved": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["date", "spec_sha256"],
+            "properties": {
+              "date": {"type": "string"},
+              "spec_sha256": {"type": "string"}
+            }
+          },
+          "fixes": {
+            "type": "array",
+            "items": {"$ref": "#/$defs/request"}
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["finding", "answer", "by", "note"],
+              "properties": {
+                "finding": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"},
+                "answer": {"enum": ["repair", "no_change", "no_repair", "left_open"]},
+                "by": {"type": "string"},
+                "note": {"type": "string"}
+              }
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["question", "answer", "date", "for"],
+              "properties": {
+                "question": {"type": "string", "minLength": 1},
+                "answer": {"type": "string"},
+                "date": {"type": "string"},
+                "for": {"enum": ["item", "project"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "scans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["read_at", "commit", "findings_sha256", "whole", "files", "merged", "found", "missing", "fewer", "looked", "new"],
+        "properties": {
+          "read_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-9]+)?(Z|[+-]00:00)$"},
+          "commit": {"type": "string"},
+          "findings_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "whole": {"type": "boolean"},
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "sha256"],
+              "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "sha256": {"type": "string"}
+              }
+            }
+          },
+          "merged": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["item", "unit"],
+              "properties": {
+                "item": {"type": "string", "minLength": 1},
+                "unit": {"type": "string", "minLength": 1}
+              }
+            }
+          },
+          "found": {"type": "array", "items": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"}},
+          "missing": {"type": "array", "items": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"}},
+          "fewer": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["findings", "found"],
+              "properties": {
+                "findings": {"type": "array", "minItems": 2, "items": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"}},
+                "found": {"type": "integer", "minimum": 0}
+              }
+            }
+          },
+          "looked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["item", "still_there", "note"],
+              "properties": {
+                "item": {"type": "string", "minLength": 1},
+                "still_there": {"type": "array", "items": {"type": "string", "pattern": "^[FR]-[1-9][0-9]*$"}},
+                "note": {"type": "string"}
+              }
+            }
+          },
+          "new": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "status", "item", "name", "file", "line", "code_sha256"],
+              "properties": {
+                "type": {"type": "string", "minLength": 1},
+                "status": {"type": "string", "minLength": 1},
+                "item": {"type": "string"},
+                "name": {"type": "string"},
+                "file": {"type": "string", "minLength": 1},
+                "line": {"type": "integer", "minimum": 0},
+                "code_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "state", "url", "tests", "note"],
+      "properties": {
+        "unit": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "title": {"type": "string"},
+        "state": {"enum": ["planned", "open", "ready", "merged", "closed", "not_made"]},
+        "number": {"type": "integer", "minimum": 0, "maximum": 999999999},
+        "url": {"type": "string"},
+        "tests": {"enum": ["passed", "failed", "not_run"]},
+        "note": {"type": "string", "maxLength": 500}
+      }
+    }
+  }
+}

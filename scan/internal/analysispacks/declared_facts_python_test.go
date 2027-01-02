@@ -152,6 +152,23 @@ func TestPythonFrameworkLookups(t *testing.T) {
 `)
 }
 
+// TestPythonDependencyMarkerLookup pins the exact names because a count alone
+// would miss a substitution such as a query helper for a dependency marker.
+func TestPythonDependencyMarkerLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonDependencyMarkers, `
+    fastapi.Depends fastapi.Security
+    fastapi.params.Depends fastapi.params.Security
+`)
+	for _, name := range []string{
+		"Depends", "fastapi.depends", "fastapi.Query", "other.Security",
+		"fastapi.params.SecurityExtra", "flask.request.get_json",
+	} {
+		if _, ok := PythonDependencyMarkers.Get(name); ok {
+			t.Errorf("unexpected dependency marker %q", name)
+		}
+	}
+}
+
 func TestDeclaredPythonExitLookup(t *testing.T) {
 	checkPythonFinalNames(t, PythonExitCalls, "flask.abort werkzeug.exceptions.abort sys.exit fastapi.HTTPException")
 	for _, name := range []string{"abort", "other.abort", "sys.Exit", "sys.exit_more", "fastapi.httpexception"} {

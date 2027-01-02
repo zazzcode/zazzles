@@ -10,6 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
+// TestNodeProcessStateResponse checks the operand and sink because a method name alone cannot identify a response.
 func TestNodeProcessStateResponse(t *testing.T) {
 	const runtime = analysis.ExposureRuntimeState
 	for _, file := range []string{"state.js", "state.ts"} {
@@ -59,7 +60,7 @@ func TestNodeProcessStateResponse(t *testing.T) {
 	}
 }
 
-// Parse the document directly. These cases run even when the response path rejects the same call.
+// TestNodeProcessStateDocument runs independently so response handling cannot mask a change in witness order.
 func TestNodeProcessStateDocument(t *testing.T) {
 	for _, file := range []string{"state.js", "state.ts"} {
 		for _, tc := range []struct {

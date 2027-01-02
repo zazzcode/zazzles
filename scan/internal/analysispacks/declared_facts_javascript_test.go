@@ -203,6 +203,7 @@ func TestJSAxiosURLMethodLookup(t *testing.T) {
 	}
 }
 
+// TestNodeProcessStateLookup uses independent names to catch same-size substitutions.
 func TestNodeProcessStateLookup(t *testing.T) {
 	keys := []string{"cpuUsage", "memoryUsage", "resourceUsage"}
 	if got := NodeProcessStateCalls.Names(); !slices.Equal(got, keys) {

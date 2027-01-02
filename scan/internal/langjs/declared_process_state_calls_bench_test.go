@@ -2,6 +2,7 @@ package langjs
 
 import "testing"
 
+// BenchmarkNodeProcessState keeps parsing outside the loop to isolate the two callers.
 func BenchmarkNodeProcessState(b *testing.B) {
 	for _, tc := range []struct {
 		name, expr string

@@ -16,9 +16,11 @@ Michael owns the project and this T1-9 change. Compare
 [`scan-declared-facts-100-js-axios-url-methods`](https://github.com/zazzcode/zazzles/pull/1099)
 with `fix-agent-sample-folder-readers` at `a61f413ad`.
 Both full suites on the original draft failed in the test selector.
-The same guard failed on `stage` at `c51d0d39d`. The immediate parent
-[#1102](https://github.com/zazzcode/zazzles/pull/1102) registers the
-two reviewed Agent readers and leaves the inventory below unchanged.
+The same guard failed on `stage` at `c51d0d39d`. At that commit,
+the immediate parent [#1102](https://github.com/zazzcode/zazzles/pull/1102)
+was unmerged. It registers the two reviewed Agent readers in
+`tools/testselect/docs_test.go` and tests their selection in
+`tools/testselect/sample_readers_test.go`. The inventory below stays unchanged.
 No separate issue or milestone.
 
 Read the [working protocol](../../../docs/zazzles-agent-orientation.md#working-protocol),

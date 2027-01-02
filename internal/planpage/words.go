@@ -1046,7 +1046,7 @@ var testWords = map[string]string{
 var earlierWords = map[string]string{
 	plan.EarlierDone:      "Its work ended with an earlier plan. If the plan below asks for the same, it is needed again.",
 	plan.EarlierReplaced:  "The plan below has other changes in its place.",
-	plan.EarlierDuplicate: "Another pull request of the plan below makes the same change.",
+	plan.EarlierDuplicate: "The plan below has another pull request in its place.",
 	plan.EarlierNotNeeded: "The plan below does not need it.",
 	plan.EarlierNoOrder:   "Audit has no order for this project now, so whether it is still needed is not known.",
 }

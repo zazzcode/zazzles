@@ -17,9 +17,10 @@ import (
 // Every plan with a pull request asks for the tests, so that says nothing about them. An entry of a shared pull request is
 // about every project that shares it, and stands where the new plan has it.
 //
-// Several entries can be about one planned pull request, such as two upgrades of a runtime that is shared now. The place goes
-// to one that lives before one that is closed or was not made. Between equals an entry of the old plan comes before one of
-// Earlier, because another project can have its pull request, and then the order of the record decides.
+// A planned pull request has one entry. Several can be about it, such as two upgrades of a runtime that is shared now. The
+// place goes to one that lives before one that is closed or was not made. Between equals an entry of the old plan comes before
+// one of Earlier, because another project can have its pull request, and then the order of the record decides. One that lives and
+// that the new plan replaced can be brought up to it only when no other one has or gets that place.
 func Carry(old Record, work Work, now Record) []WorkProject {
 	work = work.Once()
 	out := Work{Projects: slices.Clone(work.Projects)}
@@ -28,10 +29,9 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 	}
 	type carried struct {
 		Earlier
-		project int           // the one that had it
-		about   []ProjectName // those whose pull request it can be, its own one first
-		to      SeenUnit      // the planned pull request that it is about now, if there is one
-		double  bool          // another entry has that one
+		project int      // the one that had it
+		to      SeenUnit // the planned pull request that it is about now, if there is one
+		double  bool     // another entry has that one
 	}
 	var entries []carried
 	for i, p := range work.Projects {
@@ -39,14 +39,13 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 			if r.Begun() {
 				was := old.Projects[old.at(p.name())]
 				unit := was.unit(r.Unit)
-				entries = append(entries, carried{Earlier: Earlier{Request: r, Does: was.does(unit)}, project: i,
-					about: slices.Concat([]ProjectName{p.name()}, unit.SharedWith)})
+				entries = append(entries, carried{Earlier: Earlier{Request: r, Does: was.does(unit), StatedFile: was.statedFile(unit)}, project: i})
 			}
 		}
 	}
 	for i, p := range work.Projects {
 		for _, e := range p.Earlier {
-			entries = append(entries, carried{Earlier: e, project: i, about: []ProjectName{p.name()}})
+			entries = append(entries, carried{Earlier: e, project: i})
 		}
 	}
 
@@ -54,18 +53,33 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 		project int
 		unit    string
 	}
-	taken := map[place]bool{}
-	for _, living := range []bool{true, false} {
-		for i := range entries {
-			e := &entries[i]
-			if e.lives() != living {
-				continue
+	taken := map[place]*carried{}
+	var livingFirst []*carried
+	for i := range entries {
+		livingFirst = append(livingFirst, &entries[i])
+	}
+	slices.SortStableFunc(livingFirst, func(a, b *carried) int { return falseFirst(!a.lives(), !b.lives()) })
+	for _, e := range livingFirst {
+		for _, u := range now.doing(e.Earlier, work.Projects[e.project].name()) {
+			at := place{u.Project, u.Named}
+			if e.double = taken[at] != nil; !e.double {
+				taken[at], e.to = e, u
+				break
 			}
-			for _, u := range now.doing(e.Earlier, e.about) {
-				at := place{u.Project, u.Named}
-				if e.double = taken[at]; !e.double {
-					taken[at], e.to = true, u
-					break
+		}
+	}
+	for _, e := range livingFirst {
+		switch {
+		case e.double:
+			e.Reason = EarlierDuplicate
+		case e.to.Named == "" && !e.done():
+			var instead SeenUnit
+			e.Reason, instead = now.without(work.Projects[e.project].name(), e.Request)
+			if at := (place{instead.Project, instead.Named}); e.lives() && e.Reason == EarlierReplaced {
+				if taken[at] == nil {
+					taken[at] = e
+				} else if !taken[at].real(e.Request) { // one real pull request can stand for two planned ones
+					e.Reason = EarlierDuplicate
 				}
 			}
 		}
@@ -74,11 +88,6 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 	for _, e := range entries {
 		e.Name = ""
 		if e.to.Named == "" {
-			if e.double {
-				e.Reason = EarlierDuplicate
-			} else if !e.done() {
-				e.Reason = now.without(e.about[0], e.Request)
-			}
 			out.Projects[e.project].Earlier = append(out.Projects[e.project].Earlier, e.Earlier)
 			continue
 		}
@@ -93,23 +102,39 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 	return out.Once().Projects
 }
 
-// doing lists the planned pull requests of some projects that do the same as an entry, none for one that was done. In each
-// project the one with the same ID comes first.
-func (r Record) doing(e Earlier, projects []ProjectName) []SeenUnit {
-	var out []SeenUnit
-	for _, name := range projects {
-		at := r.at(name)
-		if at < 0 {
-			continue
-		}
-		same := slices.DeleteFunc(r.Seen(at), func(u SeenUnit) bool {
+// doing lists the planned pull requests that do the same as an entry, none for one that was done. First those of every project
+// that change the version in the same file, and then those of its own project where one of the two files is not known. Two
+// upgrades in different files are not the same. Its own project, and the same ID, come first.
+func (r Record) doing(e Earlier, own ProjectName) []SeenUnit {
+	var inFile, unknown []SeenUnit
+	for i, p := range r.Projects {
+		for _, u := range r.Seen(i) {
 			of := r.Projects[u.Project]
-			return of.does(of.unit(u.Named)) != e.Does || e.done() && of.unit(u.Named).Kind != UnitTests
-		})
-		slices.SortStableFunc(same, func(a, b SeenUnit) int { return falseFirst(a.Named != e.Unit, b.Named != e.Unit) })
-		out = append(out, same...)
+			unit := of.unit(u.Named)
+			file, mine := of.statedFile(unit), p.name() == own
+			switch {
+			case of.does(unit) != e.Does || e.done() && unit.Kind != UnitTests:
+			case file != "" && file == e.StatedFile && mine:
+				inFile = slices.Insert(inFile, 0, u)
+			case file != "" && file == e.StatedFile:
+				inFile = append(inFile, u)
+			case mine && (file == "" || e.StatedFile == ""):
+				unknown = append(unknown, u)
+			}
+		}
 	}
-	return out
+	slices.SortStableFunc(unknown, func(a, b SeenUnit) int { return falseFirst(a.Named != e.Unit, b.Named != e.Unit) })
+	return append(inFile, unknown...)
+}
+
+// statedFile is the file whose version a pull request for a runtime changes, "" when that is not known, and for each other one.
+func (p Project) statedFile(u Unit) string {
+	for _, r := range p.Runtimes {
+		if r.ID == u.Runtime {
+			return r.StatedFile
+		}
+	}
+	return ""
 }
 
 // lives tells an entry whose pull request can still be merged, or was.
@@ -145,18 +170,21 @@ func (w Work) of(name ProjectName) int {
 
 func (p WorkProject) name() ProjectName { return ProjectName{p.Dir, p.Ecosystem} }
 
-// without says why an entry has no place among the pull requests of a project.
-func (r Record) without(project ProjectName, entry Request) string {
+// without says why an entry has no place among the pull requests of a project, and which one is there instead.
+func (r Record) without(project ProjectName, entry Request) (string, SeenUnit) {
 	at := r.at(project)
 	switch {
 	case at < 0 || r.Projects[at].NoPlan != nil && r.Projects[at].NoPlan.Reason != NoPlanNothingAffected:
-		return EarlierNoOrder
+		return EarlierNoOrder, SeenUnit{}
 	case entry.ended():
-		return EarlierDone
-	case slices.ContainsFunc(r.Seen(at), func(u SeenUnit) bool { return u.ID == entry.Unit }):
-		return EarlierReplaced
+		return EarlierDone, SeenUnit{}
 	}
-	return EarlierNotNeeded
+	for _, u := range r.Seen(at) {
+		if u.ID == entry.Unit {
+			return EarlierReplaced, u
+		}
+	}
+	return EarlierNotNeeded, SeenUnit{}
 }
 
 // Once gives the record with each real pull request in one place. The entry in Requests is the newer word on it, so the one

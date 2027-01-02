@@ -380,6 +380,7 @@ func TestEarlierInTheRecord(t *testing.T) {
 		"nothing at all":                 {file(WorkSchema, "", ""), noPlan(NoPlanNothingAffected), "the plan has no pull request"},
 		"an unknown reason":              {strings.Replace(file(WorkSchema, "", list), "no_order", "lost", 1), bakery(), `earlier unit "option_b": reason is "lost"`},
 		"no name for the reader":         {strings.Replace(file(WorkSchema, "", list), "Yeast", " ", 1), bakery(), "it has no title"},
+		"a file outside the project":     {strings.Replace(file(WorkSchema, "", list), `,"does"`, `,"stated_file":"/etc/engine","does"`, 1), bakery(), `its stated_file is "/etc/engine"`},
 		"no digest":                      {strings.Replace(file(WorkSchema, "", list), "cdcd", "CDCD", 1), bakery(), "its does is no SHA-256"},
 		"a state that its tests refuse":  {strings.NewReplacer(`"open"`, `"ready"`, `"passed"`, `"failed"`).Replace(file(WorkSchema, "", list)), bakery(), "its tests did not pass"},
 		"an address that is no address":  {strings.Replace(file(WorkSchema, "", list), "https:", "javascript:", 1), bakery(), "its address is not plain HTTPS"},

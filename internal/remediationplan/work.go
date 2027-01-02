@@ -112,11 +112,13 @@ type Request struct {
 }
 
 // Earlier is what became of a pull request of an earlier plan that the plan does not have, the newest first. Unit is its ID in
-// that plan, and Does names what it does, so that a later plan which has the same one again is found.
+// that plan, and Does names what it does, so that a later plan which has the same one again is found. StatedFile is the file whose
+// runtime version it changes, where the plan said it.
 type Earlier struct {
 	Request
-	Reason string `json:"reason"`
-	Does   string `json:"does"`
+	Reason     string `json:"reason"`
+	Does       string `json:"does"`
+	StatedFile string `json:"stated_file,omitempty"`
 }
 
 // Untouched is the entry of a planned pull request that nobody began.
@@ -337,6 +339,8 @@ func (e Earlier) problem() string {
 		return "it has no title"
 	case !sha256Form.MatchString(e.Does):
 		return "its does is no SHA-256 in small letters"
+	case e.StatedFile != "" && !InProject(e.StatedFile):
+		return fmt.Sprintf("its stated_file is %q", e.StatedFile)
 	}
 	return cmp.Or(outside(word{"reason", e.Reason, earlierWhy}), e.Request.problem())
 }

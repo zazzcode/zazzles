@@ -74,11 +74,11 @@ fix, save that last audit too: the page then says so.
 <a id="when-work-on-an-earlier-plan-has-begun"></a>**When work on an earlier plan has begun,** `save` carries it over to the new plan, and says in one line how many entries still fit and how many do not:
 
 - **The new plan has the same pull request:** the entry stays as it is. Two are the same when they make the same change: the same packages, files and target versions, or
-  the same change of a runtime. The name that the plan gives them does not count.
+  the same change of a runtime in the same file. The name that the plan gives them does not count.
 - **The new plan does not have it:** the entry goes into the list `earlier` of the work file. The page shows it under "Pull requests of an earlier plan", with its link, its state and
   the reason. Audit closes and changes no pull request: closing one is your decision.
-- **Two entries make the same change,** such as an upgrade that two directories share now: one that is open, ready or merged keeps its place before one that is closed or
-  not made. The other goes into `earlier`, and the page says that another pull request of the plan makes the same change.
+- **Two entries have the same place in the new plan,** such as when two directories share one upgrade now: one that is open, ready or merged keeps its place before one that is
+  closed or not made. The other goes into `earlier`, and the page says that the plan has another pull request in its place.
 - **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed. Only one that is listed as `done`, because it was merged or not made, stays there, apart from the tests: the new plan needs it again, so it begins without an entry.
 - **It is merged or not made, and the new plan still asks for it:** the entry stays, and `save` names it. See whether the commit that Audit read has the merge. If not, audit one that has it. If it has, the change was lost again or did not help.
   For one that was not made, see whether its note still holds.

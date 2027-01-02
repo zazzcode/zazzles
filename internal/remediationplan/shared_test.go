@@ -351,6 +351,8 @@ func TestWorkOnASharedRuntimeIsCarriedOver(t *testing.T) {
 	tillAlone.Runtimes, tillAlone.Plan = nil, plan(step("coin"))
 	shared := build(t, till(baseImage, "17"), oven(baseImage, "17"))
 	apart := build(t, till("till.image", "17"), oven("oven.image", "17"))
+	unsaid := build(t, till("", "17"), oven("", "17")) // a plan that does not say the files
+	two := func(file, forTill, forOven string) Record { return build(t, till(file, forTill), oven(file, forOven)) }
 	of := func(dir, ecosystem string, requests ...Request) WorkProject {
 		return WorkProject{Dir: dir, Ecosystem: ecosystem, Requests: requests}
 	}
@@ -370,20 +372,32 @@ func TestWorkOnASharedRuntimeIsCarriedOver(t *testing.T) {
 		"the first has no such change now":    {shared, []WorkProject{onTill}, build(t, tillAlone, oven(baseImage, "17")), "oven 7"},
 		"the first is gone":                   {shared, []WorkProject{onTill}, build(t, oven(baseImage, "17")), "oven 7"},
 		"the second is gone":                  {shared, []WorkProject{onTill}, build(t, till(baseImage, "17")), ". 7"},
-		"each has its own now":                {shared, []WorkProject{onTill}, apart, ". 7"},
+		"each has its own now":                {shared, []WorkProject{onTill}, apart, ". earlier 7 replaced"},
+		"each has its own, and no file said":  {shared, []WorkProject{onTill}, unsaid, ". 7"},
+		"the first has its own now":           {shared, []WorkProject{onTill}, build(t, till("till.image", "17"), oven(baseImage, "17")), "oven 7"},
 		"another target now":                  {shared, []WorkProject{onTill}, build(t, till(baseImage, "21"), oven(baseImage, "21")), ". earlier 7 replaced"},
 		"another target for the first now":    {shared, []WorkProject{onTill}, build(t, till(baseImage, "21"), oven(baseImage, "17")), "oven 7"},
-		"two before, shared now":              {apart, []WorkProject{onTill, onOven}, shared, ". 7, oven earlier 8 duplicate"},
-		"two before, one was begun":           {apart, []WorkProject{onOven}, shared, ". 8"},
-		"two planned, one real":               {apart, []WorkProject{onTill, of("oven", "clay", became(unit, WorkOpen, 7))}, shared, ". 7"},
+		"two before, shared now":              {unsaid, []WorkProject{onTill, onOven}, shared, ". 7, oven earlier 8 duplicate"},
+		"two before, one was begun":           {unsaid, []WorkProject{onOven}, shared, ". 8"},
+		"two files before, one of them now":   {build(t, till("till.image", "17"), oven(baseImage, "17")), []WorkProject{onTill, onOven}, shared, ". earlier 7 duplicate, . 8"},
+		"two files before, another one now":   {apart, []WorkProject{onTill, onOven}, shared, ". earlier 7 replaced, oven earlier 8 duplicate"},
+		"two targets before, the higher now":  {two(baseImage, "17", "21"), []WorkProject{onTill, onOven}, two(baseImage, "21", "21"), ". earlier 7 duplicate, . 8"},
+		"two targets before, the lower now":   {two(baseImage, "17", "21"), []WorkProject{onTill, onOven}, shared, ". 7, oven earlier 8 duplicate"},
+		"two files before, and a new target":  {apart, []WorkProject{onTill, onOven}, two(baseImage, "21", "21"), ". earlier 7 replaced, oven earlier 8 duplicate"},
+		"two planned, one real":               {unsaid, []WorkProject{onTill, of("oven", "clay", became(unit, WorkOpen, 7))}, shared, ". 7"},
+		"two files, one real":                 {apart, []WorkProject{onTill, of("oven", "clay", became(unit, WorkOpen, 7))}, shared, ". earlier 7 replaced, oven earlier 7 replaced"},
 		"one of an earlier plan comes back":   {shared, []WorkProject{left(3, does)}, shared, ". 3"},
-		"one of this plan comes before it":    {apart, []WorkProject{left(3, does), onOven}, shared, ". earlier 3 duplicate, . 8"},
+		"one of this plan comes before it":    {unsaid, []WorkProject{left(3, does), onOven}, shared, ". earlier 3 duplicate, . 8"},
 		"the closed one of an earlier target": {shared, []WorkProject{left(3, strings.Repeat("0", 64))}, shared, ". earlier 3 replaced"},
 	} {
 		work := bakeryWork()
 		work.Projects = tc.work
 		var got []string
-		for _, p := range carried(t, tc.old, work, tc.now) {
+		next := carried(t, tc.old, work, tc.now)
+		if again := Carry(tc.now, Work{Projects: next}, tc.now); standing(again) != standing(next) {
+			t.Errorf("%s: the same plan again gives %q, and before %q", name, standing(again), standing(next))
+		}
+		for _, p := range next {
 			for _, e := range p.Earlier {
 				got = append(got, fmt.Sprintf("%s earlier %d %s", p.Dir, e.Number, e.Reason))
 			}
@@ -416,7 +430,7 @@ func TestOneThatLivesHasThePlace(t *testing.T) {
 		loom := inFile(project(step("thread"), step("shuttle", waits)), "loom", "wool", file("loom"), "17")
 		return build(t, till(file("till"), "17"), oven(file("oven"), "17"), loom)
 	}
-	apart, shared := plans(func(dir string) string { return dir + ".image" }), plans(func(string) string { return baseImage })
+	apart, shared := plans(func(string) string { return "" }), plans(func(string) string { return baseImage })
 	at := func(p Project) WorkProject {
 		return WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Requests: []Request{}}
 	}

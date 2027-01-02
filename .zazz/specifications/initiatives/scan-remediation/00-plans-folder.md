@@ -75,7 +75,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 Audit runs often and waits for nobody. So `save` carries the work file over to the new plan.
 
 **"The same pull request" is decided by what it does, and not by its id** (corrected at the build, 2027-01-01: the id alone was compared first). Two are the same when they have the same kind, and steps
-with the same kind, package, files and target versions, in any order. A unit for a runtime has no steps, so its runtime, the kind of its change, its target version (`target_line`) and its target publisher count. The tests have neither, so they are always the same.
+with the same kind, package, files and target versions, in any order. A unit for a runtime has no steps, so its runtime, the kind of its change, its target version (`target_line`) and its target publisher count, and its file (`stated_file`) when both plans say it. The tests have neither, so they are always the same.
 The files count because one plan can upgrade a package to one version in two `package.json` files, each in a pull request of its own: vuln-nextjs does so with `next`. Without them, the one that is merged would stand for the other.
 The change and the publisher of a runtime count because a plan can keep the line and only take another build.
 An id has the place of the step in it, such as `option_b`. That place can change when other updates are merged, and an open pull request would then be called "not needed".
@@ -91,10 +91,12 @@ An id has the place of the step in it, such as `option_b`. That place can change
 - **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there.
 - **Several entries can be about one planned pull request,** such as the upgrades of two projects that share their runtime now. One that lives (`merged`, `ready`, `open`) has the place before one that is
   `closed` or `not_made`. Between equals an entry of `requests` comes before one of `earlier`, and then the order of the record decides. The others go into `earlier` with the reason `duplicate`: another
-  pull request of the plan makes the same change. None of the older reasons was true for them. (Decided by the lead on 2027-01-02 after review pass 1 of [03c-3](../audit-remediation-planner/03c-one-upgrade-one-request.md#built-03c-3-on-2027-01-01), not yet seen by the owner. Before, the first one always won.)
+  pull request has its place. None of the older reasons was true for them.
+  When none makes the same change, and several are `open` or `ready`, the first one is `replaced` and the others are `duplicate`. So the Agent never brings two of them up to one planned pull request.
+  (Decided by the lead on 2027-01-02 after review passes 1 and 2 of [03c-3](../audit-remediation-planner/03c-one-upgrade-one-request.md#built-03c-3-on-2027-01-01), not yet seen by the owner. Before, the first one always won.)
 - **`read_at` stays,** because `save` reads no state from the host.
 - **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of a request, its `title` from the old page, a `reason`
-  (`done`, `replaced`, `duplicate`, `not_needed`, `no_order`) and `does`, the SHA-256 of what it does by the rule above. The reader takes v2 too, as a file without that list. Audit writes v3.
+  (`done`, `replaced`, `duplicate`, `not_needed`, `no_order`) `does`, the SHA-256 of what it does by the rule above, and `stated_file` for a runtime. The reader takes v2 too, as a file without that list. Audit writes v3.
 - **A project that is clean now** (`nothing_affected`) is the last column. **A project without an order for any other reason, or one that the new plan does not have,** has all its begun entries in `earlier` with the reason `no_order`: nobody knows yet.
   The work file may therefore name a project that the plan does not have, when it has only `earlier`.
 - **An entry goes back** from `earlier` when the new plan has the same one again and no entry for it. **One with the reason `done` does not, apart from the tests** (review of the build, 2027-01-02). Its work had ended, by a merge or because there was nothing to do, and a plan in between did not ask for it. So a plan that asks again needs it again:

@@ -420,7 +420,7 @@ func TestMergeListAcrossDirectories(t *testing.T) {
 func TestTheLivingUpgradeShowsWhenSharingBegins(t *testing.T) {
 	var apart []plan.ProjectInput
 	for _, in := range []plan.ProjectInput{potter("9"), baker("9"), cooper("9")} {
-		in.Runtimes[0].StatedFile = in.Ecosystem + ".image"
+		in.Runtimes[0].StatedFile = "" // a plan that does not say the file
 		apart = append(apart, in)
 	}
 	old, now := made(t, apart...), made(t, potter("9"), baker("9"), cooper("9"))
@@ -444,7 +444,7 @@ func TestTheLivingUpgradeShowsWhenSharingBegins(t *testing.T) {
 			has(t, "a box of the shared one", box, "PR #303", "ready for your decision", "tests passed")
 		}
 	}
-	const why = "Another pull request of the plan below makes the same change."
+	const why = "The plan below has another pull request in its place."
 	if text := plain(doc); shown != 3 || strings.Count(text, why) != 2 {
 		t.Errorf("%d boxes, and the reason stands %d times", shown, strings.Count(text, why))
 	}

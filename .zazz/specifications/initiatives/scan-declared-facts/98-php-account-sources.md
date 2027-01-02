@@ -15,8 +15,9 @@ results and report bytes.
 Michael owns the project and this T1-9 change. Use one PR from
 `scan-declared-facts-98-php-account-sources` to
 `scan-declared-facts-97-js-path-operations` at
-`dcb12b531`. [Contract 97](97-js-path-operations.md) is the
-reviewed predecessor in [#1096](https://github.com/zazzcode/zazzles/pull/1096).
+`dcb12b531`. When we chose [contract 97](97-js-path-operations.md)
+as the parent, [#1096](https://github.com/zazzcode/zazzles/pull/1096)
+was Ready for review and still unmerged into `stage`.
 No separate issue or milestone applies.
 Read the [working protocol](../../../docs/zazzles-agent-orientation.md#working-protocol),
 [design principles](../../../standards/design-principles.md),

@@ -22,17 +22,28 @@ capture and what the remediation Agent reads.
 ### Where Audit looks for the runtime version
 
 A plan depends on the Node, PHP or Python that you use today. Audit looks in these places, from top to bottom. The first one that
-names a version wins. `digest.md`, `remediation.json` and the [page of the plan](remediation-plan.md#the-cards) name the file.
+names a version wins. `digest.md`, `remediation.json` and the [page of the plan](remediation-plan.md#the-cards) name the file, or say that
+the version was measured.
 
 | | Place | Node | PHP | Python |
 |---|---|---|---|---|
-| 1 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
-| 2 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
-| 3 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
-| 4 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
-| 5 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+| 1 | A version that you measured | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+| 2 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
+| 3 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
+| 4 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
+| 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
 
-- **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
+- **A version that you measured comes first,** also when a file names an older one, because it is what really runs. Correct the files
+  that name an older version. Else the next build brings it back.
+- **Files that name a newer version come before it.** You merged an upgrade then, and did not deploy it yet. So Audit does not plan it
+  again. Measure again after the deployment: Audit cannot see that a record is old.
+  Look at the files that the page lists beside the version. A `Dockerfile` with `node:18` beside a `.nvmrc` with 26 brings Node 18 back with
+  the next build. Audit lists it, and plans no change of it.
+- **Did you measure on several machines?** Of one version line, such as 24.1.0 and 24.4.1, the lowest release counts. Different lines,
+  such as Node 22 in production and 24 in staging, say nothing, and Audit goes on to your files.
+- **Composer obeys `config.platform.php`, whatever you measured.** When it names an older PHP than the one that runs, raise it first. Else
+  Composer can refuse a step of the plan.
+- **Your project's directory comes before those above it.** For version files, images and `engines.node`, Audit then looks in the directories
   above it. The nearest directory with a version file decides, also when the file says too little. An image in a directory below the
   project is listed and not used.
 - **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
@@ -42,16 +53,18 @@ names a version wins. `digest.md`, `remediation.json` and the [page of the plan]
 - **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
   the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
-  `node:18` beside a `Dockerfile.dev` with `node:24`. Exception: when `.python-version` and the lock disagree, the Python version is
-  not known.
+  `node:18` beside a `Dockerfile.dev` with `node:24`. Another one is a `.python-version` with 3.11 beside a `Pipfile.lock` with 3.12. When version files
+  disagree, the lowest version that you support does not count either: your project uses one of the versions that the files name. No
+  upgrade goes below the newest of them, as far as your locked packages accept it. When the support of each of them has ended or ends
+  soon, the plan has the upgrade, from the oldest one.
 - **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
-  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
-  one that you measured. The run names the file.
+  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support. The run
+  names the file. A version that you measured still counts.
 - **Another place names another version?** `remediation.json` lists it beside the result. The page of the plan lists it only when it does
   not fit: another version, or a range that does not allow the version of today. Audit never mixes two places.
-- **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
-  `--runtime-evidence`.
+- **Nothing found?** The version is not known. A range such as `*` or `<8.3` names no lowest version either. Name the version
+  in a version file, or measure it on your server and pass it with `--runtime-evidence`.
 
 [The runtime of a project](../reference/rules/runtime.md#the-runtime-of-a-project) has all cases, such as several stages, `ARG` and a
 matrix.

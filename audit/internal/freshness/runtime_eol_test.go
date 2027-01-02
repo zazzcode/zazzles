@@ -208,3 +208,27 @@ func TestRuntimeTargetNeedsLongTermSupport(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// TestRuntimeTargetNotBelowAFile: files of the project can name a newer line than the version of today. No target is below it,
+// unless there is no such line, or the locked packages refuse each of them.
+func TestRuntimeTargetNotBelowAFile(t *testing.T) {
+	lines := []string{"3.1 2020-01-01 2025-01-01", "3.2 2021-01-01 2029-01-01", "3.3 2022-01-01 2030-01-01", "3.10 2023-01-01 2031-01-01"}
+	for _, runtime := range eolNames {
+		s := eolSchedule(runtime, lines...)
+		for least, want := range map[string]string{"": "3.2", "3.1": "3.2", "3.2": "3.2", "3.3": "3.3", "3.10": "3.10", "3.11": "3.2"} {
+			got := s.Target(runtime, eolLine(runtime, "3.1"), at("2026-12-29"), TargetRule{Months: 6, Least: eolLine(runtime, least)})
+			if got.Line != eolLine(runtime, want) || got.Due == "" {
+				t.Errorf("%s, a file with %q: %+v, want %q", runtime, least, got, want)
+			}
+		}
+	}
+	for _, runtime := range eolNames {
+		onlyOld := func(line string) Admission {
+			return Admission{Excluded: CompareLineKeys(line, eolLine(runtime, "3.2")) > 0}
+		}
+		got := eolSchedule(runtime, lines...).Target(runtime, eolLine(runtime, "3.1"), at("2026-12-29"), TargetRule{Months: 6, Admit: onlyOld, Least: eolLine(runtime, "3.3")})
+		if got.Line != eolLine(runtime, "3.2") || len(got.Limits) != 0 {
+			t.Errorf("%s, locked packages that refuse the line of the file: %+v", runtime, got)
+		}
+	}
+}

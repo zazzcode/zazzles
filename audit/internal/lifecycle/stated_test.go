@@ -95,7 +95,8 @@ func workflow(runtime, version string) string {
 }
 
 // TestStatedOrder adds one place after the other, from the last of the order to the first. The
-// project is a folder below the root, so that the files above it are asked too.
+// project is a folder below the root, so that the files above it are asked too. The
+// measured release is older than what each file states, so none of them gives way to it.
 func TestStatedOrder(t *testing.T) {
 	type step struct {
 		file, content string
@@ -128,9 +129,9 @@ func TestStatedOrder(t *testing.T) {
 			{".github/workflows/ci.yml", workflow("python", "3.9"), "ci 3.9 line .github/workflows/ci.yml"},
 			{"Dockerfile", "FROM python:3.10 AS build\nFROM gcr.io/distroless/python3\n", "image 3.10 line Dockerfile"},
 			{"app/Dockerfile", "FROM python:3.11.4-slim\n", "image 3.11.4 exact app/Dockerfile"},
-			{"app/Pipfile.lock", `{"_meta":{"requires":{"python_version":"3.12"}}}`, "pin 3.12 line app/Pipfile.lock"},
+			{"app/Pipfile.lock", `{"_meta":{"requires":{"python_version":"3.13"}}}`, "pin 3.13 line app/Pipfile.lock"},
 			{".python-version", "3.13\n", "pin 3.13 line .python-version"},
-			{"app/.python-version", "3.14.0\n", "pin 3.14.0 exact app/.python-version"},
+			{"app/.python-version", "3.13.2\n", "pin 3.13.2 exact app/.python-version"},
 		}},
 	} {
 		t.Run(runtime, func(t *testing.T) {
@@ -293,7 +294,7 @@ func TestStatedNothing(t *testing.T) {
 	}
 }
 
-// TestStatedMeasured: a measured release counts when no file states a version.
+// TestStatedMeasured: a measured release counts when no file states a version, and of several of one line the lowest.
 func TestStatedMeasured(t *testing.T) {
 	measured := func(environment, version string) model.RuntimeObservation {
 		return model.RuntimeObservation{Project: ".", Environment: environment, Runtime: "php", Version: version, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}
@@ -306,7 +307,7 @@ func TestStatedMeasured(t *testing.T) {
 		want     string
 	}{
 		{"an image that says too little", map[string]string{"Dockerfile": "FROM php:8-apache"}, []model.RuntimeObservation{measured("production", "8.3.4")}, "measured 8.3.4 exact"},
-		{"two of one line", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.3.9")}, "measured 8.3 line"},
+		{"two of one line", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.3.9")}, "measured 8.3.4 exact"},
 		{"two of different lines", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.4.1")}, ""},
 	} {
 		if got := said(ask(captured(t, tc.tree, tc.observed, project), ".", "php", "")); got != tc.want {
@@ -457,7 +458,7 @@ func TestStatedOrderIsTheGuides(t *testing.T) {
 	}
 	runtimes := []string{"node", "php", "python"}
 	var want []string
-	for _, place := range []string{PlacePin, PlaceImage, PlaceCI, PlaceFloor, PlaceMeasured} {
+	for _, place := range []string{PlaceMeasured, PlacePin, PlaceImage, PlaceCI, PlaceFloor} {
 		var cells []string
 		for _, runtime := range runtimes {
 			var steps []string
@@ -489,7 +490,7 @@ func TestStatedOrderIsTheGuides(t *testing.T) {
 			places = append(places, s.place)
 		}
 	}
-	if !slices.Equal(places, []string{PlacePin, PlaceImage, PlaceCI, PlaceFloor, PlaceMeasured}) {
+	if !slices.Equal(places, []string{PlaceMeasured, PlacePin, PlaceImage, PlaceCI, PlaceFloor}) {
 		t.Errorf("the order of the places is %q", places)
 	}
 	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "audit", "reference", "rules", "runtime.md"))
@@ -638,7 +639,7 @@ func TestStatedSetupSteps(t *testing.T) {
 }
 
 // TestStatedGapClosesTheOrder: what was not read closes its place and each later one, for every language and
-// place. The floor and a measured release are asked after it. A place before it keeps its version.
+// place. A measured release and the floor are asked after it. A place before it keeps its version.
 func TestStatedGapClosesTheOrder(t *testing.T) {
 	const ci, unsafe = ".github/workflows/ci.yml", ".github/workflows/ci:test.yml"
 	type files struct{ version, pin, image, line string }
@@ -706,11 +707,16 @@ func TestStatedGapClosesTheOrder(t *testing.T) {
 				observed := []model.RuntimeObservation{{Project: "app", Environment: "production", Runtime: runtime, Version: v.pin, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
 				raw := capturedAt(t, root, observed, project)
 				floor, measured := cmp.Or(tc.want, "floor 1.0.0 floor"), cmp.Or(tc.want, "measured "+v.pin+" exact")
-				if got := said(ask(raw, "app", runtime, "1.0.0")); got != floor {
-					t.Errorf("%q, want %q", got, floor)
+				if strings.HasPrefix(tc.want, "pin "+v.pin+" exact ") { // the same release: the measured one is asked first
+					measured = "measured " + v.pin + " exact"
 				}
-				if got := said(ask(raw, "app", runtime, "")); got != measured {
-					t.Errorf("without a floor %q, want %q", got, measured)
+				if got := said(ask(capturedAt(t, root, nil, project), "app", runtime, "1.0.0")); got != floor {
+					t.Errorf("nobody measured: %q, want %q", got, floor)
+				}
+				for _, lowest := range []string{"1.0.0", ""} {
+					if got := said(ask(raw, "app", runtime, lowest)); got != measured {
+						t.Errorf("with the floor %q: %q, want %q", lowest, got, measured)
+					}
 				}
 				if want := []string{tc.limit}; tc.limit != "" && !slices.Equal(raw.Limits, want) || tc.limit == "" && len(raw.Limits) != 0 {
 					t.Errorf("the limits are %q, want %q", raw.Limits, tc.limit)

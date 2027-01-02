@@ -8,7 +8,7 @@ import (
 )
 
 // Runtime layer states. Required upgrades the runtime to the Audit target first, floor_only
-// raises a stale declared floor that a measured supported release verifies, unverified measures
+// raises a stale declared floor that a measured release with support verifies, unverified measures
 // the release before choosing between the two, and none has no runtime layer.
 const (
 	runtimeRequired   = "required"
@@ -45,6 +45,9 @@ type runtimeBaseline struct {
 	CurrentBasis string          `json:"current_basis"`
 	Observed     json.RawMessage `json:"observed"`
 	Limits       []string        `json:"limits"`
+	StatedBy     struct {
+		Place string `json:"place"`
+	} `json:"stated_by"`
 }
 
 // readBaseline decodes the companion's runtime baseline once. It returns nil when the companion
@@ -89,7 +92,7 @@ func lifecycleRows(runtimes json.RawMessage) (map[string][]json.RawMessage, erro
 func readRuntimeLayer(plan *recommendedPlan, base *runtimeBaseline, rows []json.RawMessage) runtimeLayer {
 	var layer runtimeLayer
 	if base != nil {
-		layer = layerFromBaseline(plan, *base)
+		layer = layerFromBaseline(plan, *base, rows)
 	} else {
 		layer = layerFromRows(rows)
 	}
@@ -99,20 +102,18 @@ func readRuntimeLayer(plan *recommendedPlan, base *runtimeBaseline, rows []json.
 	return layer
 }
 
-// layerFromBaseline reads the runtime layer of a collected assessment. A runtime move exists when
-// the plan holds a runtime-upgrade action or the baseline was evaluated on another line than the
-// current one, as Audit's own move rule reads it; without a move there is no layer. With one, an
-// exact or line basis, or a measured release that is eol or ending, requires the upgrade; a floor
+// layerFromBaseline reads the runtime layer of a collected assessment. A measured release that is eol
+// requires the upgrade, unless a file states a newer version already: then that one has to be deployed. A runtime
+// move exists when the plan holds a runtime-upgrade action or the baseline was evaluated on another line than the
+// current one, as Audit's own move rule reads it. With
+// a move, an exact or line basis, or a measured release that is ending, requires the upgrade; a floor
 // that measured releases all show supported needs only the floor edit; anything else is measured
-// first.
-func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline) runtimeLayer {
+// first. Without a move there is one thing left to do: when Audit takes the measured release as the
+// version of today, an eol floor of the project is raised.
+func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline, rows []json.RawMessage) runtimeLayer {
 	layer := runtimeLayer{State: runtimeNone, Basis: base.CurrentBasis, Observed: base.Observed}
 	if layer.Basis == "" {
 		layer.Basis = "unbound"
-	}
-	moved := base.Evaluated != "" && base.Evaluated != base.Current
-	if !moved && (plan == nil || !slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" })) {
-		return layer
 	}
 	var observed []struct {
 		Status string `json:"status"`
@@ -122,8 +123,18 @@ func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline) runtimeLayer
 	for _, o := range observed {
 		statuses = append(statuses, o.Status)
 	}
+	moved := base.Evaluated != "" && base.Evaluated != base.Current ||
+		plan != nil && slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" })
+	// Audit goes by the files beside a measured release only when they are ahead of it, or when nobody knows which release counts.
+	filesCount := !moved && base.StatedBy.Place != "" && base.StatedBy.Place != "measured"
 	switch {
-	case layer.Basis == "exact" || layer.Basis == "line" || slices.Contains(statuses, "eol") || slices.Contains(statuses, "ending"):
+	case slices.Contains(statuses, "eol") && !filesCount:
+		layer.State = runtimeRequired
+	case !moved:
+		if base.StatedBy.Place == "measured" && slices.ContainsFunc(rows, floorEOL) {
+			layer.State = runtimeFloorOnly
+		}
+	case layer.Basis == "exact" || layer.Basis == "line" || slices.Contains(statuses, "ending"):
 		layer.State = runtimeRequired
 	case layer.Basis == "floor" && len(statuses) > 0 && !slices.ContainsFunc(statuses, func(s string) bool { return s != "supported" }):
 		layer.State = runtimeFloorOnly
@@ -135,11 +146,19 @@ func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline) runtimeLayer
 	return layer
 }
 
+// floorEOL reports an eol row of the lowest version that the project itself declares.
+func floorEOL(raw json.RawMessage) bool {
+	var row lifecycleRow
+	return json.Unmarshal(raw, &row) == nil && row.Environment == "project" && row.Governing == "floor" && row.Status == "eol"
+}
+
 // pinnedEOL reports an eol row governed by an exact or line declaration (Audit's "exact"
-// governing covers both). The detector's own interpreter is never project evidence.
+// governing covers both). The detector's own interpreter is never project evidence, and a measured release is no
+// declaration: the baseline has it.
 func pinnedEOL(raw json.RawMessage) bool {
 	var row lifecycleRow
-	return json.Unmarshal(raw, &row) == nil && row.Environment != "audit_tool" && row.Governing == "exact" && row.Status == "eol"
+	return json.Unmarshal(raw, &row) == nil && row.Environment != "audit_tool" && !strings.HasPrefix(row.Environment, "observed:") &&
+		row.Governing == "exact" && row.Status == "eol"
 }
 
 // layerFromRows reads the runtime layer from lifecycle rows alone, when no companion baseline was

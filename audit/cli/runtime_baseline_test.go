@@ -422,7 +422,7 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 }
 
 // TestRuntimeCurrentBasis: the kind of the bound value and the
-// measured releases, kept apart from the binding.
+// measured releases. One measured release is the bound value.
 func TestRuntimeCurrentBasis(t *testing.T) {
 	parallel(t)
 	for _, tc := range []struct {
@@ -440,12 +440,12 @@ func TestRuntimeCurrentBasis(t *testing.T) {
 			run: func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", withPHPFloor(t, "^8.1")) }},
 		{name: "php platform pin", basis: "exact", current: "8.1.27",
 			run: func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", nil) }},
-		{name: "node floor observed", basis: "floor", current: "18.0.0",
+		{name: "node floor observed", basis: "exact", current: "22.11.0",
 			run: func(t *testing.T) string {
 				return nodeFixtureRun(t, "node-floor", nil, "--runtime-evidence", observationRecord(t, t.TempDir(), "node.json", ".", "node", "22.11.0"))
 			},
 			observed: []facts.RuntimeObserved{{Environment: "production", Version: "22.11.0", Line: "22", Status: "ending", End: "2027-04-30", EndPrecision: "day"}}},
-		{name: "python observed", basis: "exact", current: "3.9.18",
+		{name: "python observed", basis: "exact", current: "3.12.7",
 			run: func(t *testing.T) string {
 				fakeTools(t)
 				pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)

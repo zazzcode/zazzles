@@ -181,7 +181,7 @@ func (b bundle) nodeFloor(index int) runtimeBinding {
 // nodeBaseline builds the baseline on the Node version that the project's declarations state.
 func (b bundle) nodeBaseline(index int, line string) (*facts.RuntimeBaseline, freshness.Choice) {
 	pr := b.Manifest.Projects[index]
-	bound, statedBy := b.statedRuntime(index, "node", b.declaredNode(index), b.nodeFloor(index))
+	bound, statedBy, least := b.statedRuntime(index, "node", b.declaredNode(index), b.nodeFloor(index))
 	p := pr.Project
 	var requirements []facts.RuntimeImpact
 	var readable bool
@@ -197,7 +197,7 @@ func (b bundle) nodeBaseline(index int, line string) (*facts.RuntimeBaseline, fr
 	}
 	own := func(location string) bool { return editable[location] }
 	impact := cachedLockImpact(requirements, nodeRanges)
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, own), Line: line}
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, own), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "node", bound.current, bound.source, b.assessedTime(), true, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if pr.Lock != nil || len(requirements) > 0 {
@@ -243,9 +243,9 @@ func (b bundle) phpBaseline(index int, line string) (*facts.RuntimeBaseline, fre
 		// Keep the baseline unbound and Composer eligibility on the disabled platform.
 		current, source = "", ""
 	}
-	bound, statedBy := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil)
+	bound, statedBy, least := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil), ""
 	if !disabled {
-		bound, statedBy = b.statedRuntime(index, "php", bound, bound)
+		bound, statedBy, least = b.statedRuntime(index, "php", bound, bound)
 	}
 	if ok && bound.current != current {
 		input, _ = composer.ReadRuntimeInputOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], bound.release())
@@ -264,7 +264,7 @@ func (b bundle) phpBaseline(index int, line string) (*facts.RuntimeBaseline, fre
 			Location: phpPlatformLocation, Requires: current})
 	}
 	impact := cachedLockImpact(requirements, phpRanges)
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, phpOwnLocation), Line: line}
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, phpOwnLocation), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "php", bound.current, bound.source, b.assessedTime(), !disabled, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if disabled {
@@ -290,16 +290,17 @@ func phpCurrentBasis(current, source string) string {
 }
 
 // pythonBaseline builds the baseline on the Python version that the project's declarations state. A
-// local and a lock value on different lines leave the runtime unbound with the limit
-// python_current_conflict. The detector interpreter never binds, the value is never padded, and
+// local and a lock value on different lines state nothing, so the next place is asked. The limit
+// python_current_conflict names both. The detector interpreter never binds, the value is never padded, and
 // Python is never rebound to the recommended line: the projection evaluates it.
 func (b bundle) pythonBaseline(index int, line string) (*facts.RuntimeBaseline, freshness.Choice) {
-	bound, limit := b.declaredPython(index)
-	var statedBy *facts.StatedBy
-	if limit == "" {
-		bound, statedBy = b.statedRuntime(index, "python", bound, b.declaredPythonFloor(index))
+	declared, limit := b.declaredPython(index)
+	floor := b.declaredPythonFloor(index)
+	if limit != "" {
+		declared = floor
 	}
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Line: line}
+	bound, statedBy, least := b.statedRuntime(index, "python", declared, floor)
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "python", bound.current, bound.source, b.assessedTime(), false, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if limit != "" {
@@ -354,7 +355,8 @@ func (b bundle) declaredPythonFloor(index int) runtimeBinding {
 var pythonFloorClause = regexp.MustCompile(`^\s*(?:>=|~=|==)\s*([0-9]+(?:\.[0-9]+){1,2})\s*$`)
 
 // pythonFloor is the project's Requires-Python floor: a single >=, ~= or == bound as written,
-// otherwise the key of the lowest schedule line the specifier admits.
+// otherwise the key of the lowest schedule line the specifier admits. One that admits version 0 too, such as
+// "<3.13", names no lowest version.
 func (b bundle) pythonFloor(index int) string {
 	spec := b.requiresPython(index)
 	if spec == "" {
@@ -362,6 +364,9 @@ func (b bundle) pythonFloor(index int) string {
 	}
 	if parts := pythonFloorClause.FindStringSubmatch(spec); parts != nil {
 		return parts[1]
+	}
+	if open, _ := model.PythonSpecifierOnLine(spec, "0.0"); open == model.LineAll || open == model.LineSome {
+		return ""
 	}
 	rt := b.runtimeSnapshot().Runtime("python")
 	if rt == nil {

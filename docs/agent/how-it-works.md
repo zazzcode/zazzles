@@ -56,10 +56,12 @@ there explain a step, and their order is not the plan. The agent takes its pull 
 draws the page again. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
 layer is `required` (upgrade to the Audit target by default), `floor_only` (raise a
-stale floor that a measured supported release verifies), `unverified`
+stale floor that a measured release with support verifies), `unverified`
 (measure first) or `none`. With a companion baseline the state follows
 Audit's runtime move: a `runtime-upgrade` action, or a baseline evaluated on
-another line than the current one. Without a baseline it comes from the
+another line than the current one. Audit takes a measured release before every
+file, unless a file names a newer version: then the state is `none`, because that version only has to be deployed. Without a move, the state is then `floor_only` when the project's own floor is `eol`.
+Without a baseline it comes from the
 lifecycle rows. Either way an `eol` row bound by an exact or line declaration,
 in any environment, makes it `required`, so `none` never hides an end-of-life
 pin. None of these fields changes qualification, coverage or

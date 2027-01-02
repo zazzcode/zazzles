@@ -46,11 +46,20 @@ line exists.
 | `runtime_layer.state` | Next step |
 |---|---|
 | `required` | Upgrade to the Audit target, in the place that the plan gives it, and include changes required to run the application on it. |
-| `floor_only` | Raise the stale declared floor only. A measured supported release verifies it. |
+| `floor_only` | Raise the stale declared floor only, at most to the lowest measured release. That release verifies it. The plan can have no pull request for this. |
 | `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
 | `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
 
-Use the Audit target by default. It is the smallest supported line with
+A measured release comes before every file. When Audit takes it as the version of today and the plan has no upgrade of the
+runtime, the target is the line of that release. Bring each `eol` pin and floor of the project to it, and no further. This does not
+hold when the support of that line has ended, or ends within the [months of the setting](../audit/guides/maintenance.md#when-audit-plans-an-upgrade-of-the-runtime):
+then an upgrade is needed.
+
+When the files name a newer version than the measured one, Audit goes by the files. The new version is then merged and not deployed yet,
+so the plan has no upgrade. Bring each `eol` pin and image of the project to the version that Audit goes by. Measure again after the
+deployment.
+
+Else use the Audit target by default. It is the smallest supported line with
 [enough support](../audit/reference/rules/runtime.md#runtime-target) that the locked packages accept.
 Take another supported line only for a recorded reason, such as the framework's
 supported runtime range, unrelated platform changes or a deployment constraint.

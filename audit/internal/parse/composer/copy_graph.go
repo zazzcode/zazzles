@@ -244,8 +244,13 @@ func bindDeclaredRuntime(environment, rootRequire map[string]string, installed [
 	}
 }
 
+// declaredPHPFloor is the lowest release that a constraint allows. One that allows version 0 too, such as "*" or "<8.3",
+// names no lowest release.
 func declaredPHPFloor(constraint string) string {
 	if strings.TrimSpace(constraint) == "" {
+		return ""
+	}
+	if open, _ := model.MatchComposerConstraint("0.0.0", constraint); open {
 		return ""
 	}
 	for _, line := range phpLines {

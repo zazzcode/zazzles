@@ -66,7 +66,12 @@ the floor "so a planner sees the difference". What stands behind it still holds,
 **Files that are ahead of what runs.** When a pin, an image or CI states a newer version than the measured one, that version is merged
 and not deployed yet. This is the normal state between a merge and the next deployment. So it comes before the measured release, and Audit
 does not plan the same upgrade again, or one to an older line. A floor is no such file. When the measured release is the newer one, or the
-same, it counts.
+same, it counts. It also counts when a pin or an image still names that release, or an older one: the next build then brings it back, so
+an upgrade is needed. An image `node:24` beside a pin 24.11.1 agrees with both. CI does not count here, because it can be there for a tool only.
+
+**No target is below a line that the project names** in a pin, an image or the floor, whatever states the version of today. This is one
+rule for every place. A Dockerfile for development counts, as it does for the version. An earlier stage does not, and neither does CI. When no
+supported line is as new as that, the target is the newest supported one: a file with a version that Audit does not know hides no upgrade.
 
 **Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
 are shown, so a wrong pin is seen.
@@ -95,7 +100,8 @@ Rules, the same for every language:
    name different lines, the place states nothing and the next one is asked. This holds for two pins of Node, for `.python-version`
    beside `Pipfile.lock`, and for several measured releases. Of measured releases of one line the lowest counts, not the line: each
    machine has exactly the release that was measured there, and an image tag gets the newest build. When pins name different lines, the floor
-   is not asked, because the project uses one of those lines. And no target is below the newest of them. Composer obeys its platform value, so there the other pins do not have to agree. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
+   is not asked, because the project uses one of those lines. But when the newest line that the project names is due, each of them is, and an
+   upgrade is needed whichever file is right. Then the oldest pin counts, for the reason of the lowest measured release. Composer obeys its platform value, so there the other pins do not have to agree. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
    a version, as the jobs of CI do. Else that place states nothing.
 3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
    three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
@@ -947,7 +953,10 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
 - **A range without a lowest version states nothing.** `*`, `<8.3` and `!=3.10.*` allow version 0 too. PHP and Python then got the oldest
   version that Audit knows, such as 5.3.0, and with it an upgrade and its reason. Node said already that the version is not known. Found by the
   second review of 03f-2, and repaired here because it changes what the plan is made for. The evaluator stays 16 for the reason above.
-- **The card stops at the measured line only without the limit `upgrade_without_order`.** With it, an upgrade is needed and has no order yet.
+- **The card stops at the measured line only while its support is long enough.** It compares the end of support with the months of the setting. The
+  limit `upgrade_without_order` alone does not say that an upgrade is needed: Audit sets it a year before the end.
+- **After the second review:** a target below a range or an image, files that are ahead only in part, and pins that have all ended. The review
+  found the second form of one problem, so the rule asks the whole project now, and not the one file that states the version.
 - **Known: Composer and a measured PHP.** Audit judges the steps on the measured release. Composer still obeys `config.platform.php`. With 8.1.27
   there and 8.4.2 measured, a step to a release that needs `^8.2` reads as possible, and Composer refuses it until the value is raised. The guide
   and the card say so, and the page lists the value under "Not used, and different". [Decision 9](#decisions-for-the-owner).
@@ -1035,7 +1044,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); a new run replays to its own bytes |
 | 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | The step has both dates |
 | 03f-6 | `planner-runtime-eol`, a commit of its own | 03f-4 | 27, 3 mirrors | 03f-4; the owner's word for [the list](#existing-tests-and-saved-outputs) | No view names two lines for one project |
-| 03f-3 | `planner-runtime-measured-first` | 03f-1, in fact after 13-3 | 21 (built), 1 mirror, 6 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
+| 03f-3 | `runtime-measured-first` | 03f-1, in fact after 13-3 | 25 (built), 1 mirror, 6 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
 
 03f-0 is useful alone. `stage` is correct after 03f-1 alone: the plan uses the version, and the page does not name its file yet.
 
@@ -1086,7 +1095,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
 | 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | `runtime_source_test.go`, `stated_by_test.go`, and whole runs in `runtime_page_test.go`, for the three runtimes; the saved records compared |
 | 12 | 03f-0, 03f-1, 03f-2, 03f-5 | No existing test and no saved output changes, except the seven files of repair 2 and [the lists of 03f-1, 03f-2 and 03f-5](#existing-tests-and-saved-outputs) | The diff, read by the reviewer |
-| 13 | 03f-3 | A measured release wins over each other place. Only a file that states a newer version comes before it. Of several of one line the lowest counts. Two that name different lines state nothing, and so do two pins. Then no floor is asked, and no target is below the newest pin. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_measured_test.go`, `runtime_measured_test.go` and `lifecycle_measured_test.go`, each for the three runtimes, and the diff |
+| 13 | 03f-3 | A measured release wins over each other place. Only files that state a newer version come before it, when no pin or image still names the old one. Of several of one line the lowest counts. Two that name different lines state nothing, and so do two pins, unless all have ended. Then no floor is asked. No target is below a line that a pin, an image or the floor names. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_measured_test.go`, `runtime_measured_test.go` and `lifecycle_measured_test.go`, each for the three runtimes, and the diff |
 | 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
 | 15 | 03f-4 | The same dates under another runtime's name give the same answer. A runtime with a year of support gets one upgrade for each release and none on its newest line | The same test, over two made-up years of nightly audits |
 | 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |

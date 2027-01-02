@@ -17,13 +17,13 @@ making changes, including both dependency scopes and their original advisory IDs
   in a row is no order to upgrade: Audit gives it also when it plans none. The target is that of the plan's unit of kind `runtime`. Without such a unit, it is
   `runtime.recommended` of [Audit's recommendations](recommendations.md), with its `recommended_reason`.
 - **A measured release comes before every file.** When `runtime.stated_by` has the `place` `measured`, Audit judged
-  the plan on that release. When the plan then has no unit of kind `runtime`, `current_status` is not
-  `eol`, and the limits have no `upgrade_without_order`, the target is the line of that release. Bring each `eol`
-  pin and floor of the project to it, and no further. Measured releases of different lines state nothing. Then Audit
-  goes by the files.
-- **Files can be ahead of what runs,** after a merge and before the next deployment. When a file names a newer version
-  than the measured one, Audit goes by the file. Change no runtime file for the older release. Tell the owner that the
-  new version is not deployed yet.
+  the plan on that release. When the plan then has no unit of kind `runtime`, and the support of that line does not
+  end within 6 months, or the number in `runtime.upgrade_months_before_eol` of the project's settings, the target is
+  the line of that release. Bring each `eol` pin and floor of the project to it, and no further. Measured releases of
+  different lines state nothing. Then Audit goes by the files.
+- **Files can be ahead of what runs,** after a merge and before the next deployment. When the files name a newer version
+  than the measured one, and no version file or image still names the old one, Audit goes by the files. Change no runtime
+  file for the older release. Tell the owner that the new version is not deployed yet.
 - After the owner has deployed an upgrade, measure again and record it with `--runtime-evidence`. Audit cannot see that a record is old.
 - Composer obeys `config.platform.php`, whatever was measured. When its value does not allow a release that the plan
   names, set it to the measured release in the same draft.

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -27,8 +28,12 @@ func (r runtimeBinding) release() string {
 //
 // floor is what is left of a declared pin when its place states nothing: another version file names another
 // line, or was not read. Composer's own platform value stays: Composer obeys it, whatever a version file says.
-// Only a measured release comes before it. least is the newest line of pins that name different ones, which
-// an upgrade must not go below, "" when they agree.
+// Only a measured release comes before it. least is the newest line that the files of the project name, which
+// an upgrade must not go below, "" when they name none.
+//
+// Version files that name different lines state nothing. But when the support of the newest line that a file names
+// has to be replaced, so has each other one, and the upgrade does not depend on which file is right. The oldest line
+// then counts, as of several measured releases the lowest: a step that is possible there is never one too early.
 func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (bound runtimeBinding, by *facts.StatedBy, least string) {
 	raw := b.Manifest.RuntimeLifecycle
 	if raw == nil {
@@ -41,23 +46,31 @@ func (b bundle) statedRuntime(index int, runtime string, declared, floor runtime
 	s := lifecycle.Stated(raw.Declarations, raw.Limits, b.Manifest.Projects[index].Project.Dir, runtime, floor.current)
 	if pinned && s.Place != lifecycle.PlacePin && s.Place != lifecycle.PlaceMeasured {
 		if declared.source == "platform" {
-			return declared, nil, ""
+			return declared, nil, s.Newest
 		}
 		declared = floor
 	}
 	switch {
-	case s.Place == "" && s.Split != "":
-		return runtimeBinding{basis: "unbound"}, nil, s.Split
+	case s.Place == "" && s.Oldest != nil && s.Closed == "" && b.replaced(runtime, s.Newest):
+		oldest := *s.Oldest
+		return runtimeBinding{model.CleanText(oldest.Version), oldest.Declaration.File, oldest.Kind}, statedBy(oldest), s.Newest
+	case s.Place == "" && s.Oldest != nil:
+		return runtimeBinding{basis: "unbound"}, nil, s.Newest
 	case s.Place == "":
-		return declared, nil, ""
+		return declared, nil, s.Newest
 	case s.Place == lifecycle.PlaceFloor, pinned && s.Place == lifecycle.PlacePin && s.Version == declared.current:
 		if s.Declaration.File == "" {
-			return declared, nil, ""
+			return declared, nil, s.Newest
 		}
-		return declared, statedBy(s), ""
+		return declared, statedBy(s), s.Newest
 	}
 	source := cmp.Or(s.Declaration.File, "measured:"+strings.TrimPrefix(s.Declaration.Environment, "observed:"))
-	return runtimeBinding{model.CleanText(s.Version), source, s.Kind}, statedBy(s), s.Split
+	return runtimeBinding{model.CleanText(s.Version), source, s.Kind}, statedBy(s), s.Newest
+}
+
+// replaced reports whether the plan has to replace a line: its support has ended, or ends within the limit.
+func (b bundle) replaced(runtime, line string) bool {
+	return b.runtimeSnapshot().Target(runtime, line, b.assessedTime(), freshness.TargetRule{Months: b.upgradeMonths()}).Due != ""
 }
 
 // statedBy is the record of a statement and of the declarations beside it.

@@ -61,7 +61,7 @@ func (s *Snapshot) supported(rt *RuntimeSchedule, at time.Time) []ScheduleLine {
 // TargetRule is what the rule for the end of life needs beside the schedule. Months is the limit.
 // Admit says whether the locked packages accept a line; nil accepts each one. Line is a line that a step
 // of the plan needs, in place of the smallest one. Least is a line that the files of the project name already, so
-// no target is below it.
+// no target is below it. When no supported line is as new as that, the target is the newest supported one.
 type TargetRule struct {
 	Months int
 	Admit  func(line string) Admission
@@ -97,8 +97,14 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 		return Choice{Due: choice.Due, Limits: []string{LimitNoMaintainedLine}}
 	}
 	above = slices.DeleteFunc(above, func(line ScheduleLine) bool {
-		return line.SecurityEnd == "" || key != "" && CompareLineKeys(line.Line, key) <= 0 || CompareLineKeys(line.Line, rule.Least) < 0
+		return line.SecurityEnd == "" || key != "" && CompareLineKeys(line.Line, key) <= 0
 	})
+	if len(above) > 0 { // the newest line stays when a file names one that is not supported, or not known
+		newest := above[0].Line
+		above = slices.DeleteFunc(above, func(line ScheduleLine) bool {
+			return line.Line != newest && CompareLineKeys(line.Line, rule.Least) < 0
+		})
+	}
 	endsAfter := func(day time.Time) func(ScheduleLine) bool {
 		return func(line ScheduleLine) bool {
 			end, _ := parseEnd(line.SecurityEnd)

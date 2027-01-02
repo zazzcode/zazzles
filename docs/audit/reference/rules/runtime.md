@@ -21,7 +21,7 @@ images.
 | 5 | `floor` | `engines.node` | `require.php` | `requires-python` | The compiler level |
 
 `image` is the images in Dockerfiles and Compose files. `ci` is GitHub Actions: a setup step or the image of a job. `measured` is a
-release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, because it is what ran when somebody looked. Only a file that states a newer version comes before it: that version is merged and not deployed yet. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
+release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, because it is what ran when somebody looked. Files that state a newer version come before it when no version file or image still names the release that runs, or an older one: that version is merged and not deployed yet. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
 
 **The rules** are the same for every language:
 
@@ -37,7 +37,8 @@ release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, b
    matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. So
    does a matrix whose `include` adds a version, or is an expression that can add one. A matrix with one version is that version.
 4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0. When version files name different lines, the floor is not
-   asked: the project uses one of those lines. And no target is below the newest of them.
+   asked: the project uses one of those lines. When the newest line that the project names is due, each of them is. Then the oldest one
+   counts, and the plan has the upgrade.
 5. **`config.platform.php: false`** ends the search. The version is not known, also when a release was measured.
 6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor is
    still asked. A version from an earlier place stays, and so does a measured release.
@@ -216,7 +217,7 @@ in the npm lock. The npm root and its declared workspace members can be edited. 
 package.
 
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
-stays. Audit never plans a line that is older than the version of today, or older than one that a version file names. Python is assessed on the version that the project has, and other lines are evaluated through projections.
+stays. Audit never plans a line that is older than the version of today. Neither is the target below a line that a version file, an image or the floor of the project names. An earlier stage of a Dockerfile does not count there, and neither does CI. When no supported line is as new as that, the target is the newest supported one. Python is assessed on the version that the project has, and other lines are evaluated through projections.
 
 The digest, the summary and the report name the EOL of a line that has ended or ends within a year. The digest and the summary also say whether
 the plan has the upgrade. **Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
@@ -234,7 +235,7 @@ with the locked PHP requirements it can assess. `conflicts` lists the project's
 measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status. A
 server and a CLI release are both listed and never conflict. On different lines they state no version. The floor of Python is
 `requires-python` as written: `>=3.9.2` is `3.9.2`, `>=3.9` is `3.9`, never a padded patch. A `.python-version` and a lock record on different lines state
-nothing, with the limit `python_current_conflict:<local>|<lock>`. A Python floor without a patch, such as `3.9`,
+nothing unless both are due, with the limit `python_current_conflict:<local>|<lock>`. A Python floor without a patch, such as `3.9`,
 is enough for a target's `Requires-Python` only when that admits every release of 3.9.
 
 ## Python projection

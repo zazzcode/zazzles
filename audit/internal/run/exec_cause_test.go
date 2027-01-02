@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -47,5 +48,17 @@ func TestToolSaysWhyItDidNotExit(t *testing.T) {
 				t.Errorf("the reason names a path of this computer: %s", got.Reason)
 			}
 		})
+	}
+}
+
+// An error after the start is no failed start. Its cause is not known, so the reason keeps the old words.
+func TestErrorAfterTheStartIsNoFailedStart(t *testing.T) {
+	t.Parallel()
+	err := os.NewSyscallError("wait", syscall.ECHILD)
+	if got := cause(err, true); got != "" {
+		t.Errorf("after the start: %q", got)
+	}
+	if got := cause(err, false); got != ": it could not be started (no child processes)" {
+		t.Errorf("before the start: %q", got)
 	}
 }

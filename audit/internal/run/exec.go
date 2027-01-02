@@ -84,15 +84,15 @@ func (tool CheckedTool) invoke(parent context.Context, args []string) Result {
 		if errors.As(err, &exit) && exit.ExitCode() >= 0 {
 			result.Exit = exit.ExitCode()
 		} else {
-			result.Exit, result.Reason = -1, tool.name+" "+args[0]+" did not exit normally"+cause(err)
+			result.Exit, result.Reason = -1, tool.name+" "+args[0]+" did not exit normally"+cause(err, cmd.Process != nil)
 		}
 	}
 	return result
 }
 
-// cause says why a tool gave no exit code, as the end of its reason. It names only the system's own words and never a path: an
+// cause says why a tool gave no exit code, as the end of its reason, "" when that is not known. It names only the system's own words and never a path: an
 // error of os/exec has the path of the program in it, and a reason is saved.
-func cause(err error) string {
+func cause(err error, started bool) string {
 	var exit *exec.ExitError
 	var system syscall.Errno
 	switch {
@@ -102,7 +102,7 @@ func cause(err error) string {
 		if signal, ended := strings.CutPrefix(exit.String(), "signal: "); ended {
 			return ": it was ended by a signal (" + signal + ")"
 		}
-	case errors.As(err, &system):
+	case !started && errors.As(err, &system):
 		return ": it could not be started (" + system.Error() + ")"
 	}
 	return ""

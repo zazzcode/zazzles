@@ -187,6 +187,22 @@ func TestJSSQLLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
+func TestJSAxiosURLMethodLookup(t *testing.T) {
+	keys := []string{"delete", "get", "head", "options", "patch", "post", "put"}
+	if got := JSAxiosURLMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("Axios URL methods %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "GET", "get ", "axios.get", "postForm", "request", "del", "all", "use") {
+		want := slices.Contains(keys, name)
+		if _, ok := JSAxiosURLMethods.Get(name); ok != want {
+			t.Errorf("%q membership = %t, want %t", name, ok, want)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSAxiosURLMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}
+
 func TestJSExitLookup(t *testing.T) {
 	if NodeProcess != "process" || NextNavigation != "next/navigation" {
 		t.Errorf("unexpected bindings %q and %q", NodeProcess, NextNavigation)

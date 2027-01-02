@@ -307,13 +307,6 @@ langjs	node_input_facts.go	moduleSet.nodeInputFacts	values	parameter replacement
 langjs	node_servers.go	chainable	all	the routing method for all HTTP verbs
 langjs	node_servers.go	moduleSet.serverCalls	all	the routing method for all HTTP verbs
 langjs	outbound_nonenforcing_checks.go	moduleSet.dropNonEnforcingTransfers	at	source location in formatted evidence
-langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
-langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
-langjs	outbound_ssrf.go	axiosURLMethods	head	an Axios method with a URL argument
-langjs	outbound_ssrf.go	axiosURLMethods	options	an Axios method with a URL argument
-langjs	outbound_ssrf.go	axiosURLMethods	patch	an Axios method with a URL argument
-langjs	outbound_ssrf.go	axiosURLMethods	post	an Axios method with a URL argument
-langjs	outbound_ssrf.go	axiosURLMethods	put	an Axios method with a URL argument
 langjs	outbound_ssrf.go	flow.httpOptionsDestination	hostname	a field in HTTP options
 langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
 langjs	outbound_ssrf.go	flow.nodeHTTPOperation	http	the module prefix of a recorded Node operation

@@ -64,6 +64,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/sql/JSSQLMethod": 7,
 
+		"javascript/ssrf/JSAxiosURLMethod": 7,
+
 		"javascript/receiver_write/JSReceiverWrite": 11,
 
 		"javascript/receiver_read/JSReceiverRead": 18,

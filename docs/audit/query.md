@@ -117,8 +117,9 @@ One line per matching record of `dependencies.jsonl`, the same bytes as in the f
 shows `#`, `ID`, `ACTION`, `TARGET`, `ALONE`, `CLEARS`, `LEAVES`, `OPEN` and `FLAGS` as the
 digest does.
 
-With no other filters and enough output lines, `--decision` returns exactly the rows and left-open groups the verdict's `Decision set:` line
-names. Membership is computed from record fields, not from `digest.md`: a row of class `major`,
+With no other filters and enough output lines, `--decision` returns exactly the rows and left-open groups that need a look. For a
+project that has a table in `digest.md`, the verdict's `Decision set:` line names them. The line names no row of a project with
+steps on the plan's page, and the command returns those rows too. Membership is computed from record fields, not from `digest.md`: a row of class `major`,
 `replace`, `none` or `override`; a runtime row with a non-empty `runtime.impact`; a row flagged
 `code-change`, `step`, `peers`, `opaque` or `usage?` (a row cleared by a set does not inherit the
 set's `step`); a row with `alternatives`; a row with a `residual[]` entry whose route is `replace`

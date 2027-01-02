@@ -295,7 +295,7 @@ published. The same applies when the overrides could not be read. [Issue 620](ht
 
 If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
 package in `undated_dependencies`, and its row in `dependencies.jsonl` has the note `dependency_undated`. A table of `digest.md` names it beside
-the upgrade.
+the upgrade. For a project with steps on the plan's page, `digest.md` and `summary.md` name it under **Check before you follow the page**.
 
 Every run saves the project declaration in
 [`projects[].release_age_policy`](../../findings-schema.md#projects).

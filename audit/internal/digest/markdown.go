@@ -157,6 +157,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	}
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
+	writeChecks(&b, h, views)
 	writeConditions(&b, h, views)
 	writeMemberTables(&b, h, -1)
 	writeSelectionCopies(&b, h, 24)
@@ -191,6 +192,38 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	writePlanned(b, h, views)
 	b.WriteString(h.Publisher.Verdict + "\n\n")
 	writeSeverities(b, h, views)
+}
+
+// maxChecks bounds the lines of the section that writeChecks writes.
+const maxChecks = 5
+
+// writeChecks writes the warnings of the rows of the projects on the plan's page. The page does not have them,
+// and these projects have no table here that would say them.
+func writeChecks(b *strings.Builder, h Header, views []view) {
+	var lines []string
+	for _, v := range views {
+		if !v.onPage {
+			continue
+		}
+		for _, r := range v.rows {
+			text := sentences(installScriptText(r), undatedText(r))
+			if text == "" {
+				continue
+			}
+			subject := subjectCell(r)
+			if len(h.Projects) > 1 {
+				subject += ", " + projectNames([]ProjectHeader{v.header})
+			}
+			lines = append(lines, "- "+subject+": "+text)
+		}
+	}
+	if len(lines) == 0 {
+		return
+	}
+	if extra := len(lines) - maxChecks; extra > 0 {
+		lines = append(lines[:maxChecks], fmt.Sprintf("- and %d more: `audit query deps --bundle <this folder>`", extra))
+	}
+	fmt.Fprintf(b, "## Check before you follow the page\n\n%s\n\n", strings.Join(lines, "\n"))
 }
 
 // writeFound is the verdict for a reader of the findings alone: without the lines on the plan.

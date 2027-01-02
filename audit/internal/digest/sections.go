@@ -7,6 +7,7 @@ import "strings"
 // project's heading and action table where digest.md has one, and Left open, as Markdown and as structured rows that
 // keep each record's own ID.
 type Sections struct {
+	// Verdict has, after the verdict itself, the warnings of rows that the plan's page does not have.
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
 	// OwnPlan is unset when the plan's page has the steps of every project, so digest.md has no table, no
 	// command and no order line.
@@ -91,6 +92,7 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	var out Sections
 	var b strings.Builder
 	writeVerdict(&b, h, s.views)
+	writeChecks(&b, h, s.views)
 	out.Verdict = b.String()
 	b.Reset()
 	writeFound(&b, h, s.views)

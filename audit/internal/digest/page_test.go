@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -46,6 +47,77 @@ func TestMissingPlanNamesTheProject(t *testing.T) {
 			want := "2 advisories found in 2 package versions of `a` (php) and `b` (php): 1 high, 1 low. " + tc.want + "\n"
 			if n := strings.Count(string(data), want); n != 2 {
 				t.Errorf("want in Verdict and in Left open, found %d times: %s\n%s", n, want, data)
+			}
+		})
+	}
+}
+
+// The projects without a plan are named once, and the limit holds for them.
+func TestMissingPlanNamesFewProjects(t *testing.T) {
+	var projects []model.Project
+	for i := range 60 {
+		projects = append(projects, project(fmt.Sprintf("p%02d", i), "php", "audited", "", oneLibrary("zz-a", "high")))
+	}
+	in := Input{Findings: model.Findings{Projects: projects}}
+	totals := model.ComputeTotals(in.Findings)
+	in.Findings.Totals = &totals
+	res := Build(in)
+	res.Header.Page = pageFor(model.PlanPageProject{Dir: "p00", Ecosystem: "php"})
+	data, _ := Render(res.Header, res.Records)
+	const want = "This report has no step-by-step plan for `p01` (php), `p02` (php), `p03` (php), `p04` (php), `p05` (php) and 54 more projects. "
+	if n := strings.Count(string(data), want); n != 2 {
+		t.Errorf("want in Verdict and in Left open, found %d times: %s\n%s", n, want, data)
+	}
+}
+
+// The warnings of rows stand after the verdict for the projects on the page only, five at most.
+func TestWarningsOfRowsOnThePage(t *testing.T) {
+	const script = "Not known: whether the package has an install script. Read `scripts` in its published `package.json` before you remove it."
+	const undated = "Also installs `zz-new 1.0.0` with an unknown publish time: check its age against the minimum release age."
+	removal := func(dir, name string) Record {
+		return Record{Kind: KindDependency, Name: name, Project: ProjectRef{Dir: dir, Ecosystem: "npm"},
+			Usage: &Usage{Status: "not-found"}, Notes: []string{NoteInstallScriptUnknown}}
+	}
+	installs := func(dir, name string) Record {
+		r := Record{Kind: KindDependency, Name: name, Project: ProjectRef{Dir: dir, Ecosystem: "npm"}}
+		addUndated(&r, &row{undated: []string{"zz-new 1.0.0"}})
+		return r
+	}
+	both := removal("a", "zz-both")
+	addUndated(&both, &row{undated: []string{"zz-new 1.0.0"}})
+	var many []Record
+	for i := range 7 {
+		many = append(many, removal("a", fmt.Sprintf("zz-%d", i)))
+	}
+	npm := func(dir string) ProjectHeader { return ProjectHeader{Dir: dir, Ecosystem: "npm"} }
+	page := func(dir string) model.PlanPageProject { return model.PlanPageProject{Dir: dir, Ecosystem: "npm"} }
+	for _, tc := range []struct {
+		name     string
+		projects []ProjectHeader
+		page     *model.PlanPageView
+		records  []Record
+		want     []string
+	}{
+		{"one project", []ProjectHeader{npm("a")}, pageFor(page("a")), []Record{both, removal("a", "zz-a"), installs("a", "zz-b")},
+			[]string{"- `zz-both`: " + script + " " + undated, "- `zz-a`: " + script, "- `zz-b`: " + undated}},
+		{"one project on the page and one with a table", []ProjectHeader{npm("a"), npm("b")}, pageFor(page("a")),
+			[]Record{removal("a", "zz-a"), removal("b", "zz-c"), installs("b", "zz-d")}, []string{"- `zz-a`, `a` (npm): " + script}},
+		{"more than five", []ProjectHeader{npm("a")}, pageFor(page("a")), many,
+			[]string{"- `zz-0`: " + script, "- `zz-1`: " + script, "- `zz-2`: " + script, "- `zz-3`: " + script, "- `zz-4`: " + script,
+				"- and 2 more: `audit query deps --bundle <this folder>`"}},
+		{"no page", []ProjectHeader{npm("a")}, nil, []Record{both}, nil},
+		{"no such row", []ProjectHeader{npm("a")}, pageFor(page("a")), []Record{{Kind: KindDependency, Name: "zz-a", Project: ProjectRef{Dir: "a", Ecosystem: "npm"}}}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := Header{Projects: tc.projects, Page: tc.page}
+			var got strings.Builder
+			writeChecks(&got, h, buildViews(h, tc.records))
+			want := ""
+			if tc.want != nil {
+				want = "## Check before you follow the page\n\n" + strings.Join(tc.want, "\n") + "\n\n"
+			}
+			if got.String() != want {
+				t.Errorf("got\n%s\nwant\n%s", got.String(), want)
 			}
 		})
 	}

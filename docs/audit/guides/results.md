@@ -122,8 +122,13 @@ By default `run`, `ingest` and `enrich` write `digest.md` and `dependencies.json
 What to do, and in which order: `remediation-plan.html`. For a program: `audit query plan --bundle <this folder>`.
 ```
 
-When only some projects have steps on the page, the sentence names them. The others have
-[a table in the digest](#a-project-without-steps-on-the-page) or a sentence that says what is missing.
+When only some projects have steps on the page, the sentence names them. Of the others, an npm, pnpm or Yarn project
+whose copies Audit counted has [a table in the digest](#a-project-without-steps-on-the-page), and a project with advisories and no
+counted copies has a sentence that says there is no plan. A project with no known advisory can have neither.
+
+The page does not have two warnings, so the two files have them after the verdict, under **Check before you follow the
+page**: a package that a step removes can have an install script, and a step installs a package of unknown age. The
+section names five rows at most and counts the rest. It is there only when a row has such a warning.
 
 An **affected copy** is one installed instance of a package version affected by
 one or more advisories. Copies of unknown status appear in run conditions and
@@ -155,10 +160,10 @@ it names the most important one and how many more **Limits** in the run conditio
 
 ### A project without steps on the page
 
-An npm, pnpm or Yarn project has no steps on the page when the run was made without `--remediation-facts`, when Audit
-could not place them, or when there is no page. The page, where there is one, says why. Only then
-`digest.md` and `summary.md` have an ordered table of its direct dependencies that reach affected
-copies, with a `runtime-prerequisite` row when the runtime must move. `digest.md` also has the commands and the sets of
+An npm, pnpm or Yarn project has no steps on the page when it has nothing affected, when the run was made without
+`--remediation-facts`, when Audit could not place the steps, or when there is no page. The page, where there is one,
+says why. Only then `digest.md` and `summary.md` have an ordered table of its direct dependencies that reach affected
+copies, with a `runtime-prerequisite` row when the runtime must move. With nothing affected, the table is empty. `digest.md` also has the commands and the sets of
 refreshes, parent changes or overrides.
 A row has one [action class](../reference/rules/planning.md#action-classes), at most
 one target and, when available, a [verified command](#read-action-commands).

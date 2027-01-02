@@ -244,6 +244,80 @@ func TestNoFileDeniesThePlan(t *testing.T) {
 	}
 }
 
+const checkHeading = "Check before you follow the page"
+
+// undatedRun audits the npm fixture with a fix that needs a new package whose publish time the registry does not give.
+func undatedRun(t *testing.T) string {
+	t.Helper()
+	base := runtimeFixtureRegistry(t, "node-ordering")
+	return nodeFixtureRunOn(t, "node-ordering", adviceTransport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Path == "/zz-fresh" {
+			return releaseReply([]byte(`{"name":"zz-fresh","versions":{"1.0.0":{"name":"zz-fresh","version":"1.0.0",` +
+				`"dist":{"tarball":"https://registry.npmjs.org/zz-fresh/-/zz-fresh-1.0.0.tgz"}}}}`))
+		}
+		resp, err := base(req)
+		if err != nil || req.URL.Path != "/zz-server" {
+			return resp, err
+		}
+		data, err := io.ReadAll(resp.Body)
+		// The project's own releases are old, so the limit holds none of them. Only zz-fresh has no publish time.
+		data = bytes.ReplaceAll(data, []byte(`"dependencies": {}`), []byte(`"dependencies": {"zz-fresh": "1.0.0"}`))
+		data = bytes.Replace(data, []byte(`"versions"`), []byte(`"time": {"1.0.0": "2020-01-01T00:00:00Z", "2.0.0": "2020-01-01T00:00:00Z"}, "versions"`), 1)
+		resp.Body = io.NopCloser(bytes.NewReader(data))
+		return resp, err
+	}), nil, "--min-release-age=24h")
+}
+
+// The page has no warning of a row, so the two files keep them, after audit run and after audit report.
+func TestDigestKeepsTheWarningsOfRows(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		name, want string
+		run        func(t *testing.T) string
+	}{
+		{"a package to remove", "- `zz-parent`: Not known: whether the package has an install script. Read `scripts` in its published `package.json` before you remove it.",
+			func(t *testing.T) string { return yarnJourney(t, nil) }},
+		{"a new package of unknown age", "- `zz-server`: Also installs `zz-fresh 1.0.0` with an unknown publish time: check its age against the minimum release age.", undatedRun},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := tc.run(t)
+			needSteps(t, out)
+			check := func(out string) {
+				t.Helper()
+				holdsNoPlan(t, out, planForAll)
+				for name, text := range planTexts(t, out) {
+					if got := markdownSections(text)[checkHeading]; got != "## "+checkHeading+"\n\n"+tc.want {
+						t.Errorf("%s has %q, want %q", name, got, tc.want)
+					}
+					if !strings.Contains(text, "\n## "+checkHeading+"\n") || strings.Index(text, "\n## Verdict\n") > strings.Index(text, "\n## "+checkHeading+"\n") ||
+						strings.Index(text, "\n## "+checkHeading+"\n") > strings.Index(text, "\n## Run conditions\n") {
+						t.Errorf("%s: the section does not stand after the verdict", name)
+					}
+				}
+			}
+			check(out)
+			again := copyBundle(t, out)
+			expect(t, 0, testEnv(), "report", "--out", again)
+			check(again)
+		})
+	}
+	for name, run := range map[string]func(t *testing.T) string{
+		"Composer":                   composerRun,
+		"Python with a set":          pinSetRun,
+		"npm without such a warning": func(t *testing.T) string { return nodeFixtureRun(t, "node-ordering", nil) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := run(t)
+			needSteps(t, out)
+			for file, text := range planTexts(t, out) {
+				if strings.Contains(text, checkHeading) {
+					t.Errorf("%s has the section, and no row has a warning", file)
+				}
+			}
+		})
+	}
+}
+
 // Without a page that is known to be of these findings the two files are the only text that says what to do.
 func TestDigestKeepsItsPlanWithoutThePage(t *testing.T) {
 	serial(t)
@@ -579,6 +653,9 @@ func TestDigestHasWhatTheCardsRead(t *testing.T) {
 			for heading, section := range markdownSections(got) {
 				if heading == "Verdict" || heading == "Left open" {
 					continue // Their text on a project without counted copies names the page.
+				}
+				if heading == checkHeading {
+					continue // It stands beside a page only.
 				}
 				if section != old[heading] {
 					t.Errorf("%s\n%s\nwithout the page\n%s", heading, section, old[heading])

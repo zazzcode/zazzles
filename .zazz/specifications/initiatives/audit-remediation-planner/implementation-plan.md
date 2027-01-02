@@ -456,7 +456,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 - **Size.** No slice reaches `warn_files_per_pr` of [`.zazz/settings.yaml`](../../../settings.yaml), and no fixture count
   reaches its own warning. So none of the three specifications proposes a split. But the first estimates of these
   three were too low by a quarter to a half. By the same measure 05b and 07 would come to about the warning. Their
-  specifications make the trial first and plan a split by review concern if it is needed: 07 by evaluation and output. 05b came to 41 counted files and is one slice.
+  specifications make the trial first and plan a split by review concern if it is needed: 07 by evaluation and output. 05b came to 43 counted files and is one slice.
 - **What 01 edits.** `LeavesLine` in `facts/recommendation_after.go` gives the existing rule a name that another package
   can call. The [table of ecosystems](../../../../audit/internal/model/ecosystems.go) gets one field, "versions state a
   line". `digest/classes.go` reads that field and no longer asks for `python` by name. No output changes.

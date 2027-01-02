@@ -29,6 +29,15 @@ func usageConditions(views []view) string {
 	return strings.Join(clauses, "; ")
 }
 
+// installScriptText is what digest.md says of a row that removes a package which can have an install script,
+// "" for every other row.
+func installScriptText(r Record) string {
+	if r.Kind != KindDependency || r.Usage == nil || r.Usage.Status != "not-found" || !slices.Contains(r.Notes, NoteInstallScriptUnknown) {
+		return ""
+	}
+	return "Not known: whether the package has an install script. Read `scripts` in its published `package.json` before you remove it."
+}
+
 // usageText is a row's usage sentences in Commands and notes: for a removal, that nothing
 // was found and the fallback route; for a referenced dependency, the first location and how
 // many more matches; for an inconclusive one, the guards and the mentions.
@@ -41,8 +50,8 @@ func usageText(r Record) []string {
 	switch u.Status {
 	case "not-found":
 		parts = append(parts, "No reference found in any of 7 categories.")
-		if slices.Contains(r.Notes, NoteInstallScriptUnknown) {
-			parts = append(parts, "Not known: whether the package has an install script. Read `scripts` in its published `package.json` before you remove it.")
+		if text := installScriptText(r); text != "" {
+			parts = append(parts, text)
 		}
 		if f := r.Fallback; f != nil {
 			line := "If a reference is found: " + f.Class

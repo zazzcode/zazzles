@@ -347,6 +347,7 @@ func forSome(projects, all []ProjectHeader) string {
 func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
 	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
 	var labels, without []string
+	var named []ProjectHeader
 	var recommended, onPage, offPage []ProjectHeader
 	for _, p := range projects {
 		for id, band := range p.outcome.advisories {
@@ -372,12 +373,13 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		label := noPlanLabel(p)
 		// Rule: a label that a project with steps has too would deny its plan, so the project is named.
 		if slices.ContainsFunc(onPage, func(other ProjectHeader) bool { return noPlanLabel(other) == label }) {
-			label = projectNames([]ProjectHeader{p})
-		}
-		if !slices.Contains(without, label) {
+			named = append(named, p)
+		} else if !slices.Contains(without, label) {
 			without = append(without, label)
 		}
 	}
+	// One list for all of them, so that its limit holds.
+	without = append(without, projectNameList(named)...)
 	for _, band := range advisories {
 		bands[band]++
 	}
@@ -727,7 +729,10 @@ func (h Header) uncountedClauses() string {
 func ProjectNames(projects []ProjectHeader) string { return projectNames(projects) }
 
 // projectNames lists projects as "`dir` (ecosystem)", the first maxOutcomeProjects of them.
-func projectNames(projects []ProjectHeader) string {
+func projectNames(projects []ProjectHeader) string { return andList(projectNameList(projects)) }
+
+// projectNameList names the first projects and counts the rest.
+func projectNameList(projects []ProjectHeader) []string {
 	var names []string
 	for _, p := range projects[:min(len(projects), maxOutcomeProjects)] {
 		names = append(names, span(p.Dir)+" ("+codeText(p.Ecosystem)+")")
@@ -735,7 +740,7 @@ func projectNames(projects []ProjectHeader) string {
 	if extra := len(projects) - len(names); extra > 0 {
 		names = append(names, quantity(extra, "more project"))
 	}
-	return andList(names)
+	return names
 }
 
 func andList(items []string) string {

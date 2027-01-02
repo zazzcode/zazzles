@@ -1,7 +1,7 @@
 # Audit remediation planner 05b — One plan in the folder of a run
 
 **Feature:** [Audit remediation planner](index.md), slice 05b · **Branch of the build:** `planner-05b-digest-summary` · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2027-01-01 (model: Claude Opus 5.6) · **State:** built, not merged. D-1 to D-5, the [tests that change](#existing-tests-and-saved-outputs) and [one sentence of a card](#the-one-sentence-for-the-agent) were decided by the lead on 2027-01-01, not yet seen by the owner. [Row 13](#acceptance) was done on 2027-01-01
+**Drafted:** 2027-01-01 (model: Claude Opus 5.6) · **State:** built, not merged. D-1 to D-5, the [tests that change](#existing-tests-and-saved-outputs) and [one sentence of a card](#the-one-sentence-for-the-agent) were decided by the lead on 2027-01-01, not yet seen by the owner. [Row 13](#acceptance) was done on 2027-01-01. Review pass 1 added [the warnings of a row](#d-6--the-two-warnings-of-a-row-stay) on 2027-01-02
 **Follows:** [05, two documents](05-two-documents.md), [15, the report with findings only](15-report-with-findings-only.md), [04, the Agent works from the plan](04-agent-reads-the-record.md)
 
 [Capability](#capability) · [The rule](#the-rule) · [What leaves and stays](#what-leaves-and-what-stays) · [Where each fact is](#where-each-fact-is-afterwards) ·
@@ -43,8 +43,8 @@ For a project with steps on the page:
 
 | File | Leaves | Stays |
 |---|---|---|
-| `digest.md` | "Actions in order", "Commands and notes", "Refresh set", "Parent set", "Override set"; its rows in "Decision set"; "This report has no step-by-step plan for …"; "Audit's recommendations are in `remediation.json`" | "Verdict" with the counts, the line "Planned: …" and the table by severity; "Run conditions"; workspace members; "Selected copies of …"; "Support ends within twelve months or is unknown"; "Python pins that have to move with a recommended release"; "Left open"; publisher advisories; "Not shown" |
-| `summary.md` | "Actions in order", its rows in "Decision set", and the same two sentences | All of the above that it has today; "Failure threshold", "Coverage", "Run evidence", "Support dates", "Runtime lifecycle" |
+| `digest.md` | "Actions in order", "Commands and notes", "Refresh set", "Parent set", "Override set"; its rows in "Decision set"; "This report has no step-by-step plan for …"; "Audit's recommendations are in `remediation.json`" | "Verdict" with the counts, the line "Planned: …" and the table by severity; "Run conditions"; workspace members; "Selected copies of …"; "Support ends within twelve months or is unknown"; "Python pins that have to move with a recommended release"; "Left open"; publisher advisories; "Not shown". New beside the page: "Check before you follow the page" ([D-6](#d-6--the-two-warnings-of-a-row-stay)) |
+| `summary.md` | "Actions in order", its rows in "Decision set", and the same two sentences | All of the above that it has today; "Failure threshold", "Coverage", "Run evidence", "Support dates", "Runtime lifecycle"; and "Check before you follow the page", as in `digest.md` |
 
 The line "Order: canonical …" explains the columns of the table. It leaves when a project has steps on the page and no other one has a table. The closing line of `summary.md` then says "`digest.md`" without "(commands and notes)".
 
@@ -72,8 +72,8 @@ and the one about the page says for which project it has the plan.
 | The class of the change, and why | `action.class`; `code_change.hint`, `reasons` and `crosses` |
 | Other releases that were tried | `alternatives` of the row. The digest never listed them. It said "Open their records" |
 | `Alone`, `Clears`, `Leaves`, `Open` and their `?` | `standalone_clears`, `clears`, `leaves`, `open_after` of the row. The plan has `clears`, and its `open` says what is not confirmed |
-| "Not known: whether the package has an install script", and what to do when a use is found | The note `install_script_unknown` and `fallback` of the row. The [card](../../../../agent/assets/remediate/references/dependencies.md) reads both. [The page does not have them](#open) |
-| "Also installs … with an unknown publish time" | The note `dependency_undated` and `ecosystem_detail` of the row. [The same](#open) |
+| "Not known: whether the package has an install script", and what to do when a use is found | "Check before you follow the page" has the first ([D-6](#d-6--the-two-warnings-of-a-row-stay)). The note `install_script_unknown` and `fallback` of the row have both. The [card](../../../../agent/assets/remediate/references/dependencies.md) reads them. [The page does not have them](#open) |
+| "Also installs … with an unknown publish time" | "Check before you follow the page", and the note `dependency_undated` and `ecosystem_detail` of the row. [The same](#open) |
 | Packages whose range excludes the new runtime | `runtime.impact` of the row |
 
 ## What the Agent reads
@@ -110,7 +110,7 @@ The guides say which file answers which question: `report.html` what is wrong, `
 
 ## Format and saved runs
 
-- **`zazzles.audit.digest/v1` stays.** No section changes its form, and no new one comes. A digest without a table is old: every run with only PHP or Python had one. Nothing in Zazzles reads the name.
+- **`zazzles.audit.digest/v1` stays.** No section changes its form. One comes, for [the warnings of a row](#d-6--the-two-warnings-of-a-row-stay), and only in a folder that has such a row. A digest without a table is old: every run with only PHP or Python had one. Nothing in Zazzles reads the name.
   `audit query summary` reads the totals from "Verdict" and "Run conditions", and neither line that it reads changes.
 - **`raw/run.json`** names `digest.md` with its hash. The digest is now written after the page, and the manifest gets its hash then. The manifest is already written last, so no order of files changes. One sentence of its schema, which calls the
   digest "the ordered action table", is corrected. No field changes.
@@ -151,6 +151,15 @@ that it is information.
 
 **Why:** what stays open is also what is wrong. The counts come from the same rows as the plan's steps. Row 6 holds it for six runs with counted copies. In one of them, two npm packages have no release that clears them, and both documents leave the same two copies open. *Rejected:* read both from the record. The result is the same, and the digest would need a second way for projects without a record.
 
+### D-6 — The two warnings of a row stay
+
+The page does not say that a package to remove can have an install script, or that a step installs a package of unknown age. Without the entries of the rows, no file for a person said it. So `digest.md` and
+`summary.md` have a section **Check before you follow the page**, after the verdict: one line for each such row of a project on the page, with the package, the project when there are several, and the sentence of the
+entry. It names five rows and counts the rest (`audit query deps --bundle <this folder>`). Without such a row there is no section. A project with a table has them in its entries, not here. *Rejected for this slice:*
+bring them to the page. It changes the record and its `algorithm`. Found by review pass 1, decided by the lead on 2027-01-02, not yet seen by the owner.
+
+The sentence on unknown age was also lost by `audit report` before this slice: a record read from the file has other types than a built one. `undatedText` now reads both.
+
 ## The five questions
 
 1. **Pattern:** one fact, what to do, is told by two documents that different code makes.
@@ -161,9 +170,9 @@ that it is information.
 
 ## Acceptance
 
-New tests stand in `audit/cli/digest_one_plan_test.go`, and in `audit/internal/digest/page_test.go` for rows 5 and 9. All pass. The tests of rows 1 to 5, 9 and 10 failed on the code of before the slice. Those of rows 6, 7 and 8 passed there too:
+New tests stand in `audit/cli/digest_one_plan_test.go`, and in `audit/internal/digest/page_test.go` for rows 5 and 9. All pass. The tests of rows 1 to 5, 9 and 10 failed on the code of before the slice. The tests of rows 14 and 15 came with review pass 1. Those of rows 6, 7 and 8 passed there too:
 they hold what must not change.
-**Row 13 is not done.** It is the lead's, before the pull request is ready.
+Row 13 is a check by hand, and it was done: see below the table.
 
 | # | Criterion | Test |
 |---:|---|---|
@@ -180,6 +189,8 @@ they hold what must not change.
 | 11 | `report.html`, the record, the page and both output streams keep their bytes | The saved reports; `TestCommandsWriteThePlanPage`, `TestFinishPrintsVerdict`, unchanged |
 | 12 | The card and the guide send nobody to `digest.md` for the steps of a held Yarn project | `TestInstallPlanIsTheSource`, `TestGuidesNameOnePlan` |
 | 13 | A person or an agent that did not write the guide follows `guides/results.md` on a fresh run of one npm, one PHP and one Python project, and finds no difference | By hand, before the pull request is ready |
+| 14 | A package to remove whose install script is not known, and a new package of unknown age: `digest.md` and `summary.md` of a run with steps on the page say each under "Check before you follow the page", after `audit run` and after `audit report`. No section without such a row. A project with a table is not in it. Five lines, then the count | `TestDigestKeepsTheWarningsOfRows`, `TestWarningsOfRowsOnThePage` |
+| 15 | 60 PHP projects and steps for one: the sentence about the missing plan names five and counts the rest | `TestMissingPlanNamesFewProjects` |
 
 **Row 13, on 2027-01-01.** A fresh agent (Claude Sonnet 5.6) read the whole guide against three folders that this build made from saved runs: juice-shop (npm), vuln-symfony (PHP) and
 capital (Python and Yarn). It found no contradiction between the files of a folder, and five sentences of the guide that were not exact. All five are older than this slice, and the
@@ -192,7 +203,7 @@ that no installed copies were counted, and `audit query why` does not know a Pyt
 |---|---|
 | The digest does not learn of the page | Rows 1, 2, 3, 4 and 10 |
 | The table leaves for every project | Rows 3, 4, 7, 9 and 10, and 25 older tests of `audit/internal/digest` |
-| The manifest keeps the hash of the first digest | Row 10 alone |
+| The manifest keeps the hash of the first digest | Row 10, `TestPageNotWrittenIsSaid` and `TestPlanNotWrittenIsSaid` |
 
 ## Existing tests and saved outputs
 
@@ -222,11 +233,11 @@ Found with a trial: the smallest change that removes the tables, before any test
 
 ## Files
 
-41 counted files, and ten saved ones. That is under the warning at 50, so it is **one slice**. Splitting by reader would leave one of the two files with the second plan, and both are drawn by the same functions.
+43 counted files, and ten saved ones. That is under the warning at 50, so it is **one slice**. Splitting by reader would leave one of the two files with the second plan, and both are drawn by the same functions.
 
 | Files | Number | Why |
 |---|---:|---|
-| `audit/internal/digest/`: `header.go`, `markdown.go`, `markdown_sections.go`, `sections.go`, `outcome.go`, `types.go` | 6 | The header knows the page; the parts that leave; the sentence; `planned` is deleted |
+| `audit/internal/digest/`: `header.go`, `markdown.go`, `markdown_sections.go`, `sections.go`, `outcome.go`, `types.go`, `markdown_usage.go`, `undated.go` | 8 | The header knows the page; the parts that leave; the sentence; `planned` is deleted; the warnings of a row |
 | `audit/cli/`: `evidence_output.go`, `digest_output.go`, `manifest.go`, `report.go`, `enrich.go`; `audit/internal/report/summary.go` | 6 | The digest is written after the page; the closing line |
 | The seven changed test files of `audit/cli`, and two new test files | 9 | Above |
 | `agent/assets/remediate/references/ecosystems/yarn.md`, `agent/install/plan_guidance_test.go` | 2 | The one sentence |
@@ -240,11 +251,11 @@ Found with a trial: the smallest change that removes the tables, before any test
 
 | # | What | Proposal |
 |---:|---|---|
-| 1 | The sentence for the Agent, the tests and files above, and D-1 to D-5 | The owner looks at them. They were decided by the lead on 2027-01-01, not yet seen by the owner |
+| 1 | The sentence for the Agent, the tests and files above, and D-1 to D-6 | The owner looks at them. They were decided by the lead on 2027-01-01 and 2027-01-02, not yet seen by the owner |
 | 2 | Should the console name the page in place of `digest.md`? | Yes, in a change of its own. Three more tests change |
-| 3 | Two warnings of a row stand on no page: a package to remove can have an install script, and a step installs a package of unknown age | Add them to the record and the page later. It raises `algorithm`. The Agent reads the first today, and no card names the second |
+| 3 | The page itself does not show the two warnings of a row. `digest.md` and `summary.md` have them ([D-6](#d-6--the-two-warnings-of-a-row-stay)) | Add them to the record and the page later. It raises `algorithm`. The Agent reads the first today, and no card names the second |
 | 4 | The list of Python pins can name another release than the set ([D-3](#d-3--the-list-of-python-pins-stays)) | Leave it out beside a set, together with a new text of the card |
 
-**Not verified:** row 13. No real repository was audited with this build, only the fixtures. Tests that read saved bundles of real repositories from a folder named in the environment were skipped.
+**Not verified:** no real repository was audited with this build, only the fixtures. Tests that read saved bundles of real repositories from a folder named in the environment were skipped.
 Row 7 compares every value of the tables that stands in a code span; that the record has the other releases that were tried is read in the code. For row 8 no run with steps on the page has "Fixes too new to install": that line is
 written with the run conditions, which do not depend on the page.

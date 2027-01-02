@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -245,5 +246,44 @@ func TestPythonPinsThatDisagree(t *testing.T) {
 			}
 			replaysExactly(t, out)
 		})
+	}
+}
+
+// TestARangeWithoutALowestVersion: "*" and "<8.3" name no lowest version. The oldest version that Audit knows is then none of the
+// project, so the version of today is not known, for each runtime.
+func TestARangeWithoutALowestVersion(t *testing.T) {
+	parallel(t)
+	node := func(text string) string {
+		return nodeFixtureRun(t, "node-ordering", func(target string) {
+			withPythonFiles(t, map[string]string{".nvmrc": ""})(target)
+			for _, name := range []string{"package.json", "package-lock.json"} {
+				file := filepath.Join(target, name)
+				put(t, file, bytes.ReplaceAll(get(t, file), []byte(`"node": ">=18"`), []byte(`"node": "`+text+`"`)))
+			}
+		})
+	}
+	php := func(text string) string { return phpPageRun(t, `"config"`, `"extra"`, ">=8.1 <8.3", text) }
+	python := func(text string) string {
+		return pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), func(target string) {
+			withPythonFiles(t, map[string]string{".python-version": ""})(target)
+			for _, name := range []string{"pyproject.toml", "uv.lock"} {
+				file := filepath.Join(target, name)
+				put(t, file, bytes.Replace(get(t, file), []byte(`requires-python = ">=3.9"`), []byte(`requires-python = "`+text+`"`), 1))
+			}
+		})
+	}
+	for _, tc := range []struct {
+		runtime string
+		run     func(string) string
+		ranges  []string
+	}{{"Node", node, []string{"*", "<21"}}, {"PHP", php, []string{"*", "<8.3"}}, {"Python", python, []string{"<3.13", "!=3.10.*"}}} {
+		for _, text := range tc.ranges {
+			out := tc.run(text)
+			base := baselineOf(t, out)
+			if base.Current != "" || base.CurrentBasis != "unbound" || base.StatedBy != nil {
+				t.Errorf("%s %s: %+v", tc.runtime, text, base)
+			}
+			pageSays(t, out, []string{"Which " + tc.runtime + " version the project uses today is not known."}, []string{"is the lowest version that", "because the project allows"})
+		}
 	}
 }

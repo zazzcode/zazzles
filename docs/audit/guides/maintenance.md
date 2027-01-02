@@ -60,8 +60,8 @@ the version was measured.
   names the file. A version that you measured still counts.
 - **Another place names another version?** `remediation.json` lists it beside the result. The page of the plan lists it only when it does
   not fit: another version, or a range that does not allow the version of today. Audit never mixes two places.
-- **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
-  `--runtime-evidence`.
+- **Nothing found?** The version is not known. A range such as `*` or `<8.3` names no lowest version either. Name the version
+  in a version file, or measure it on your server and pass it with `--runtime-evidence`.
 
 [The runtime of a project](../reference/rules/runtime.md#the-runtime-of-a-project) has all cases, such as several stages, `ARG` and a
 matrix.

@@ -944,6 +944,9 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
   evidence by the same rules. A run of evaluator 16 from before this slice, with a measured release or with pins that disagree, is refused with the advice to run the audit again.
 - **After the first review:** [files that are ahead of what runs](#the-order), the lowest of several measured releases, and no floor beside
   pins that disagree. The review showed a target below the version files, and an upgrade that was merged already. The state of the Agent is then `none`.
+- **A range without a lowest version states nothing.** `*`, `<8.3` and `!=3.10.*` allow version 0 too. PHP and Python then got the oldest
+  version that Audit knows, such as 5.3.0, and with it an upgrade and its reason. Node said already that the version is not known. Found by the
+  second review of 03f-2, and repaired here because it changes what the plan is made for. The evaluator stays 16 for the reason above.
 - **The card stops at the measured line only without the limit `upgrade_without_order`.** With it, an upgrade is needed and has no order yet.
 - **Known: Composer and a measured PHP.** Audit judges the steps on the measured release. Composer still obeys `config.platform.php`. With 8.1.27
   there and 8.4.2 measured, a step to a release that needs `^8.2` reads as possible, and Composer refuses it until the value is raised. The guide

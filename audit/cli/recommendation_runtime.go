@@ -355,7 +355,8 @@ func (b bundle) declaredPythonFloor(index int) runtimeBinding {
 var pythonFloorClause = regexp.MustCompile(`^\s*(?:>=|~=|==)\s*([0-9]+(?:\.[0-9]+){1,2})\s*$`)
 
 // pythonFloor is the project's Requires-Python floor: a single >=, ~= or == bound as written,
-// otherwise the key of the lowest schedule line the specifier admits.
+// otherwise the key of the lowest schedule line the specifier admits. One that admits version 0 too, such as
+// "<3.13", names no lowest version.
 func (b bundle) pythonFloor(index int) string {
 	spec := b.requiresPython(index)
 	if spec == "" {
@@ -363,6 +364,9 @@ func (b bundle) pythonFloor(index int) string {
 	}
 	if parts := pythonFloorClause.FindStringSubmatch(spec); parts != nil {
 		return parts[1]
+	}
+	if open, _ := model.PythonSpecifierOnLine(spec, "0.0"); open == model.LineAll || open == model.LineSome {
+		return ""
 	}
 	rt := b.runtimeSnapshot().Runtime("python")
 	if rt == nil {

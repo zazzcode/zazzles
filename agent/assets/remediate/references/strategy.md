@@ -2,7 +2,7 @@
 
 [Check the runtime first](runtimes.md) and make the [tests work](tests.md) before
 the first change. Preserve the original baseline. If the runtime is end of life,
-use the Audit target by default and the fallback only for a recorded reason.
+use the Audit target by default and another supported line only for a recorded reason.
 Verify the selected line before comparing package strategies that depend on it.
 Trial each step on [what its draft stands on](stack.md#what-a-draft-stands-on).
 Capture any required compatibility changes with that transition and use

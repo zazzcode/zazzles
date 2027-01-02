@@ -38,7 +38,8 @@ Start every dependency run with the [runtime lifecycle check](../../agent/assets
 Check Node.js, Python and PHP even with zero package findings.
 Record the original runtime, lock, audit and behavior before changing them.
 Begin from `audit query runtime --bundle DIR` and the `lifecycle` and
-`runtime_layer` fields of `inspect` or `coverage`. Reread the upstream
+`runtime_layer` fields of `inspect` or `coverage`. In a repository that has npm, pnpm or Yarn projects beside Python or Composer
+projects, the first ones have neither: there the runtime in Audit's plan and the rows of the query decide. Reread the upstream
 schedules only when Audit's schedule is stale, a row is `unknown` or a newer
 line exists.
 

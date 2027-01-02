@@ -52,7 +52,7 @@ func TestInstallVersionCorrections(t *testing.T) {
 			"ecosystems/composer.md": {"`composer validate --strict --no-check-publish`", "first on the unchanged base"},
 			"ecosystems/npm.md":      {"`npm install-scripts approve name`"},
 			"recommendations.md":     {"use the group's target"},
-			"runtimes.md":            {"check the maintained lines between the target and the fallback, newest first", `or "unknown"`},
+			"runtimes.md":            {"check the supported lines above the target, up to `runtime.newest`, smallest first", `or "unknown"`},
 			"stack.md":               {"never go around the refusal", "keep the audited commit as `baseline_revision`", "otherwise run audit again on the new base"},
 			"behavior.md":            {"no copy in an affected version is left", "by its own output, not only by the image tag"},
 		} {

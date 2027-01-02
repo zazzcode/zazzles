@@ -43,7 +43,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"90 days", "`unknown`", "newer line", "`required`", "`floor_only`", "`unverified`", "`none`",
 			"recommended_below_locked_minimum", "--runtime-evidence",
 			"always makes the state `required`", "still act on any `eol` or `ending` lifecycle row for another environment",
-			"at least 12 months of security support", "planning decision, not missing evidence", "do not recapture for it",
+			"has enough support: more than the 6 months", "planning decision, not missing evidence", "do not recapture for it",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
 			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select the dependent package changes and regenerate their lockfiles on the new runtime",
@@ -115,16 +115,16 @@ func TestInstallRuntimeTargetGuidance(t *testing.T) {
 		path string
 		want []string
 	}{
-		{"SKILL.md", []string{"audit target by default", "fallback only for a recorded reason"}},
+		{"SKILL.md", []string{"audit target by default", "another supported line only for a recorded reason"}},
 		{"references/runtimes.md", []string{
-			"audit target by default", "fallback only for a recorded reason", "framework's supported runtime range",
-			"unrelated platform changes", "deployment constraint", "at least 12 months of security support",
+			"audit target by default", "another supported line only for a recorded reason", "framework's supported runtime range",
+			"unrelated platform changes", "deployment constraint", "the smallest supported", "`runtime.upgrade_months_before_eol`",
 			"node.js lts", "python stable", "php supported branch",
 		}},
-		{"references/recommendations.md", []string{"audit target", "fallback only for a recorded reason", "recommended_reason"}},
-		{"references/strategy.md", []string{"audit target", "fallback"}},
-		{"references/stack.md", []string{"audit target", "fallback"}},
-		{"references/dependencies.md", []string{"audit target", "fallback"}},
+		{"references/recommendations.md", []string{"audit target", "another supported line only for a recorded reason", "recommended_reason"}},
+		{"references/strategy.md", []string{"audit target", "another supported line"}},
+		{"references/stack.md", []string{"audit target", "another supported line"}},
+		{"references/dependencies.md", []string{"audit target", "another supported line"}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
 		for _, check := range checks {
@@ -136,7 +136,7 @@ func TestInstallRuntimeTargetGuidance(t *testing.T) {
 						t.Errorf("installed guidance omits %q", phrase)
 					}
 				}
-				for _, stale := range []string{"smallest maintained line", "latest node.js lts"} {
+				for _, stale := range []string{"smallest maintained line", "latest node.js lts", "the fallback only", "the newest maintained", "12 months of security support"} {
 					if strings.Contains(body, stale) {
 						t.Errorf("installed guidance retains %q", stale)
 					}

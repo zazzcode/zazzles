@@ -114,9 +114,9 @@ reference says what each code means and what to check next.
 - Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
   and `observed[]` through `runtime_layer`, and follow the
   [runtime layer state](runtimes.md#start-from-audits-lifecycle-evidence).
-  Read `runtime.recommended`, `recommended_reason` and `fallback` as saved.
-  Use the Audit target by default and the fallback only for a recorded reason.
-  A Python fallback projection can show blockers. Hold dependent actions until
+  Read `runtime.recommended`, `recommended_reason` and `newest` as saved.
+  Use the Audit target by default and another supported line only for a recorded reason.
+  A Python projection can show blockers. Hold dependent actions until
   the selected line is verified.
   `recommended_below_locked_minimum` means a locked package needs a newer line
   than the maintained target. The row reads `partial` with `review_gaps`, but

@@ -64,7 +64,7 @@ The lead sees only the file list and that lockfiles did not change.
 4. Make the [tests work](references/tests.md).
 5. Remove [packages that nothing uses](references/dependencies.md#find-out-whether-anything-uses-a-package).
 6. Upgrade an [end-of-life runtime](references/runtimes.md). Upgrades that do not depend on
-   it need not wait: with a plan they come first, and the runtime stands on them.
+   it need not wait. With a plan, its order and each `parent` say what comes before the runtime, beside it and on it.
 7. Upgrade and [replace](references/substitution.md) packages.
 8. Do Code Scan work, if the request includes it, on the upgraded application. Zazzles
    installs no Code Scan tool here, so this needs a saved report. Without one, write "Code
@@ -183,7 +183,7 @@ required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands
 [removal of unused packages](references/dependencies.md#find-out-whether-anything-uses-a-package)
 come before it. No package upgrade that depends on the runtime does, except the test
 tool's. Use the Audit
-target by default and use the fallback only for a recorded reason.
+target by default and another supported line only for a recorded reason.
 Capture and read Audit recommendation evidence where supported and authorized.
 Use the [recommendation evidence card](references/recommendations.md) to check
 coverage and recover missing evidence before relying on a package plan.

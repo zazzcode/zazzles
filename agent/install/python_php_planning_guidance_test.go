@@ -28,9 +28,9 @@ func TestInstallFindUnusedPackages(t *testing.T) {
 			"list what it registers", "one normal and one refused request", "every package that only it needs",
 			"into their own draft, before the upgrades", "with the reason", "the tests must pass before and after")
 		const link = "#find-out-whether-anything-uses-a-package"
-		assertPhrases(t, "place", uses, "also before a runtime upgrade", "base every later draft on this one")
+		assertPhrases(t, "place", uses, "also before a runtime upgrade", "[one rule](stack.md#what-a-draft-stands-on) says what stands on this draft")
 		assertOrder(t, "loop", flat(card), "make the [tests work]", "[remove what nothing uses]("+link, "for confirmed end of life")
-		assertPhrases(t, "stack.md", read("stack.md"), "it takes the place of the tests draft as the base")
+		assertPhrases(t, "stack.md", read("stack.md"), "**removals that you found** go into the unit `removals`")
 		assertPhrases(t, "plan rows", guidanceSection(t, "dependencies.md", card, "Apply a plan row"), "before all of them, [find out", link, "removals come first")
 		for _, name := range []string{"stack.md", "substitution.md", "ecosystems/python.md"} {
 			assertPhrases(t, name, read(name), "dependencies.md"+link)

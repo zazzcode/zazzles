@@ -18,7 +18,7 @@ type RecommendationEvidence struct {
 	// Runtime preserves the companion baseline, including the target and its reason.
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
-	Plan            *recommendedPlan `json:"plan,omitempty"`
+	Plan            *recommendedPlan `json:"-"`
 	// Groups preserves the companion's exact-release groups, as written, for a project with no
 	// controller to recommend from, such as flat Python requirements. Each names a package,
 	// its current and target release and the locations it covers.

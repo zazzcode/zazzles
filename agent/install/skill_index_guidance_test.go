@@ -187,7 +187,7 @@ func TestInstallUnattendedRun(t *testing.T) {
 		assertPhrases(t, "Resume an unsigned run", guidanceSection(t, "recovery.md", recovery, "Resume an unsigned run"), "work record in `.zazzles/runs/`",
 			"do not repeat step 0", "without a record")
 		assertPhrases(t, "recovery.md", recovery, "| the host refuses a push | [do not go around it]", "after the fourth round, stop work on it, go on with the rest")
-		assertPhrases(t, "strategy.md", read("strategy.md"), "use audit's override set only for what is left after [upgrading or removing the parent]")
+		assertPhrases(t, "strategy.md", read("strategy.md"), "use the plan's forced versions only for what is left after [upgrading or removing the parent]")
 		assertPhrases(t, "dependencies.md", read("dependencies.md"), "an override is still the [exception]", "keep the pin, change no check", "the pin gets a draft of its own")
 		assertPhrases(t, "composer.md", read("ecosystems/composer.md"), "a new message is, except the warning about a commit that you [pinned]")
 		assertPhrases(t, "python.md", read("ecosystems/python.md"), "before the first change, install each list once in the same way on the old python version",

@@ -24,18 +24,34 @@ nothing, use the commit that it read:
 
 ```sh
 ./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
-  --scope all --remediation-facts --package-freshness --no-input
+  --publisher-advisories --scope all --remediation-facts --package-freshness --no-input
 ```
 
-Add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it, and
-[use its result](publisher-advisories.md#let-audit-look-first). For a Python or
-Composer project, repeat the command with `--scope prod` and another folder.
+[Use the publishers' advisories](publisher-advisories.md#let-audit-look-first) that it finds. To an audit that you start in another
+way, add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it. For a Python or
+Composer project, repeat the command with `--scope prod` and the folder `.zazzles/runs/audit-before-prod`.
 
-Open `digest.md` in the output folder first: it has the verdict, the actions in order and
-what is left open. Then read `findings.json` for the advisories and `dependencies.jsonl` for
+Open `digest.md` in the output folder first: it has the verdict and what is left open. The
+plan is `remediation-plan.json`, and [Apply a plan row](#apply-a-plan-row) says how to
+ask for it. Then read `findings.json` for the advisories and `dependencies.jsonl` for
 one package at a time. Keep the whole folder unchanged: it is the evidence from before
 the repairs. After a change, run the same command on the new commit with a new folder, such
 as `.zazzles/runs/audit-after-1`, and compare the two as step 5 of the loop says.
+
+Then put the plan of this first audit into the project. The owner opens its page there, and a later
+session goes on from it:
+
+```sh
+./.zazzles/bin/audit plan save --bundle .zazzles/runs/audit-before --target .
+```
+
+Run it in the checkout in which the owner started you, not in a worktree for a draft. It prints the path of
+the page: tell it to the owner. Save the audit with `--scope all`, and never one of your
+`audit-after` folders: the plan would change under your work. Only when you had to audit again before the
+first repair, such as after a failed project or a missing lockfile, save that new audit: it takes the place of
+the first one. If it says that the new plan is
+`remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan.
+Keep these files out of your drafts. The owner decides whether they go into Git.
 
 Exit 3, "not audited" or "not fully audited" means that the network, a package manager or a
 source failed, or that Audit left something out, such as a line without an exact version.
@@ -60,7 +76,10 @@ versions.
    [recommendation evidence](recommendations.md). Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
-   inspect, passing the repository so a Yarn project's committed settings are read.
+   inspect, passing the repository so a Yarn project's committed settings are read. If `inventory` refuses the
+   repository because it also has Python or Composer projects, use `coverage` for those. It does not read the npm, pnpm and
+   Yarn projects, also when it ends with exit 0. For them, use the saved plan and `audit query runtime`, and write in the work record that
+   their strict check was not possible. [Prove a fix](ecosystems/supervised-trials.md#prove-a-fix) with `audit compare` in all of them.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
@@ -69,27 +88,26 @@ versions.
 2. Make the [tests work](tests.md) before the first upgrade. Then
    [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
    package manager. Then, for confirmed end of
-   life, make the runtime upgrade the first implementation layer for affected work. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
-   `runtime_layer.state`: put the `runtime` layer first for `required` or
-   `floor_only`, and measure the release first for `unverified`. Stack
-   only `dependent` actions on that layer and hold them until it is verified. Plan
-   `independent` actions on the base revision, or on the last of the
-   [tests and removals drafts](stack.md#choose-review-units) when there is one.
+   `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
+   measure the release first. Hold only `dependent` actions until the layer is verified.
+   [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on.
    After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.
    Then select and resolve the dependent package changes on the new runtime; independent
    actions proceed where you planned them. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
-   Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
-   `remove-unused` rows. For a change of library, or a removal that needs code
+   Take the steps, the planned pull requests and their order from Audit's plan, as
+   [Apply a plan row](#apply-a-plan-row) says, including
+   removals. For a change of library, or a removal that needs code
    changes, use the [replacement strategy](substitution.md).
    Check each target against its [publisher's advisories](publisher-advisories.md).
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
    separately from signed package findings. Before implementing, plan the review units
-   and their parents from Audit's runtime layer, `dependent` and `independent` actions
+   from the plan's `units`, Audit's runtime layer
    and `relations`, and record the unit table described in
    [branch management](stack.md#choose-review-units).
 3. Have an authorized worker prepare the smallest isolated trial commit on the appropriate
@@ -181,7 +199,7 @@ Git address. Do these steps for each such package:
 When a requirement follows a branch or a tag of a Git repository, replace the branch
 or tag with the full commit, without asking. Use the commit that the application has
 now. Newer code is an upgrade and gets the checks of an upgrade. The pin gets a draft of
-its own, after the tests and the removals.
+its own ([what it stands on](stack.md#what-a-draft-stands-on)).
 
 | Manager | Where the commit is | How to write it |
 |---|---|---|
@@ -229,51 +247,99 @@ Put the removals into their own draft, before the upgrades, also before a runtim
 upgrade. List each removed package there with the reason. The tests must pass before and
 after. When the tests cannot run yet, make them [work](tests.md) first.
 
-Base every later draft on this one. Where another card names the base or the tests
-draft, use this draft. Compare Audit results with the original baseline as before.
+[One rule](stack.md#what-a-draft-stands-on) says what stands on this draft. Compare Audit results with the
+original baseline as before.
 
 ## Apply a plan row
 
-Audit's plan for an npm, pnpm or Yarn project is one row per declared direct
-dependency, plus a runtime row and the refresh, parent and override sets. Read
-the rows in `digest.md` (`Actions in order`, `Commands and notes` and
-`Left open`), their records in `dependencies.jsonl`, or with
-`audit query deps --decision`, `audit query dep ID`, `audit query copy ID` and
-`audit query residual` on the bundle. `inspect` and `coverage` show only the
-candidate plan's actions; override, `replace` and usage-based rows exist only
-in these rows. Composer and Python projects have no rows; their plan is in
-`remediation.json` ([recommendation evidence](recommendations.md)).
+Audit's plan is `remediation-plan.json`, for every package manager. [Run Audit](#run-audit) saves it in the
+project, in `.zazzles/plans/audit/` or the folder that `.zazzles/settings.yaml` names. The owner's page
+`remediation-plan.html` beside it is drawn from the same file, so the owner finds each of your drafts there.
+Never take the plan from the page, from `digest.md` or from another file. Ask for it from the project's root:
 
-Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
-Apply the runtime row (class `runtime-prerequisite`,
-the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
-says, and the rows in a row's `action.requires` before it. Before all of them,
+```sh
+./.zazzles/bin/audit query plan
+./.zazzles/bin/audit query plan --project FOLDER --unit ID
+```
+
+The first command lists each project, its planned pull requests in their order, and the packages that
+stay open. The second gives one planned pull request with its steps, so read one at a time. In a worktree
+for a draft, call the program by its full path, because Git does not copy it there, and add `--target` with the checkout that has the plan. Both refuse a plan that was
+changed after it was saved. If they refuse, or a project has no order,
+[see here](recommendations.md#when-there-is-no-plan-to-follow).
+Each line is JSON and says in `kind` what it is:
+
+| `kind` | What to read in it |
+|---|---|
+| `source` | `run` names the audit that the plan came from. `proven` is always `false` here: `audit plan save` proved the plan before it saved it |
+| `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks to choose from. With any other shape there is nothing to choose: prepare every unit, and write no "Option B" and no "merge only one". `no_plan` says why there is no order |
+| `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
+| `runtime` | The new version of Node.js, Python or PHP for a unit of kind `runtime` |
+| `step` | One change. `edits` has the file, the value and the release (`target`). `commands` are Audit's. `needs` are the steps without which it does not hold. `forced` is not `no` when it forces a version. `installed_after` says what must be there afterwards. `open` lists what Audit does not know, why, and where to look |
+| `stays_open` | Affected packages that no step repairs, the reason and the `way` on |
+
+`./.zazzles/bin/audit query schema remediation-plan` prints the schema with every field.
+
+A step's `source` names the record that it comes from. For npm, pnpm and Yarn that is
+its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
+notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
+`audit query deps --decision`. These two need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
+details, and keep the saved plan. Composer and Python projects have no rows:
+`source` names an action in `remediation.json`, or for Python with flat requirements
+a change of the project's `pin_set` in `findings.json`.
+
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
+merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
-removals come first.
-Apply the members of
-a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
-order from its `cwd`, relative to the repository root. When
-`action.commands_more` is above zero, take the full command from `digest.md`
-or from the member `package` records. A row that another row or a set clears
-shows `in #n` in `digest.md`, and the row or set ID in `clears.via`. Use each
-class this way:
+removals come first. The unit `tests` never has steps: it is the place of the [working tests](tests.md).
+For a unit of kind `runtime`, follow [runtime lifecycle](runtimes.md).
 
-- **`none` with `in #n`**: no action. Row n clears its copies. A `none` row
-  without it leaves its copies open; read its `## Left open` line.
-- **Owner rows** (`bump`, `major`, `parent-led`): run every command. With no
-  command and an `Also edit` list (`action.edits`), move the row's own
-  declaration to the target, edit each listed declaration so it admits what the
-  row installs, then update the lock with the project's manager. For pnpm, set every
+Apply the steps of a unit in their order, and steps that need each other together. Run a
+step's commands in order from the project's folder (`dir`), relative to the repository
+root. Run no command from `digest.md`: its sets move packages of several planned pull requests at once.
+
+**When a step fails its trial** (the install, the build or the tests fail, or a copy stays affected):
+
+1. Use the ways on that these cards have. [Change the callers](migration.md) that an upgrade breaks. Take
+   [another class or target](#keep-one-plan-for-the-stack) and record both. For a removal, apply the row's
+   `fallback`. After two different attempts, [call in a stronger model](recovery.md#call-in-a-stronger-model).
+2. If it works only together with another draft, such as the new runtime, move it there, as
+   [the rule](stack.md#what-a-draft-stands-on) says.
+3. Only then hold it: take it out of its draft, and list it under "Not fixed, and why" with what failed.
+   Hold with it only the steps that name it in `needs`, directly or through others, and with a runtime
+   those whose `runtime.state` is `needed`. Go on with all others, and
+   try those that stood above it again on their new base. Never offer a draft whose tests fail.
+
+When a step's `open` has `command_covers_more`, do not run its row's command: it also moves versions that
+belong to another step. Move only the versions in this step's `edits`, by a targeted trial, or hold the step.
+Use each kind of step this way:
+
+- **A package without a step** (row class `none`): another step clears its copies, or they stay open.
+  The lines `stays_open` list the open ones with the reason and the `way` on. Try a way that is not `replace`
+  as work without a unit, or list the package under "Not fixed, and why". A fix that is only too new to install gets
+  [its own draft](cooldown.md#when-the-only-fix-is-younger). A project without an
+  order has no such lines: [read them here](recommendations.md#when-there-is-no-plan-to-follow).
+- **An edit with `removes` and `forces`,** in a step of any kind: delete that entry, also when the
+  step has commands, because no command does it. Look for it where the installed version reads it, as the
+  [manager's card](ecosystems/index.md) says. Then update the lock. The package itself stays.
+- **A `change` step** (row class `bump`, `major` or `parent-led`): run every command. With no
+  command, move the step's own
+  declaration to the target, edit each other declaration in `edits` that has a `target` so it admits what the
+  step installs, then update the lock with the project's manager. For pnpm, set every
   listed declaration to the target, also when its range already admits it: otherwise
-  the old copy stays. With `action.edits_more` the list was cut: find the other
-  manifests that declare the package. A row without a command never means that there
+  the old copy stays. When the step's `open` has `list_cut`, or its row has
+  `action.edits_more`, the list was cut: find the other
+  manifests that declare the package. A step without a command never means that there
   is nothing to do. The changed
-  paths and the review unit include every declaring manifest the row edits.
-- **Sets**: the override, refresh and parent sets (`set:<dir>:override`,
-  `set:<dir>:refresh`, `set:<dir>:parent`; the parent set has class
-  `parent-led`). Rows of class `override` or `refresh-in-range` name their set
-  in `clears.via`. Apply the set row once and leave those rows' declarations
-  unchanged. The override set writes the manager's override setting in the file
+  paths and the review unit include every declaring manifest the step edits.
+- **A `refresh` step** (row class `refresh-in-range`, or `parent-led` in a set; its kind is `change`
+  when it also removes an override): it moves only
+  what is installed. Leave the declarations unchanged.
+- **A forced version** (a step whose `forced` is not `no`; row class `override`): each has a
+  draft of its own, and needs [new tests](tests.md#add-the-missing-tests). Run its commands. When `edits` also has the
+  project's own declaration of the package, change both together.
+  A forced version writes the manager's override setting in the file
   where the installed version reads it, then refreshes the lock. Take the file
   and the key from the [manager's card](ecosystems/index.md) and follow
   [prove an override](#prove-an-override). Before you apply it, take out every
@@ -281,23 +347,21 @@ class this way:
   rest applies without an owner
   decision, but an override can conceal an incompatible parent pin: its trial
   must exercise the callers of each dependent whose range it replaces and
-  confirm clearance by recapture, as [strategy](strategy.md) says. The refresh set is project-wide and runs from
-  the project root. Member `package` records repeat the set's commands per
-  package; do not run them again.
-- **`remove-unused`**: the usage scan found no reference, which is a hint.
+  confirm clearance by recapture, as [strategy](strategy.md) says.
+- **A `remove` step** with a row (class `remove-unused`): the usage scan found no reference, which is a hint.
   [Find out whether anything uses it](#find-out-whether-anything-uses-a-package),
-  then run the remove command. If the record has the note `install_script_unknown`,
+  then run the remove command. If the row has the note `install_script_unknown`,
   first read `scripts` in the package's published `package.json`: a `preinstall`,
   `install` or `postinstall` script can do work that the project needs. If you find a use, or the removal breaks the
-  install or tests, apply the record's `fallback` action instead (`digest.md`:
-  "If a reference is found").
-- **`replace`**: no release clears the copies.
+  install or tests, apply the row's `fallback` action instead.
+- **The `way` on, or the row's class, is `replace`**: no release clears the copies.
   [Choose the replacement](substitution.md#choose-the-replacement).
 - **After every command that changes versions**, with every manager, read the
   lockfile. The target must be there, and nothing else may have moved without a
   reason. A command that ends with exit 0 proves nothing. Set the
   [cooldown period](cooldown.md) for each command.
-- **No command** (`command_reason`): `no_command_for_class` means the class
+- **No command:** a Composer or Python step never has one. Make its `edits` with the [manager's card](ecosystems/index.md),
+  and steps that need each other in one command. For npm, pnpm and Yarn the row says why in `command_reason`: `no_command_for_class` means the class
   has no command of its own (`none`, `replace`, the runtime row, a row a set
   clears); follow that class's bullet. For `template_not_implemented`,
   `template_unverified`, `opaque_declaration` or
@@ -307,11 +371,11 @@ class this way:
   without them, build the trial from the installed manager's own help.
   Never borrow another row's command, or a command for another manager or line.
 
-An override is still the [exception](#prove-an-override). Unless stricter project instructions apply, override rows and sets and the
+An override is still the [exception](#prove-an-override). Unless stricter project instructions apply, forced versions and the
 removal of a dependency that nothing in code, scripts, configuration or CI
 references apply without an owner decision. A trial and review still check
 each; an override's trial exercises the dependents' callers and recaptures, as
-the Sets bullet says. Only the size of a refactor is a question for the owner,
+the bullet on forced versions says. Only the size of a refactor is a question for the owner,
 in the PR's [overview](behavior.md#start-with-the-overview) (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
 specifics stay in the [manager's card](ecosystems/index.md), such as the
@@ -354,9 +418,11 @@ cannot run it at all, hold the row and report the override as not proven.
 
 ## Keep one plan for the stack
 
-Keep one plan for the whole stack: the rows of the baseline capture, with the
+Keep one plan for the whole stack: the one of the baseline capture, with the
 major versions chosen in the
 [upgrade strategy](strategy.md#choose-the-major-version-before-you-build-the-stack).
+Where you choose another version than the step's `target`, the step keeps its unit, and its
+draft names both versions and the reason.
 Use each layer's own capture to check what it cleared and to find what is new.
 
 - **Same copy, another class or target:** keep the plan. Change it only if the
@@ -369,5 +435,6 @@ Use each layer's own capture to check what it cleared and to find what is new.
   from the newest capture.
 - **The planned target is now affected itself,** also when only its publisher says
   so: take the newest capture's target, or the publisher's fixed version.
-- **After a runtime layer:** take the `dependent` rows from the capture on the
-  new runtime, as step 2 of the [loop](#unattended-dependency-loop) says.
+- **After a runtime layer:** the units and their parents stay those of the baseline plan. From the
+  capture on the new runtime, which step 2 of the [loop](#unattended-dependency-loop) asks for, take
+  only the targets and edits of the `dependent` steps, and what is new, as the points above say.

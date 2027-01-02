@@ -3,7 +3,7 @@
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
 **Approved by the owner on 2026-12-31 at `489cf3a9d`. Review passes 5 and 6 then changed 14 passages, marked "Changed after the first approval". The owner
-approved these on 2027-01-01. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
+approved these on 2027-01-01, and on the same day the five passages for the [plans folder](../scan-remediation/00-plans-folder.md).** The build has these texts word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
 
@@ -24,7 +24,7 @@ removals need no word of the owner. How an override is proven, the look at a hig
 ## How to read it
 
 Each passage shows the text of today, copied from the card at `fb9db22e3`, then the proposed text, then why. Everything else in the cards stays.
-50 passages in 12 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+52 passages in 12 cards, and one in the [start page](#the-start-page). **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
 
 ## What changed after the approval
 
@@ -43,12 +43,16 @@ Each passage shows the text of today, copied from the card at `fb9db22e3`, then 
 | [`python.md` 2](#pythonmd-2-the-place-of-the-full-lists) | It points to the one rule |
 | [`python.md` 3](#pythonmd-3-audit-after-the-new-python) | With a plan, the updates come before the new Python |
 | [`substitution.md` 1](#substitutionmd-1-a-replacement-and-the-runtime) | It waits for a new runtime only when it needs it |
+| [`SKILL.md` 4](#skillmd-4-save-the-plan), [`dependencies.md` 16](#dependenciesmd-16-save-the-plan-of-the-first-audit) | **New, for the plans folder.** The Agent saves the plan of its first audit in the project |
+| [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is), [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime), [`stack.md` 1](#stackmd-1-the-unit-table) | **Changed again, for the plans folder.** The Agent asks for the plan without the folder of the run, and the table has the errors of that question |
 | [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime) | **New.** How a Python or PHP fix is proven when the runtime stands on the updates. Without it the Agent would report such fixes as undecided |
+| [`dependencies.md` 16](#dependenciesmd-16-save-the-plan-of-the-first-audit), [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime), [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime), [the start page](#the-start-page) | **After the first review, approved on 2027-01-01.** Save a repeated first audit too, take a changed plan from Git, `full_stack` can say `unverified`, and the start page follows the plan |
+| [Changes after the trial and review pass 2](#changes-after-the-trial-and-review-pass-2) | **After the trial and the second review, 2027-01-01, not yet seen by the owner.** Thirteen short corrections |
 
 | Card, under `agent/assets/remediate/` | Passages |
 |---|---:|
-| [`SKILL.md`](#skillmd) | 3 |
-| [`references/dependencies.md`](#referencesdependenciesmd) | 15 |
+| [`SKILL.md`](#skillmd) | 4 |
+| [`references/dependencies.md`](#referencesdependenciesmd) | 16 |
 | [`references/recommendations.md`](#referencesrecommendationsmd) | 7 |
 | [`references/stack.md`](#referencesstackmd) | 8 |
 | [`references/runtimes.md`](#referencesruntimesmd) | 4 |
@@ -118,6 +122,25 @@ required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands
 
 **Why:** The Agent reads this list first, and it has to agree with the plan.
 
+### SKILL.md 4: Save the plan
+
+**New for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.** The approved text has one more sentence, on work that has begun. It
+points to a section that [04b-2](04b-plan-and-work-files.md#slices) adds, so it comes with that slice.
+
+**Today:**
+
+````text
+   command there, and keep its output folder.
+````
+
+**Proposed:**
+
+````text
+   command there, keep its output folder, and save its plan in the project.
+````
+
+**Why:** The Agent reads this list first.
+
 ## `references/dependencies.md`
 
 ### dependencies.md 1: Run Audit
@@ -160,7 +183,7 @@ one package at a time. Keep the whole folder unchanged: it is the evidence from 
 
 ````text
    package manager. Then, for confirmed end of
-   life, make the runtime upgrade the first implementation layer for affected work. Use
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
    measure the release first. Hold only `dependent` actions until the layer is verified.
@@ -246,6 +269,8 @@ original baseline as before.
 
 ### dependencies.md 7: Where the plan is
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
@@ -265,23 +290,26 @@ in these rows. Composer and Python projects have no rows; their plan is in
 **Proposed:**
 
 ````text
-Audit's plan is `remediation-plan.json`, for every package manager. The owner's page
-`remediation-plan.html` is drawn from the same file, so the owner finds each of your drafts there.
-Never take the plan from the page, from `digest.md` or from another file. Ask for it:
+Audit's plan is `remediation-plan.json`, for every package manager. [Run Audit](#run-audit) saves it in the
+project, in `.zazzles/plans/audit/` or the folder that `.zazzles/settings.yaml` names. The owner's page
+`remediation-plan.html` beside it is drawn from the same file, so the owner finds each of your drafts there.
+Never take the plan from the page, from `digest.md` or from another file. Ask for it from the project's root:
 
 ```sh
-./.zazzles/bin/audit query plan --bundle DIR
-./.zazzles/bin/audit query plan --bundle DIR --project FOLDER --unit ID
+./.zazzles/bin/audit query plan
+./.zazzles/bin/audit query plan --project FOLDER --unit ID
 ```
 
 The first command lists each project, its planned pull requests in their order, and the packages that
-stay open. The second gives one planned pull request with its steps, so read one at a time. Both first
-prove that the file is what Audit makes from this evidence. If they refuse, or a project has no order,
-[see here](recommendations.md#when-there-is-no-plan-to-follow). With a folder for each scope, use the one
-with `--scope all`. Each line is JSON and says in `kind` what it is:
+stay open. The second gives one planned pull request with its steps, so read one at a time. In a worktree
+for a draft, call the program by its full path, because Git does not copy it there, and add `--target` with the checkout that has the plan. Both refuse a plan that was
+changed after it was saved. If they refuse, or a project has no order,
+[see here](recommendations.md#when-there-is-no-plan-to-follow).
+Each line is JSON and says in `kind` what it is:
 
 | `kind` | What to read in it |
 |---|---|
+| `source` | `run` names the audit that the plan came from. `proven` is always `false` here: `audit plan save` proved the plan before it saved it |
 | `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks to choose from. With any other shape there is nothing to choose: prepare every unit, and write no "Option B" and no "merge only one". `no_plan` says why there is no order |
 | `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
 | `runtime` | The new version of Node.js, Python or PHP for a unit of kind `runtime` |
@@ -293,7 +321,8 @@ with `--scope all`. Each line is JSON and says in `kind` what it is:
 A step's `source` names the record that it comes from. For npm, pnpm and Yarn that is
 its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
 notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
-`audit query deps --decision`. Composer and Python projects have no rows:
+`audit query deps --decision`. These two need `--bundle` with the folder of that audit. If it is gone, run Audit again for the
+details, and keep the saved plan. Composer and Python projects have no rows:
 `source` names an action in `remediation.json`, or for Python with flat requirements
 a change of the project's `pin_set` in `findings.json`.
 ````
@@ -325,7 +354,7 @@ class this way:
 **Proposed:**
 
 ````text
-Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Prepare every unit, also forced versions, runtimes and major upgrades: the owner decides by
 merging or closing. [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on. Before all of them,
 [find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
@@ -380,7 +409,8 @@ Use each kind of step this way:
 ````text
 - **A package without a step** (row class `none`): another step clears its copies, or they stay open.
   The lines `stays_open` list the open ones with the reason and the `way` on. Try a way that is not `replace`
-  as work without a unit, or list the package under "Not fixed, and why". A project without an
+  as work without a unit, or list the package under "Not fixed, and why". A fix that is only too new to install gets
+  [its own draft](cooldown.md#when-the-only-fix-is-younger). A project without an
   order has no such lines: [read them here](recommendations.md#when-there-is-no-plan-to-follow).
 - **An edit with `removes` and `forces`,** in a step of any kind: delete that entry, also when the
   step has commands, because no command does it. Look for it where the installed version reads it, as the
@@ -555,6 +585,31 @@ Use each layer's own capture to check what it cleared and to find what is new.
 
 **Why:** The plan of a capture on the new runtime can have other units. The first plan keeps the places.
 
+### dependencies.md 16: Save the plan of the first audit
+
+**New for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.** It stands in "Run Audit", after the paragraph on `audit-after-1`.
+
+**Proposed:**
+
+`````text
+Then put the plan of this first audit into the project. The owner opens its page there, and a later
+session goes on from it:
+
+```sh
+./.zazzles/bin/audit plan save --bundle .zazzles/runs/audit-before --target .
+```
+
+Run it in the checkout in which the owner started you, not in a worktree for a draft. It prints the path of
+the page: tell it to the owner. Save the audit with `--scope all`, and never one of your
+`audit-after` folders: the plan would change under your work. Only when you had to audit again before the
+first repair, such as after a failed project or a missing lockfile, save that new audit: it takes the place of
+the first one. If it says that the new plan is
+`remediation-plan.next.json`, work on an earlier plan has begun: go on with that earlier plan.
+Keep these files out of your drafts. The owner decides whether they go into Git.
+`````
+
+**Why:** The plan, its page and the progress need one place that a later session and the owner find.
+
 ## `references/recommendations.md`
 
 ### recommendations.md 1: What to keep
@@ -680,6 +735,8 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 ### recommendations.md 7: New section, before "Check the evaluated runtime"
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Changed after the first approval, and approved on 2027-01-01.**
 
 **Today:**
@@ -695,8 +752,12 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 | What `audit query plan` says | Next step |
 |---|---|
-| `plan_absent` or `plan_not_proven` | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and ask again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and follow that plan. Keep the drafts that exist |
-| `missing` | The folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and follow that plan |
+| `plan_absent` | The plan is not there. If the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without entries, [run Audit](dependencies.md#run-audit) and save its plan |
+| `plan_not_usable` | `message` says what is wrong. If the plan was changed, take it from Git, or run `audit plan save` again with the audit that it came from: both keep the work file. If the work file has a mistake, correct it. Never delete it |
+| `plans_folder` | The folder in the settings cannot be used. Add `--plans .zazzles/plans/audit` to each `audit plan` and `audit query plan`, and tell the owner |
+| `audit plan save` says "not proven" | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and save again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and save that one |
+| `audit plan save` says that no project has an order | Ask `./.zazzles/bin/audit query plan --bundle DIR`: `no_plan` of each project has the reason, and the rows below the next step |
+| `missing` | The audit folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and save that plan |
 | `no_plan`: `nothing_affected` | No package to upgrade |
 | `unknown_project`, `unknown_unit` or `usage` | Your call is wrong. The list has the folders and the IDs |
 | `no_plan`: `pins_without_order` | Use the `groups`, as above. Without them, take `fix.target` of each package in `findings.json` as the proposed target for its pin, and go on with the same five points |
@@ -720,6 +781,8 @@ why" when that card says not to start.
 
 ### stack.md 1: The unit table
 
+**Changed for the plans folder ([00a](../scan-remediation/00-plans-folder.md)), and approved on 2027-01-01.**
+
 **Today:**
 
 ````text
@@ -733,7 +796,7 @@ what is done, also the commit of step 0, so that another session can go on. Repe
 ````text
 what is done, also the commit of step 0, so that another session can go on. For upgrades, begin the
 table with [the plan's units](dependencies.md#apply-a-plan-row), one row for each: its project (`dir`, and the
-ecosystem where one folder has two), its ID, its parent, its steps, and the audit folder with the plan.
+ecosystem where one folder has two), its ID, its parent, its steps, and the audit that the plan came from.
 Repeat each unit's row in its draft PR body. You may split a unit that is
 too large: each part names the unit. Estimate from the steps, `relations` and the caller inventory. Aim for under
 50 counted files per unit where the prerequisites allow.
@@ -970,7 +1033,7 @@ using the sections below. |
 
 ````text
   matrices and documentation. Make the runtime upgrade the first implementation
-  layer for affected work, after the [tests work](tests.md). [One rule](stack.md#what-a-draft-stands-on)
+  layer for the work that needs the new version, after the [tests work](tests.md). [One rule](stack.md#what-a-draft-stands-on)
   says what each draft stands on. Include
 ````
 
@@ -1178,13 +1241,14 @@ is one of them.
 **Proposed:**
 
 ````text
-version, write down the full installed list, then upgrade packages. Each section below
-is one of them. **With a plan,** its updates come before the Python version, because they were chosen for today's
-version, and only updates that need the new version come after it. Then the full list comes last, and packages that only the list names
-are upgraded on it.
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, make the plan's updates, upgrade the
+Python version, make the updates that need it, and write down the full installed list. Packages that only the list names
+are upgraded on it. The plan's updates come before the Python version, because they were chosen for today's version. **Without a
+plan,** upgrade the Python version and write down the list first, and then upgrade packages. If the new Python version is held, write
+the list down on today's version. The sections below explain the steps.
 ````
 
-**Why:** Since slice 13 the plan has an order for these projects: the updates, then Python.
+**Why:** Since slice 13 the plan has an order for these projects: the updates, then Python. A trial found that the card gave the old order first and then took it back.
 
 ### python.md 2: The place of the full lists
 
@@ -1265,7 +1329,7 @@ If the stack has a runtime upgrade, capture that layer before you change any pac
 With a plan, the updates stand below the runtime upgrade. Prove each advisory that they fix on their own draft, with the
 steps above: the runtime is still the old one there. It stays fixed on every draft above when points 1 and 2 hold there too,
 and the lockfile or list still has the version that you proved, or another one outside the recorded range. A package that
-you removed must still be gone. Do not read `full_stack` for such an advisory. It says `unverified`, because the packages and
+you removed must still be gone. Do not read `full_stack` for such an advisory. It can say `unverified`, because the packages and
 the runtime both changed. Name the draft that proves the fix in the PR and in the final result.
 
 What follows is for an advisory that is fixed above the runtime upgrade.
@@ -1275,3 +1339,330 @@ If the stack has a runtime upgrade, capture that layer before you change any pac
 ````
 
 **Why:** Today the runtime comes first, and the card can prove a fix only on top of it. With the updates first, each of their fixes would be reported as undecided.
+
+## The start page
+
+### The start page 1: Points 3 and 4
+
+`.zazzles/SETUP.md`, or `.zazzles/REMEDIATION.md`, written by `agent/install/bundle.go`. Approved on 2027-01-01.
+
+**Today:**
+
+````text
+   repository. That section also says what to do when a package tool is missing.
+
+4. Remediate from that saved folder in the order of the guide:
+   [working tests](docs/remediation/references/tests.md), unused packages,
+   [end-of-life runtimes](docs/remediation/references/runtimes.md), then packages.
+````
+
+**Proposed:**
+
+````text
+   repository. That section also says what to do when a package tool is missing, and how to
+   save the plan in the project.
+
+4. Remediate from that saved folder in the order of the guide: [working tests](docs/remediation/references/tests.md),
+   unused packages, then the pull requests of the [saved plan](docs/remediation/references/dependencies.md#apply-a-plan-row)
+   in its order. The plan also says where an upgrade of an [end-of-life runtime](docs/remediation/references/runtimes.md) stands.
+````
+
+**Why:** With a plan the updates come before the new runtime. The page said it the other way round.
+
+## Changes after the trial and review pass 2
+
+On 2027-01-01 a fresh Agent (Claude Sonnet 5.6) followed the cards on copies of juice-shop, capital and vuln-symfony. It named the planned pull requests, their bases and their order as the plan has them.
+These texts were unclear or contradicted each other. **Not yet seen by the owner:** the lead decided them overnight, as the owner asked. The passages above already have the new words.
+
+### The first audit asks the publishers too
+
+`agent/install/bundle.go`
+
+Old:
+
+````text
+  --scope all --remediation-facts --package-freshness --no-input
+````
+
+New:
+
+````text
+  --publisher-advisories --scope all --remediation-facts --package-freshness --no-input
+````
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+  --scope all --remediation-facts --package-freshness --no-input
+````
+
+New:
+
+````text
+  --publisher-advisories --scope all --remediation-facts --package-freshness --no-input
+````
+
+**Why:** The command left the flag out, and only a sentence below it asked for it. In the trial on juice-shop the audit then counted 74 affected copies, and 113 with the flag, and the plan was another one. The lead had started that first audit with the command of the start page. Two of the three Agents audited again because of the flag. The third, on capital, audited again because `pip-audit` had failed.
+
+### After the command
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+Add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it, and
+[use its result](publisher-advisories.md#let-audit-look-first). For a Python or
+Composer project, repeat the command with `--scope prod` and another folder.
+````
+
+New:
+
+````text
+[Use the publishers' advisories](publisher-advisories.md#let-audit-look-first) that it finds. To an audit that you start in another
+way, add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it. For a Python or
+Composer project, repeat the command with `--scope prod` and the folder `.zazzles/runs/audit-before-prod`.
+````
+
+**Why:** The same. The folder of the second audit now has a name.
+
+### A repository with npm, pnpm or Yarn beside Python or Composer
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+   inspect, passing the repository so a Yarn project's committed settings are read.
+````
+
+New:
+
+````text
+   inspect, passing the repository so a Yarn project's committed settings are read. If `inventory` refuses the
+   repository because it also has Python or Composer projects, use `coverage` for those. It does not read the npm, pnpm and
+   Yarn projects, also when it ends with exit 0. For them, use the saved plan and `audit query runtime`, and write in the work record that
+   their strict check was not possible. [Prove a fix](ecosystems/supervised-trials.md#prove-a-fix) with `audit compare` in all of them.
+````
+
+**Why:** `inventory` refuses such a repository, for example capital. No card said what to do then. Review pass 3: `coverage` reads only the Python and Composer projects, so it can end with exit 0 although another project was never read.
+
+### The place of the runtime
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+   life, make the runtime upgrade the first implementation layer for affected work. Use
+````
+
+New:
+
+````text
+   life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
+````
+
+`agent/assets/remediate/references/runtimes.md`
+
+Old:
+
+````text
+layer for affected work, after the [tests work](tests.md).
+````
+
+New:
+
+````text
+layer for the work that needs the new version, after the [tests work](tests.md).
+````
+
+**Why:** "First implementation layer for affected work" contradicted the plan, in which the updates come first.
+
+### The order of the projects
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+Make one draft for each unit, in their order, under
+````
+
+New:
+
+````text
+Take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it. Make one draft for each unit, in their order, under
+````
+
+**Why:** No card said which project comes first. Review pass 3: a runtime that projects share stands on the last of them.
+
+### A fix that is only too new
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+  as work without a unit, or list the package under "Not fixed, and why". A project without an
+````
+
+New:
+
+````text
+  as work without a unit, or list the package under "Not fixed, and why". A fix that is only too new to install gets
+  [its own draft](cooldown.md#when-the-only-fix-is-younger). A project without an
+````
+
+**Why:** One card allowed "Not fixed", and the card for the cooldown period asks for a draft.
+
+### A step without a command
+
+`agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+- **No command** (`command_reason`): `no_command_for_class` means
+````
+
+New:
+
+````text
+- **No command:** a Composer or Python step never has one. Make its `edits` with the [manager's card](ecosystems/index.md),
+  and steps that need each other in one command. For npm, pnpm and Yarn the row says why in `command_reason`: `no_command_for_class` means
+````
+
+**Why:** The card sent the Agent to `command_reason`. No Composer or Python step has one.
+
+### Where `runtime_layer` stands
+
+`agent/assets/remediate/references/runtimes.md`
+
+Old:
+
+````text
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect` or
+  `coverage`. Each row
+````
+
+New:
+
+````text
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or for
+  Python and Composer projects in `coverage`. An npm, pnpm or Yarn project in a repository that `inventory` refuses has neither. There, the
+  plan's unit of kind `runtime` and the rows of `audit query runtime` decide. Each row
+````
+
+**Why:** `inspect` does not work for Composer and Python, and for npm the Agent did not find it in `coverage`.
+
+### The order of a Python run
+
+`agent/assets/remediate/references/ecosystems/python.md`
+
+Old:
+
+````text
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, upgrade the Python
+version, write down the full installed list, then upgrade packages. Each section below
+is one of them. **With a plan,** its updates come before the Python version, because they were chosen for today's
+version, and only updates that need the new version come after it. Then the full list comes last, and packages that only the list names
+are upgraded on it.
+````
+
+New:
+
+````text
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, make the plan's updates, upgrade the
+Python version, make the updates that need it, and write down the full installed list. Packages that only the list names
+are upgraded on it. The plan's updates come before the Python version, because they were chosen for today's version. **Without a
+plan,** upgrade the Python version and write down the list first, and then upgrade packages. If the new Python version is held, write
+the list down on today's version. The sections below explain the steps.
+````
+
+**Why:** The card gave the old order first and then took it back. It did not say what happens to the list when the new Python is held.
+
+### Composer and another PHP
+
+`agent/assets/remediate/references/ecosystems/composer.md`
+
+Old:
+
+````text
+   Review the complete lock diff. Never bypass platform requirements.
+````
+
+New:
+
+````text
+   Review the complete lock diff. Never bypass platform requirements. Composer chooses releases for the PHP in
+   `config.platform.php`, and without that setting for the PHP that it runs on. So without the setting, run it on the PHP line of the
+   application, for example in a container of that line. A lockfile from another line can need a PHP that the application does not
+   have. If you have no such PHP, hold the updates and say what is missing.
+````
+
+**Why:** The computer had PHP 8.6 and the application runs on 8.1. Composer would then choose releases that 8.1 cannot run.
+
+### The guide for specifications, `.zazzles/specs/README.md`
+
+`agent/install/specs/README.md`
+
+Old:
+
+````text
+   For an end-of-life runtime, plan the upgrade before package changes.
+````
+
+New:
+
+````text
+   For an end-of-life runtime, plan the upgrade together with the package changes, in the order of Audit's plan.
+````
+
+**Why:** It still asked for the runtime before the packages.
+
+### A plan that is missing, `agent/assets/remediate/references/recommendations.md`
+
+Old:
+
+````text
+| `plan_absent` | No plan was saved. [Run Audit](dependencies.md#run-audit) and save its plan |
+````
+
+New:
+
+````text
+| `plan_absent` | The plan is not there. If the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from Git, or run `audit plan save` again with the audit that it came from. If you have neither, tell the owner. Without entries, [run Audit](dependencies.md#run-audit) and save its plan |
+````
+
+Old:
+
+````text
+If the plan was changed or is missing, take it from Git
+````
+
+New:
+
+````text
+If the plan was changed, take it from Git
+````
+
+**Why:** Review pass 2 deleted the plan while the work file had an entry that was begun. The query then says `plan_absent`, and that row only said to audit again. The new plan is not saved over begun work, so the Agent went round in a circle.
+
+### The program in a worktree, `agent/assets/remediate/references/dependencies.md`
+
+Old:
+
+````text
+for a draft, add `--target` with the checkout that has the plan.
+````
+
+New:
+
+````text
+for a draft, call the program by its full path, because Git does not copy it there, and add `--target` with the checkout that has the plan.
+````
+
+**Why:** Git ignores `.zazzles/bin`, so a new worktree does not have the programs. The reviewer found it while following the cards.

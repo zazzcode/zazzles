@@ -110,8 +110,8 @@ The page opens with this sentence:
 
 > This is a plan: nothing has been installed or tested, and no pull request exists yet.
 
-The remediation Agent does not follow the page yet, so it can group and order its pull requests in another way.
-Read what each real pull request says it stands on before you merge it. The page is a file and does not change
+The remediation Agent saves the plan of its first audit [in your project](#keep-the-plan-in-your-project) and works from it, through [`audit query plan`](../query.md#plan). It is the same file as that of the page. The Agent can still move or hold a step when
+a trial shows that it does not work as planned, or add tests and removals that Audit cannot know. Read what each real pull request says it stands on before you merge it. The page is a file and does not change
 when you merge. It can [show the real pull requests](#write-the-states-into-the-page) once somebody wrote them into it. [Run Audit again](#get-the-page) to see what is still open.
 
 The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
@@ -323,7 +323,7 @@ has a change. Before that it writes the plan again, and another build of Audit c
 SHA-256 when you write the work file for the first time, and not earlier. `enrich` and `--replace` make a new plan at any time, also after the work
 began. The work file then belongs to the old plan, and `report` refuses it: put a new audit into a new folder.
 
-**Today you or your own tool write the entries of the work file.** The remediation Agent does not read the plan and does not write the work file yet.
+**Today you or your own tool write the entries of the work file.** The remediation Agent reads the plan, and does not write the work file yet.
 [The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.
 
 There are two ways to say what became of a pull request:

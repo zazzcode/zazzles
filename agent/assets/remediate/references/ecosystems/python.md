@@ -13,9 +13,11 @@ digest cannot authenticate a compiler. A result from generated pins stays
 [unsigned](supervised-trials.md) until a trusted issuer binds the committed inputs, compiler, options, environment,
 outputs and scopes.
 
-After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, upgrade the Python
-version, write down the full installed list, then upgrade packages. Each section below
-is one of them.
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, make the plan's updates, upgrade the
+Python version, make the updates that need it, and write down the full installed list. Packages that only the list names
+are upgraded on it. The plan's updates come before the Python version, because they were chosen for today's version. **Without a
+plan,** upgrade the Python version and write down the list first, and then upgrade packages. If the new Python version is held, write
+the list down on today's version. The sections below explain the steps.
 
 ## Find what nothing uses
 
@@ -39,7 +41,7 @@ Do this only when the [runtime card](../runtimes.md) asks for an upgrade.
 2. Move only the packages that fail there, and record why for each.
 3. If the old packages cannot be installed there at all, record that. Move just those
    that fail together with the runtime.
-4. [Capture Audit](supervised-trials.md#prove-a-fix) before any other package change.
+4. [Capture Audit](supervised-trials.md#prove-a-fix) on the new version before the next package change.
 
 ## Write down the full installed list
 
@@ -63,7 +65,8 @@ complete one.
    that is only named with `-c`.
 3. Commit each full list, with exact versions, as a separate generated file. The team's
    own list stays as it is and stays readable. The full lists get a draft of their own,
-   after the runtime draft, and the package upgrades build on it. Follow the project's own lockfile tool if
+   after the runtime draft, and the package upgrades build on it. With a plan,
+   [one rule](../stack.md#what-a-draft-stands-on) says where it stands, because each update changes what it must name. Follow the project's own lockfile tool if
    it has one.
 4. Say at the top of the generated file and in the PR how it is made and used. Let the
    image and CI install from it, so that Audit checks what is installed.

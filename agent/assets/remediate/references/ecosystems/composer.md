@@ -25,7 +25,10 @@ artifact verification. Review the recipe lock separately for Symfony.
    what it blocks, and add no others. For an exact version in `composer.json`, use
    `require vendor/package:VERSION` in place of `update vendor/package`. Add `--dev` for
    a package in `require-dev`: without it Composer moves the package to production.
-   Review the complete lock diff. Never bypass platform requirements.
+   Review the complete lock diff. Never bypass platform requirements. Composer chooses releases for the PHP in
+   `config.platform.php`, and without that setting for the PHP that it runs on. So without the setting, run it on the PHP line of the
+   application, for example in a container of that line. A lockfile from another line can need a PHP that the application does not
+   have. If you have no such PHP, hold the updates and say what is missing.
 3. Keep plugins and scripts disabled for inspection. Run
    `composer validate --strict --no-check-publish` with those safeguards, first on the
    unchanged base. Leave `--no-check-publish` out only for a package that is published.

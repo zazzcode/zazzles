@@ -316,8 +316,8 @@ by its `unit`, the ID that it has in the plan:
 A state is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. Audit refuses work of another plan, a pull request that the plan does not
 have, and a state that does not fit its tests or address. It then says why and leaves the page as it was.
 
-**Limits today.** Nothing in Zazzles writes the entries of `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
-not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
+**Limits today.** The remediation Agent makes its pull requests from the same plan, in its order. Nothing in Zazzles writes the entries of
+`remediation-work.json` yet: you or your own tool do it. No page shows what is really fixed: run
 Audit again for that.
 
 [Read the remediation plan](guides/remediation-plan.md) explains the page, and the
@@ -485,7 +485,8 @@ See [which commands need migration](guides/saved-audits.md#compatibility) and
 
 ### What the Agent consumes
 
-The remediation Agent reads `findings.runtimes` and the companion's runtime baseline and plan
+The remediation Agent takes its pull requests from the plan, through [`audit query plan`](query.md#plan). It
+also reads `findings.runtimes` and the companion's runtime baseline and actions
 (`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
 recognizes. The inline lifecycle and schedule fields contain no `{path, sha256}` pairs.
 A project's `lockfile` and the manifest's `excluded_locks` carry target-relative paths, even

@@ -83,7 +83,7 @@ the minimum resolver changes needed to install, kept together when
 separating them would break the install, and verifies the new runtime in
 its intended environments. Layer three applies the dependent package bump,
 removes the adapter and repeats the scope comparisons and behavior checks.
-An independent workspace cleanup is a sibling on the original base. When
+An independent workspace cleanup is a [sibling](stack.md#what-a-draft-stands-on) of these layers. When
 the caller groups do not fit one review pass with the adapter, layer one
 holds only the adapter and its tests, and each caller group gets its own
 chained layer. Record a `depth` exception with

@@ -22,7 +22,8 @@ parent loads.
 ## Choose the replacement
 
 Do this when no safe version exists, or when the package is no longer maintained.
-Make the [tests work](tests.md) and finish a runtime upgrade first. Then:
+Make the [tests work](tests.md) first. Finish a runtime upgrade first only when the replacement needs the
+new version. Then:
 
 1. **List what the application really uses:** functions, options, defaults, and
    protection that the package gave without being asked, such as escaping. If it uses

@@ -5,9 +5,10 @@
 ## Make the tests work first
 
 **What the agent does.** It runs your tests on the unchanged application. It checks that they really run,
-that a wrong value makes them fail and that they cover the code that an upgrade touches. It repairs the
-test setup or adds the missing tests before the first upgrade. If your test tool does not run on the new
-runtime, the agent upgrades that tool first.
+and that a wrong value makes them fail. It repairs the test setup before the first upgrade. If your test tool does
+not run on the new runtime, the agent upgrades that tool first. New tests come where the risk is: for a version that the
+agent forces, and where your code must change. For every other update, the tests that you have run before and after.
+An application without any test gets a few basic ones first.
 
 **Why.** "All tests pass" means nothing when no test runs. Without working tests, nobody can see what an
 upgrade broke.
@@ -15,8 +16,8 @@ upgrade broke.
 **Example.** An application has no tests. The agent adds a few on the old version: the application
 starts, sign-in works, the main pages answer and a forbidden request is refused.
 
-**In the pull request.** New tests are a commit of their own in the first draft, or a draft of
-their own before it. A test that already failed is named and explained. It is not deleted or skipped.
+**In the pull request.** The first draft makes the tests work and has the basic ones. New tests for a forced version or
+for changed code are the first commit of that draft. A test that already failed is named and explained. It is not deleted or skipped.
 
 **Can you change it?** You decide how tests are written, with your preferences and your
 [standard for writing tests](../../../agent/install/standards/writing-tests.md). You cannot switch off
@@ -24,11 +25,13 @@ the step.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/tests.md)
 
-## Upgrade an old runtime first
+<a id="upgrade-an-old-runtime-first"></a>
+
+## Upgrade an old runtime
 
 **What the agent does.** It checks your Node.js, Python and PHP versions in every run, even when Audit
-found no weak package. A version that gets no more security fixes is upgraded before the packages that
-depend on it. Other package upgrades do not wait for this. The agent uses the version that Audit
+found no weak package. First come the updates that run on today's version. Then the agent upgrades a version that gets no
+more security fixes, or soon gets none, and on top of it only the packages that need the new one. The agent uses the version that Audit
 suggests. It runs Audit on the new runtime before it changes a package that depends on it, so the effect of
 the runtime and the effect of the packages stay apart.
 

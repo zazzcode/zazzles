@@ -141,7 +141,7 @@ beside `findings.json`. A program reads its planned pull requests one at a time 
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet. The page begins with a copy of the [record of the work](#the-record-of-the-work) that has every
+plan as a page. The remediation Agent takes its pull requests from the record, and does not read the page. The page begins with a copy of the [record of the work](#the-record-of-the-work) that has every
 planned pull request, and into which you can [write states](../guides/remediation-plan.md#write-the-states-into-the-page). [Two files behind the page](../guides/remediation-plan.md#two-files-behind-the-page) says how the two work together.
 
 | File | What it says about the plan |

@@ -214,6 +214,28 @@ var PHPUnknownStringEffects = declare(lang.PHP, tagContentEffect, map[string]PHP
 	PHPSubstr:      {TwigText: true},
 })
 
+// PHPDeserializationGuard distinguishes the two results of a bound guard call.
+// Zero leaves the current result unchanged.
+type PHPDeserializationGuard uint8
+
+const (
+	// PHPGuardIntegrity takes precedence over later calls in the condition.
+	PHPGuardIntegrity PHPDeserializationGuard = iota + 1
+	// PHPGuardUnkeyedHash can be superseded by a later integrity check.
+	PHPGuardUnkeyedHash
+)
+
+// PHPDeserializationGuards matches the folded name after the reader checks binding.
+var PHPDeserializationGuards = declare(lang.PHP, tagDeserialization, map[string]PHPDeserializationGuard{
+	PHPHashHMAC:                 PHPGuardIntegrity,
+	"hash_equals":               PHPGuardIntegrity,
+	"sodium_crypto_auth_verify": PHPGuardIntegrity,
+	PHPMD5:                      PHPGuardUnkeyedHash,
+	PHPSHA1:                     PHPGuardUnkeyedHash,
+	PHPHash:                     PHPGuardUnkeyedHash,
+	PHPCRC32:                    PHPGuardUnkeyedHash,
+})
+
 const (
 	// PHPFileGetContents names the call that reads a file into a string.
 	PHPFileGetContents = "file_get_contents"

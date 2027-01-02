@@ -183,10 +183,12 @@ func (f *phpFlow) phpDeserializationGuard(e analysis.Evidence) string {
 		if fn == nil || !f.set.phpDeserializationBuiltin(m, fn) {
 			return
 		}
-		switch strings.ToLower(strings.TrimPrefix(phpText(m, fn), `\`)) {
-		case analysispacks.PHPHashHMAC, "hash_equals", "sodium_crypto_auth_verify":
+		name := strings.ToLower(strings.TrimPrefix(phpText(m, fn), `\`))
+		guard, _ := analysispacks.PHPDeserializationGuards.Get(name)
+		switch guard {
+		case analysispacks.PHPGuardIntegrity:
 			kind = analysis.DeserializationIntegrity
-		case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash, analysispacks.PHPCRC32:
+		case analysispacks.PHPGuardUnkeyedHash:
 			kind = analysis.DeserializationUnkeyedHash
 		}
 	})

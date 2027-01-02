@@ -64,6 +64,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2027-01-02 | [103 — JavaScript and TypeScript process state calls](103-js-process-state-calls.md) |
 | 2027-01-01 | [100 — JavaScript and TypeScript Axios URL methods](100-js-axios-url-methods.md) |
 | 2027-01-01 | [83 — JavaScript and TypeScript logger options](83-js-log-options.md) |
 | 2027-01-01 | [84 — Morgan format names in JavaScript and TypeScript](84-morgan-formats.md) |

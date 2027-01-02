@@ -43,7 +43,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"90 days", "`unknown`", "newer line", "`required`", "`floor_only`", "`unverified`", "`none`",
 			"recommended_below_locked_minimum", "--runtime-evidence",
 			"always makes the state `required`", "still act on any `eol` or `ending` lifecycle row for another environment",
-			"has enough support: more than the 6 months", "planning decision, not missing evidence", "do not recapture for it",
+			"has enough support: more than 6 months", "planning decision, not missing evidence", "do not recapture for it",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
 			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select the dependent package changes and regenerate their lockfiles on the new runtime",
@@ -136,7 +136,8 @@ func TestInstallRuntimeTargetGuidance(t *testing.T) {
 						t.Errorf("installed guidance omits %q", phrase)
 					}
 				}
-				for _, stale := range []string{"smallest maintained line", "latest node.js lts", "the fallback only", "the newest maintained", "12 months of security support"} {
+				for _, stale := range []string{"smallest maintained line", "latest node.js lts", "the fallback only", "the newest maintained", "12 months of security support",
+					"fallback projection", "every_maintained_line_excluded", "no_forward_runtime_target"} {
 					if strings.Contains(body, stale) {
 						t.Errorf("installed guidance retains %q", stale)
 					}

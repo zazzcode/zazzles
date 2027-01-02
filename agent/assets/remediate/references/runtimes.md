@@ -13,8 +13,8 @@ making changes, including both dependency scopes and their original advisory IDs
   Python and Composer projects in `coverage`. An npm, pnpm or Yarn project in a repository that `inventory` refuses has neither. There, the
   plan's unit of kind `runtime` and the rows of `audit query runtime` decide. When a row has `current_basis` `floor`,
   measure the running release first. Each row names the project, runtime, environment and context,
-  its status (`supported`, `ending`, `eol` or `unknown`) and its end dates. A row names no
-  target. The target is that of the plan's unit of kind `runtime`. Without such a unit, it is
+  its status (`supported`, `ending`, `eol` or `unknown`) and its end dates. `baseline.recommended`
+  in a row is no order to upgrade: Audit gives it also when it plans none. The target is that of the plan's unit of kind `runtime`. Without such a unit, it is
   `runtime.recommended` of [Audit's recommendations](recommendations.md), with its `recommended_reason`.
 - Reread the live upstream sources only when the schedule is stale (limit
   `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
@@ -85,7 +85,7 @@ This card is about runtimes. For packages, read
 - For a `required` layer, a confirmed end-of-life runtime or an explicit support
   promise, use the Audit target by default. It is the smallest supported Node.js LTS line, Python
   stable line or PHP supported branch that the locked packages accept and that has enough
-  support: more than the 6 months, or the number in `runtime.upgrade_months_before_eol` of the
+  support: more than 6 months, or more than the number in `runtime.upgrade_months_before_eol` of the
   project's settings. Use another supported line only for a recorded reason, such as the framework's
   supported runtime range, unrelated platform changes or a deployment constraint.
   Before you take another line, check the supported lines above the target, up to `runtime.newest`,

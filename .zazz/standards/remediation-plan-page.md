@@ -218,7 +218,7 @@ remediation writes the record is planned as
 ## Style
 
 - The page MUST load nothing. It MUST have only its one embedded script, which the content security policy allows by its hash, and
-  which loads, stores and sends nothing (owner, 2026-12-30; before that the page had no script). Long lists and decisions use `details`, and print
+  which loads, stores and sends nothing (owner, 2026-12-30; before that the page had no script). Exception: the Code Scan page for choosing phases keeps the owner's phase choices and chosen file handle in the browser's own local storage and IndexedDB without network access. Long lists and decisions use `details`, and print
   shows what they hold.
 - It has neither the **Coverage & limitations** nor the **Evidence** disclosure. Its warnings and
   sources MUST state the limits.

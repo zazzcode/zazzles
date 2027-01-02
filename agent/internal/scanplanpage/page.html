@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" {{csp}}>
+<title>{{.Title}} · Code Scan Remediation Plan</title>
+<script type="application/json" id="scan-plan-data">{{jsonJS .DataJSON}}</script>
+{{template "icon"}}<style>
+{{styles}}</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
+<h1>{{.Title}}</h1>
+<p class="sub">Plan {{.PlanSHA12}}{{with .CommitShort}} · Commit {{.}}{{end}} · Drawn from saved scan records alone. Nothing here starts any work.</p>
+</header>
+<main id="build">
+<p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
+{{range .Parts}}<section class="ways {{.Side}}"><h2>{{.Heading}}</h2>
+<p class="sub">In {{.Where}}. Each one is counted once, by its worst result. Confirmed means Vulnerable or Exposed.</p>
+<div class="counts">
+<div class="count"><b>{{.ConfirmedCount}}</b>{{.ConfirmedLabel}}</div>
+<div class="count"><b>{{.PoorCount}}</b>{{.PoorLabel}}</div>
+<div class="count"><b>{{.ReviewOnlyCount}}</b>{{.ReviewOnlyLabel}}</div>
+<div class="count"><b>{{.CleanCount}}</b>{{.CleanLabel}}</div>
+</div>
+<p class="sub">To investigate here: <strong>{{.ReviewFindingsStr}}</strong>. These are findings, so one {{.ReviewScope}} can have several.</p></section>
+{{end}}<noscript><div class="note"><p><strong>Choosing phases needs this page's script.</strong> Without a script you can still read the counts and the full list of items below.</p></div></noscript>
+<div id="interactive" hidden>
+<div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each {{.IntroTargets}} into a phase — phases are the ordered batches of work to implement in sequence.</p>
+<p class="sub">This page does not rank one kind of weakness above another. That is your choice. If you have no preference, start from the suggestion: shared code first, because one repair there helps many places.</p><p><button type="button" id="suggest">Start from the suggestion</button></p></div>
+<div id="saving">
+<div class="save-head">
+  <div class="save-status">
+    <span class="save-dot" aria-hidden="true"></span>
+    <div>
+      <p id="auto" role="status"></p>
+      <p id="auto-sub"></p>
+    </div>
+  </div>
+  <button type="button" id="undo" hidden></button>
+</div>
+<div class="save-actions">
+  <button type="button" id="save">Initialize plan</button>
+  <button type="button" id="load" class="quiet">Open existing file</button>
+  <button type="button" id="other" class="quiet" hidden>Change file</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+<div id="ask" hidden><strong id="which"></strong> <button type="button" id="take"></button> <button type="button" id="mine"></button></div>
+<div class="save-foot" id="save-foot">
+  <span>Save to <span class="path-pill"><code id="folder">{{.PlansFolder}}</code><button type="button" id="path" aria-label="Copy folder path">Copy</button></span></span>
+  <p class="save-hint" id="where"></p>
+</div>
+</div>
+<section class="tools" aria-label="Find items">
+<fieldset id="parts" hidden><legend>Part</legend></fieldset>
+<fieldset id="by"><legend>Group by</legend></fieldset>
+<fieldset id="kinds"><legend>Kind</legend></fieldset>
+<fieldset id="rework"><legend>Rework</legend></fieldset>
+<div class="row"><button type="button" id="all"></button> <button type="button" id="reset">Clear the filters</button> <span class="sub" id="shown" role="status"></span></div>
+</section>
+<div id="list"></div>
+</div>
+<section id="static-plan" class="static-plan" aria-label="Plan items">
+<h2>Plan items</h2>
+<div class="scroll" role="region" aria-label="Plan items" tabindex="0"><table class="wide">
+<thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Part</th><th scope="col">Kind</th><th scope="col">Phase</th><th scope="col">Weaknesses</th><th scope="col">Rework</th></tr></thead>
+<tbody>{{range .StaticItems}}<tr><th scope="row">{{.Number}}</th><td><strong>{{.Name}}</strong>{{if .Files}}<br><span class="sub">{{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</span>{{end}}</td><td>{{.PartName}}</td><td>{{.KindLabel}}</td><td>{{.PhaseLabel}}</td><td>{{range $i, $w := .Weaknesses}}{{if $i}}, {{end}}{{$w}}{{end}}</td><td>{{.Rework}}</td></tr>
+{{end}}</tbody></table></div>
+</section>
+<footer>One file, one script of its own, no network.</footer>
+</main>
+<main id="plan" hidden>
+<p><button type="button" id="back">Back to the phases</button></p>
+<p class="sub">Drawn from your phases and the saved scan. No model is asked.</p>
+<div id="drawn"></div>
+<footer>One file, one script of its own, no network.</footer>
+</main>
+<section class="bottom" id="bottom" aria-label="Your phases" hidden>
+<div class="row waves" id="waves"></div>
+<p class="sub" id="sum" role="status"></p>
+<textarea id="text" rows="2" readonly aria-label="Text for the Agent"></textarea>
+<div class="row row-actions"><button type="button" class="main" id="make">Show the plan</button> <button type="button" id="copy">Copy for the Agent</button> <button type="button" id="clear">Empty this phase</button> <span class="sub" id="done" role="status"></span></div>
+<p class="sub" id="auto2" aria-hidden="true"></p>
+</section>
+<script>{{script}}</script>
+</body>
+</html>

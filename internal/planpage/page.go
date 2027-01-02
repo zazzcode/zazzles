@@ -45,6 +45,13 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 	"spans":  spans,
 }).Parse(pageSource + reportview.Header))
 
+// Styles returns the shared stylesheet used by remediation plan pages.
+func Styles() template.CSS { return reportview.Styles() + template.CSS(pageStyles) }
+
+// SanitizeHTML drops non-printable and bidi-control runes while normalizing spaces,
+// keeping line breaks intact.
+func SanitizeHTML(data []byte) []byte { return bytes.Map(printable, data) }
+
 // Write draws the page of a record. It refuses a record that the rules of the plan did not make, and
 // one with a word that the page has no sentence for. It writes nothing then.
 func Write(w io.Writer, r remediationplan.Record) error { return write(w, r, nil, nil) }

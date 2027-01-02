@@ -220,12 +220,22 @@ func TestScanPlanWorkCommandsCLI(t *testing.T) {
 		}
 		var res struct {
 			WorkSHA256 string `json:"work_sha256"`
+			PagePath   string `json:"page_path"`
 		}
 		if err := json.Unmarshal([]byte(out), &res); err != nil {
 			t.Fatal(err)
 		}
+		if !strings.HasSuffix(res.PagePath, "remediation-plan.html") {
+			t.Fatalf("set(%v) missing remediation-plan.html page_path: %q", step["step"], res.PagePath)
+		}
+		if _, err := os.Stat(res.PagePath); err != nil {
+			t.Fatalf("set(%v) did not write %s: %v", step["step"], res.PagePath, err)
+		}
 		return res.WorkSHA256
 	}
+
+	// Remove HTML created by make so we verify set redraws remediation-plan.html.
+	_ = os.Remove(filepath.Join(plansDir, "remediation-plan.html"))
 
 	wSHA := runStep(map[string]any{
 		"schema": "zazzles.scan.plan-step/v1", "item": firstID, "work_sha256": "",
@@ -288,5 +298,50 @@ func TestScanPlanWorkCommandsCLI(t *testing.T) {
 	}
 	if !schemas.valid("zazzles.scan.remediation-plan.v1.schema.json", schemas.file("zazzles.scan.remediation-plan.v1.schema.json"), decodeSaved(t, replacedRaw)) {
 		t.Fatal("replaced remediation-plan.json does not fit schema")
+	}
+}
+
+func TestScanPlanDrawCLI(t *testing.T) {
+	code, stdout, stderr := runScanPlanCLI(t, "draw", "--help")
+	if code != 0 || stderr != "" || stdout == "" {
+		t.Fatalf("draw --help: code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+
+	target := t.TempDir()
+	sample := filepath.Join("..", "..", "docs", "samples", "juice-shop", "findings.json")
+	code, stdout, stderr = runScanPlanCLI(t, "make", "--findings", sample, "--target", target, "--name", "juice-shop")
+	if code != 0 || stderr != "" {
+		t.Fatalf("make: code=%d stderr=%q stdout=%q", code, stderr, stdout)
+	}
+	var makeOut struct {
+		Path        string `json:"path"`
+		PagePath    string `json:"page_path"`
+		PlansFolder string `json:"plans_folder"`
+		NextStep    string `json:"next_step"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &makeOut); err != nil {
+		t.Fatalf("decode make output: %v", err)
+	}
+	if !strings.HasSuffix(makeOut.PagePath, "remediation-plan.html") {
+		t.Fatalf("unexpected page_path %q", makeOut.PagePath)
+	}
+	if makeOut.PlansFolder != ".zazzles/plans/scan" || !strings.Contains(makeOut.NextStep, "Initialize plan") || !strings.Contains(makeOut.NextStep, ".zazzles/plans/scan") {
+		t.Fatalf("unexpected make guidance: %+v", makeOut)
+	}
+	firstHTML, err := os.ReadFile(makeOut.PagePath)
+	if err != nil {
+		t.Fatalf("remediation-plan.html not written by make: %v", err)
+	}
+
+	code, stdout, stderr = runScanPlanCLI(t, "draw", "--target", target)
+	if code != 0 || stderr != "" || !strings.Contains(stdout, `"kind":"page"`) {
+		t.Fatalf("draw: code=%d stderr=%q stdout=%q", code, stderr, stdout)
+	}
+	secondHTML, err := os.ReadFile(makeOut.PagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(firstHTML, secondHTML) {
+		t.Fatal("draw produced different bytes than make for unchanged files")
 	}
 }

@@ -11,6 +11,12 @@ excluded files keep the finding open.
 
 ## Select work from Scan evidence
 
+When the target has a Code Scan remediation plan in `.zazzles/plans/scan/`, start with
+[Code Scan remediation plan](scan-plan.md) to pick the phase, write the specification
+pull request, wait for the owner's yes, and record progress with
+`remediate scan-plan set`. Use the evidence rules below for reading packets, triaging
+Review items, and proving repairs.
+
 Keep the validated native report, independent job record and unmodified
 `scan-inspect` output together. Pin their hashes before evaluation. For a
 repair, require a bound item with `action` set to `repair`, or an eligible

@@ -148,7 +148,9 @@ Choose from the requested scope, even when an input is missing.
 
 - **Local repair.** When the fix restores an agreed contract with an existing
   pattern, keep the rationale and tests in the PR body. Use the applicable
-  project standard and strategy. Skip a separate spec unless the target requires one.
+  project standard and strategy. Skip a separate spec unless the target requires one,
+  or a [Code Scan remediation plan](references/scan-plan.md) is active (which always
+  writes a specification pull request and waits for the owner's yes before code).
 - **Design change.** For a new dependency or framework, shared behavior change,
   caller migration, changed trust boundary or public contract, use
   `zazzles-spec-builder` before implementation. The same guide is installed at
@@ -247,6 +249,7 @@ This is the index of all cards. The [strategy index](references/strategies/index
 
 | Situation | Open only the relevant card |
 |---|---|
+| Target has a scan plan in `.zazzles/plans/scan/`, or the owner says `"do phase N"` or `"go on with the plan"` | [Code Scan remediation plan](references/scan-plan.md) |
 | Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
 | Attempts on any Code Scan repair or triage, outcomes and the owner's report at the end of an unattended run | [Review log](references/review-log.md) |
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |

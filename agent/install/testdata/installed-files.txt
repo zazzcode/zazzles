@@ -21,6 +21,7 @@
 .agents/skills/remediate/references/recovery.md
 .agents/skills/remediate/references/review-log.md
 .agents/skills/remediate/references/runtimes.md
+.agents/skills/remediate/references/scan-plan.md
 .agents/skills/remediate/references/shared-code.md
 .agents/skills/remediate/references/sources.md
 .agents/skills/remediate/references/stack.md
@@ -81,6 +82,7 @@
 .zazzles/docs/remediation/references/recovery.md
 .zazzles/docs/remediation/references/review-log.md
 .zazzles/docs/remediation/references/runtimes.md
+.zazzles/docs/remediation/references/scan-plan.md
 .zazzles/docs/remediation/references/shared-code.md
 .zazzles/docs/remediation/references/sources.md
 .zazzles/docs/remediation/references/stack.md

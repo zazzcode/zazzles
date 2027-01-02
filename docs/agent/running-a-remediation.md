@@ -886,3 +886,23 @@ slicing. Check each
 parent before changing its children. Use the target's branch conventions and
 record any necessary security exception. Review both the per-layer result
 and a fresh comparison of the integrated tip to the original baseline.
+
+## Run a Code Scan remediation plan
+
+When a target repository has a saved Code Scan plan in `.zazzles/plans/scan/`
+(`remediation-plan.json`, `remediation-phases.json`, and `remediation-plan.html` — see
+[Code Scan remediation plan page](scan-plan-page.md)), open your coding agent in the
+target and say `"do phase 1"` (or `"go on with the plan"` to take the first open
+phase via `remediate scan-plan show --phase next`).
+
+- **Two pull requests per item:** the Agent writes one flat specification in
+  `.zazzles/specs/` and opens a specification PR first, waits for the owner's explicit
+  yes, and only then builds the fix PR on top (with one commit per repair).
+- **Worktrees and single writer:** independent cards run in parallel in separate Git
+  worktrees (using `git worktree` or optionally Worktrunk); stacked cards share one
+  worktree in order. Only the leading Agent updates `remediation-work.json` and
+  `remediation-plan.html` on the Phase PR via `remediate scan-plan set`.
+- **Two-tier rescanning:** close shared code and middleware issues first in early
+  phases. During a phase, validate individual route or entry-point Fix PRs with a
+  targeted single-entry scan (`--route` or `--entry-id`); run one full-app scan only
+  after all cards in the phase are completed.

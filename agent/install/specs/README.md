@@ -7,10 +7,16 @@ starter documents and preserves documents with local edits.
 
 ## When to write a specification
 
-Use `zazzles-spec-builder` for a new framework or dependency, shared behavior
-changes, caller migrations, runtime changes, data ownership, trust boundaries
-or a changed public contract. For a local fix that restores agreed behavior
-using an existing pattern, explain the rationale and tests in the PR body.
+For a Code Scan remediation plan (`.zazzles/plans/scan/`), every planned item gets one
+flat specification file in `.zazzles/specs/` (no subfolder) and waits for the owner's
+explicit yes before any fix code is written. See
+`.zazzles/docs/remediation/references/scan-plan.md`.
+
+Outside a Code Scan remediation plan, use `zazzles-spec-builder` for a new framework
+or dependency, shared behavior changes, caller migrations, runtime changes, data
+ownership, trust boundaries or a changed public contract. For a local fix that restores
+agreed behavior using an existing pattern, explain the rationale and tests in the PR
+body.
 A routine compatible update or CI repair that preserves those contracts can use
 the agent's work record, its plan for the run, and the PR body.
 Link any spec at the independently reviewed revision in each implementation PR.
@@ -37,8 +43,10 @@ The repository's own review and authorization rules still apply.
 3. Obtain independent review of the design and its review-unit plan and pin
    the reviewed revision.
    For an end-of-life runtime, plan the upgrade before package changes.
-   The draft PR is the owner review gate. Implement and test authorized
-   proposals without prior owner approval unless explicit target rules
+   For a Code Scan remediation plan item, wait for the owner's explicit yes on the
+   specification pull request before writing any fix code. Outside a Code Scan
+   remediation plan, the draft PR is the owner review gate and agents implement and
+   test authorized proposals without prior owner approval unless explicit target rules
    require it. Preserve required human reviews and signed decision gates.
    Reopen review and pin the new revision if the design changes materially.
 4. Implement one planned unit per branch. When a unit outgrows its estimate,

@@ -24,6 +24,7 @@ func transferExpression(t testing.TB, m *phpModule, text string) *sitter.Node {
 	return found
 }
 
+// TestPHPTransferNames pins each spelling and its evidence independently of the table.
 func TestPHPTransferNames(t *testing.T) {
 	for _, tc := range []struct {
 		name, before, expression, other string
@@ -85,6 +86,7 @@ func TestPHPTransferNames(t *testing.T) {
 	}
 }
 
+// TestPHPTransferAvailability guards against building bindings for unavailable calls or misses.
 func TestPHPTransferAvailability(t *testing.T) {
 	s, m, _, _, _ := phpWitnessHarness(t, "function f($a,$b) { return trim($a); }")
 	call := transferExpression(t, m, "trim($a)")
@@ -110,6 +112,7 @@ func TestPHPTransferAvailability(t *testing.T) {
 	}
 }
 
+// TestPHPTransferOrder uses out-of-order gaps to catch reordered evidence or lost coverage.
 func TestPHPTransferOrder(t *testing.T) {
 	const operand = "trim($a) . other($a) . GzDecode($b)"
 	const call = "unserialize(" + operand + ")"

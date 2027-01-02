@@ -117,6 +117,7 @@ func TestPHPStringLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
+// TestPHPDeserializationTransfers checks the exact keys because a count alone misses swaps.
 func TestPHPDeserializationTransfers(t *testing.T) {
 	names := []string{
 		"base64_decode", "gzdecode", "gzinflate", "gzuncompress", "hex2bin",

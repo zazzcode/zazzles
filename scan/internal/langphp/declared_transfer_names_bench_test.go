@@ -8,7 +8,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// Parse once and warm any lazy binding data before measuring the complete helper.
+// BenchmarkPHPTransferNames parses once and warms lazy bindings to isolate the helper cost.
 func BenchmarkPHPTransferNames(b *testing.B) {
 	for _, tc := range []struct {
 		name, before, expression string

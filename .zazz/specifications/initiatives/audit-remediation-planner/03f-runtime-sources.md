@@ -9,7 +9,7 @@ changed after its [third](#changed-after-the-third-review-one-question-about-ima
 [one test and 26 saved files](#existing-tests-and-saved-outputs). 03f-4 is [built](#built-03f-4-on-2026-12-29), [repaired](#repaired-after-the-review-of-03f-4) after its first review, and waits for the
 owner's word on the tests and files that its [first list](#existing-tests-and-saved-outputs) did not have. 03f-6 is [built](#built-03f-6-one-target) on the branch of 03f-4, not
 reviewed, and waits for the same word. 03f-2 and 03f-5 are [built](#built-03f-2-on-2027-01-01) [together](#built-03f-5-on-2027-01-01), not reviewed and not yet seen by the
-owner. 03f-3 is a draft and changes existing tests or saved outputs too
+owner. 03f-3 is [built](#built-03f-3-on-2027-01-01), not reviewed, and waits for a word on [three tests](#existing-tests-and-saved-outputs) that its list did not have
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
 [03d](03d-audit-data.md)
 
@@ -51,13 +51,13 @@ the floor "so a planner sees the difference". What stands behind it still holds,
 | A floor, a pin, an image and a CI version are different facts | [19](../../audit/19-runtime-lifecycle.md) | The result has one source and its kind. The rows stay apart |
 | Never pick the newest declaration | 19 | The place decides, never the number |
 | Never read a PHP minor from `php:8`, or a line from an Ubuntu image | 19 | Such an image states nothing |
-| A measured release does not become the current one | [19e](../../audit/19e-php-visibility.md) | Kept until 03f-3, which [asks the owner](#decisions-for-the-owner). The reason of 19e is that a floor must never read as the running release. It never does |
+| A measured release does not become the current one | [19e](../../audit/19e-php-visibility.md) | It does since 03f-3, by [decision 2](#decisions-for-the-owner). The reason of 19e is that a floor must never read as the running release. It never does |
 
 ## The order
 
 | Place | What it proves | Why it stands there |
 |---|---|---|
-| 1. A measured release | What ran when somebody looked | A fact about the running system, given on purpose. **Until [03f-3](#the-slices) it is asked last**, when no file states a version |
+| 1. A measured release | What ran when somebody looked | A fact about the running system, given on purpose. Before [03f-3](#built-03f-3-on-2027-01-01) it was asked last |
 | 2. A pin of the project | What the project says that it uses | One file, made for this question. It cannot belong to another application |
 | 3. The images | What the application runs on, or is built with, in this repository | Real, but a repository can have several. So [all of them](#which-image-belongs-to-a-project) have to agree |
 | 4. CI | What the tests run on | Can be there for a tool only |
@@ -66,9 +66,8 @@ the floor "so a planner sees the difference". What stands behind it still holds,
 **Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
 are shown, so a wrong pin is seen.
 
-**Why a measured release does not stand first at once:** the Agent reads the floor and the measured release apart. Its state
-`floor_only`, "raise the stale floor only", lives from that. To put it first changes the Agent too, so it is a slice of its own.
-Asked last, it already gives DVWA an answer.
+**Why a measured release did not stand first at once:** the Agent reads the floor and the measured release apart. Its state
+`floor_only`, "raise the stale floor only", lives from that. To put it first changes the Agent too, so it is a slice of its own, 03f-3.
 
 The order for each language is one table of data in `audit/internal/lifecycle/stated.go`: runtime, place, source name, and whether
 parent directories count.
@@ -88,17 +87,17 @@ Rules, the same for every language:
 
 1. **Usable** is an exact release or one line. `latest`, `lts/*`, `php:8`, `python:3`, a variable without a value and a range are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
-   name different lines, the place states nothing and the next one is asked. Node does this today with two pins that disagree. Python
-   ends the search there today, and keeps that until 03f-3. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
+   name different lines, the place states nothing and the next one is asked. This holds for two pins of Node, for `.python-version`
+   beside `Pipfile.lock`, and for several measured releases. Composer obeys its platform value, so there the other pins do not have to agree. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
    a version, as the jobs of CI do. Else that place states nothing.
 3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
    three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
    name any line, so CI states nothing then too. The same holds for a step with several versions and for one without a version that
    Audit can read. A matrix with one version is that version.
 4. **A range is a floor**, also when it has an upper end: `22 - 26` says from 22.0.0. It never wins over a place that names one version.
-5. `config.platform.php: false` ends the search with "not known", as today.
+5. `config.platform.php: false` ends the search with "not known", also when a release was measured.
 6. **What was not read closes the order.** When something of a place was not read, that place and every later place that names a
-   version state nothing. Only the floor and a measured release are still asked. A version from an earlier place stays. This is one rule
+   version state nothing. Only the floor is still asked. A version from an earlier place stays, so a measured release does too. This is one rule
    for every place and language. [What counts as not read](#what-was-not-read).
 7. **Listed beside it:** each other declaration of the project that names another line, or that is not usable.
 
@@ -396,18 +395,26 @@ vuln-symfony outside of Git, and the second one its number in `audit/cli/release
 
 To give the made-up projects evidence instead was tried too. Two of the seven files still changed, so it is not simpler.
 
-**03f-3 changes these:**
+**03f-3 changes these,** measured on the built slice. The list was decided by the lead on 2027-01-01, not yet seen by the owner:
 
-| Test or saved output | Change |
-|---|---|
-| `audit/cli/runtime_baseline_test.go`, `TestRuntimeCurrentBasis`, row `node floor observed` | 18.0.0, floor → 22.11.0, exact |
-| The same, row `python observed` | 3.9.18 → 3.12.7, exact |
-| `audit/testdata/agent-intake/node-floor-observed/`, 11 files, read by `TestAgentIntakeBundlesCurrent/node-floor-observed` | Written again by that test |
-| `agent/internal/intake/lifecycle_test.go`, the two rows that read this run | Decided with the text of the Agent's card |
-| `audit/cli/python_projection_test.go`, `TestPythonCurrentBinding`, row `local and lock conflict` | The next place is asked. The limit `python_current_conflict` stays |
-| `TestRequiresMovesPythonConflict` in `audit/cli` | The same |
+| Test or saved output | Was | Now |
+|---|---|---|
+| `audit/cli/runtime_baseline_test.go`, `TestRuntimeCurrentBasis`, row `node floor observed` | 18.0.0, floor | 22.11.0, exact |
+| The same, row `python observed` | 3.9.18, exact | 3.12.7, exact |
+| `audit/testdata/agent-intake/node-floor-observed/`, five of its 11 files, written again by `TestAgentIntakeBundlesCurrent`: `remediation.json`, `dependencies.jsonl`, `digest.md`, `findings.json`, `raw/run.json` | Node 18.0.0 from the floor, and an upgrade to 26 | Node 24.11.1, measured, and no upgrade. In the last two files only hashes and sizes change |
+| `agent/internal/intake/lifecycle_test.go`, the two rows that read this run | `floor_only` and `required`, on `floor` | The same states, on `exact` |
+| `audit/cli/python_projection_test.go`, `TestPythonCurrentBinding`, row `local and lock conflict` | Not known | 3.9, the floor. The limit `python_current_conflict` stays |
 
-The rows of the Agent were read in the code. The others failed in the trial.
+`TestRequiresMovesPythonConflict` was on this list and did not change: its project has no other place, so the version stays not known.
+
+**Three more changed.** They hold the old order themselves, and this list did not have them. Decided by the lead on 2027-01-01, not yet seen by the
+owner:
+
+| Test in `audit/internal/lifecycle/stated_test.go` | Held | Holds now |
+|---|---|---|
+| `TestStatedOrder` | The measured release is there in each step and never wins. `Pipfile.lock` names 3.12 beside a `.python-version` with 3.13, which wins | Each step without it as before, and then with it, where it wins. The lock names 3.13, and the last `.python-version` 3.13.2 |
+| `TestStatedOrderIsTheGuides` | `measured` is the last place, in two lists | The first one |
+| `TestStatedGapClosesTheOrder` | The measured release counts only without a floor | It counts beside each gap. The gaps are asked without it, with the answers of today |
 
 **03f-4 changes tests of the target,** because a line near its end now goes to the smallest line and not to the newest. In the trial, on
 top of 03f-1 and with 6 months, these failed, all in `audit/cli`:
@@ -550,7 +557,7 @@ By Claude Opus 5.6. What was decided while building, beyond [what is saved](#wha
 - **What was not read** closes its place and each later one. Without that the plan would take another version as if it were the only one.
   [The rule](#what-was-not-read) is of the repair.
 - **A byte order mark** at the start of a Dockerfile is skipped, as Docker does.
-- `python_current_conflict` stays until 03f-3.
+- `python_current_conflict` ended the search until 03f-3. The limit itself stays.
 
 ### Repaired after the first review
 
@@ -910,6 +917,26 @@ with a fallback of twelve months. One report named Node 26 in one table and 24 i
 
 Without `--remediation-facts` no report names a line to move to.
 
+### Built: 03f-3 on 2027-01-01
+
+By Claude Opus 5.6. The implementer decided these points. **The owner has not seen them yet.**
+
+- **Pins that disagree.** The rule is that all files of one place name one line. Composer's platform value is the only exception, as
+  [data in the table](#language-specific-conditionals). For Python the nearest `.python-version` is compared with the lock, also when it stands in a directory above.
+  Node compares only files of one directory. That difference is older than this slice.
+- **PHP that the project turned off** stays not known beside a measured release, as [rule 5](#the-order) says.
+- **The digest says** ", from a measured release", with the words of the page. Before, it named no source there. The page needed no change.
+- **The Agent.** Audit plans no upgrade when a measured release has enough support. So `floor_only` can no longer come from a planned upgrade.
+  It now follows from two facts: the measured release is today's version, and the project's own floor is `eol`. An `eol` version file still gives
+  `required`. The card then names the line of the measured release as the target, and not `runtime.recommended`. Else the Agent would upgrade
+  an application for which Audit plans nothing.
+- **The evaluator stays 16 and the plan's `algorithm` 7.** 16 is in no release yet, and
+  [the rule](../../../../docs/contributing.md#is-it-a-rule-and-which-layer) asks for one raise before the next one. The plan reads the same
+  evidence by the same rules. A run of evaluator 16 from before this slice, with a measured release or with Python pins that disagree, is refused with the advice to run the audit again.
+- **Known: Composer and a measured PHP.** Audit judges the steps on the measured release. Composer still obeys `config.platform.php`. With 8.1.27
+  there and 8.4.2 measured, a step to a release that needs `^8.2` reads as possible, and Composer refuses it until the value is raised. The guide
+  and the card say so, and the page lists the value under "Not used, and different". [Decision 9](#decisions-for-the-owner).
+
 ## The text of the user guide
 
 This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime support".
@@ -943,7 +970,8 @@ This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime 
 > - **Nothing found?** The plan says that the version is not known. Name it in a version file, or measure it on your server and pass
 >   it with `--runtime-evidence`.
 
-Until 03f-3 the measured version stands last in this table, with the words "used when no file names a version".
+Until 03f-3 the measured version stood last in this table. The guide as built also says that a record gets old, what two measured lines do,
+and that Composer obeys `config.platform.php`.
 
 `docs/audit/reference/rules/runtime.md`: "Runtime floor" becomes "The runtime of a project", with [the order](#the-order), its seven
 rules, [the table of images](#which-image-belongs-to-a-project) and [the table of lines](#a-line-and-an-exact-release). The sentences
@@ -957,13 +985,14 @@ No code compares the name of a language to choose a place. The table has one row
 | Place in the code | Why it depends on the language |
 |---|---|
 | The table of the order | Data. The files have different names, and Composer obeys its platform setting. The rule that reads the table is one. `files` names the files that close a place. They follow from what each package manager writes, see [what was not read](#what-was-not-read) |
+| `obeyed` in the table of the order (03f-3) | Data, and any language can set it. All files of one place have to name one line, unless the package manager obeys one of them. Only Composer does, so only its two rows have the word. Python has no word of its own: it follows the rule |
 | `hasOrder` in `stated.go`, asked by `setupSteps` and `notRead` | No name of a language is compared. It asks whether the table has the runtime. Java has no order yet, so a step without a version gives Java no row and its rows stay as they are. With an order for Java it gives one |
 | `runtime != "node"` in `versionFiles`, older than this slice | It keeps rows and decides no version. For Node the table of runtimes also shows the exact pin above a file such as `lts/*`, as `TestNodePinWalkFollowsBinding` of `stage` wants. The version comes from the nearest directory for every language, see [the second repair](#repaired-after-the-second-review) |
 | `declared.source == "platform"` in `statedRuntime` | Only Composer has a platform value. It is no version file: Composer obeys it, also when it is only `8` and names no line. The rule for every other pin is that an unread file beside it takes it away |
 | `nodeFloor` and `declaredPythonFloor` in `recommendation_runtime.go` | A pin hides the floor in the saved value of today, so each language reads its floor from its own declaration. The rule that uses the floor is one |
-| The kind `disabled` and the limit `platform_check_disabled` in `stated.go` | No name of a language is compared. Only Composer can turn its PHP version or its check off, so only its rows have these words. The first ends the search. The second says nothing about the version, so the row still counts |
+| The kind `disabled` and the limit `platform_check_disabled` in `stated.go` | No name of a language is compared. Only Composer can turn its PHP version or its check off, so only its rows have these words. The first ends the search, also when a release was measured: Composer then installs nothing that needs a PHP version. The second says nothing about the version, so the row still counts |
 | `containerTag` in `containers.go`, unchanged | `node:18` names a line, `php:8` and `python:3` do not. The publishers number their lines so |
-| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. `pythonBaseline` does not ask when `.python-version` and the lock disagree, until 03f-3 |
+| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. When the two pins of Python disagree, `pythonBaseline` gives the floor to that function, and the limit beside it |
 | `declaredNode`, `declaredPython` in `runtime_notes.go` | The two warnings exist for Node and Python only, as before. Each reads the declared pin or floor of its language |
 | `CandidateKey` in `freshness`, over the existing `RegistryCandidateKey` | Python and PHP names are saved with their registry, npm names without. The new lookups go through it and compare no name themselves. A name that no registry reader takes has no key, so it is never read as an npm package. The table of ecosystems gives the name that the registry uses (`composer` for `php`) |
 | `prerequisiteMatch` in `recommendation_runtime_evidence.go` (03f-0), a table in place of the `switch` that was there | Data: Node and PHP requirements are written differently, so each has its own matcher. Python has no entry, as before: its current actions were judged on the current environment. The rule that reads the table is one |
@@ -991,7 +1020,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); a new run replays to its own bytes |
 | 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | The step has both dates |
 | 03f-6 | `planner-runtime-eol`, a commit of its own | 03f-4 | 27, 3 mirrors | 03f-4; the owner's word for [the list](#existing-tests-and-saved-outputs) | No view names two lines for one project |
-| 03f-3 | `planner-runtime-measured-first` | 03f-1 | 10, 11 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
+| 03f-3 | `planner-runtime-measured-first` | 03f-1, in fact after 13-3 | 21 (built), 1 mirror, 6 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
 
 03f-0 is useful alone. `stage` is correct after 03f-1 alone: the plan uses the version, and the page does not name its file yet.
 
@@ -1003,7 +1032,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 03f-4 | `internal/projectsettings/settings.go`, its test · `internal/sensitivefields/read.go`, its test · `audit/internal/freshness/runtime_target.go` · `audit/cli/`: `run.go`, `ingest.go`, `manifest.go`, `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_python_projection.go`, `recommendation_inputs.go`, `copy_evidence.go`, `candidate_evidence.go`, `digest_output.go`, `query_release.go`, `runtime_notes.go` · `audit/internal/facts/candidate_types.go`, `recommendation_types.go` (a comment) · `internal/remediationplan/record.go`, `check.go`, `build.go` · `audit/internal/plansteps/`: `plansteps.go`, `actions.go`, `beside.go` · `audit/internal/platform/discover_docker.go` (a point of the review of 03f-1) · `agent/internal/codescan/logging_policy.go`, `agent/internal/intake/recommendations.go` · the schemas of `run`, `remediation` and the plan, with their copies · new tests `runtime_eol_test.go` in `freshness` and `audit/cli`, `runtime_test.go` in `projectsettings`, `runtime_upgrade_test.go` in `plansteps`, `logging_settings_test.go` and `layers_test.go` in the Agent, `runtime_without_steps_test.go` in `audit/cli` · `docs/audit/`: `guides/maintenance.md`, `guides/saved-audits.md`, `how-it-works.md`, `query.md`, `reference/`: `rules/runtime.md`, `rules/reasons.md`, `candidate-data.md`, `manifest.md`, `records.md` · `docs/agent/`: `how-it-works.md`, `running-a-remediation.md` · this contract, the index, the plan. After the owner's word `agent/assets/remediate/references/runtimes.md` |
 | 03f-5 | `internal/planpage/`: `words.go`, `decide.go`, `path.go`, `view.go`, `warnings.go`, `page.html` · `internal/remediationplan/beside.go`, `next_line.go` · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go`, `found.go` · `audit/cli/plan_output.go`, `runtime_notes.go` · new tests `runtime_eol_test.go` in `planpage`, `upgrade_later_test.go` in `plansteps` · the files of [the list](#existing-tests-and-saved-outputs) · the standard of the page · `docs/audit/guides/remediation-plan.md`, `how-it-works.md`, `reference/records.md`, the README of the samples · this contract, 03c |
 | 03f-6 | `audit/internal/`: `freshness/runtime_target.go`, `runtime_schedule.go`, `lifecycle/derive.go`, `lifecycle.go`, `model/runtimes.go`, `remediation.go`, `facts/candidate_types.go`, `digest/header.go`, `markdown.go`, `project.go`, `records.go`, `types.go`, `report/json.go`, `runtime_checks.go`, `runtimes.go`, `report.html`, `results.html`, `report.css`, `plansteps/beside.go`, `schema/validate.go` · `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_runtime_stated.go`, `recommendation_report.go`, `runtime_schedules.go`, `runtimes.go`, `manifest.go`, `enrich.go`, `query.go`, `query_release.go`, `query_runtime.go` · `agent/internal/intake/recommendations.go` · the schemas of the findings, `remediation` and `dependency`, with their copies · new test `runtime_one_target_test.go` in `audit/cli` · `README.md`, `docs/contributing.md`, `docs/audit/`: `findings-schema.md`, `how-it-works.md`, `query.md`, `rules.md`, `guides/maintenance.md`, `guides/saved-audits.md`, `reference/`: `candidate-data.md`, `records.md`, `rules/lifecycle.md`, `rules/reasons.md` · this contract. After the owner's word `agent/assets/remediate/references/runtimes.md` |
-| 03f-3 | `stated.go`, `recommendation_runtime.go` · the files of [the list](#existing-tests-and-saved-outputs) · `agent/internal/intake/lifecycle.go` · `agent/assets/remediate/references/runtimes.md` · the guide, `runtime.md` · this contract |
+| 03f-3 | `stated.go`, `recommendation_runtime.go`, `recommendation_runtime_stated.go`, `digest/header.go` · the files of [the list](#existing-tests-and-saved-outputs) · `agent/internal/intake/lifecycle.go` · `agent/assets/remediate/references/runtimes.md` · the schema of `remediation` (two descriptions) and its copy · new tests `stated_measured_test.go` in `lifecycle`, `runtime_measured_test.go` in `audit/cli`, `lifecycle_measured_test.go` in the Agent · `docs/audit/`: `guides/maintenance.md`, `how-it-works.md`, `reference/rules/runtime.md`, `reference/candidate-data.md` · `docs/agent/`: `how-it-works.md`, `running-a-remediation.md` · the README of the runtime fixtures · this contract, the index |
 
 - **The number of the plan's record rises once,** to 7, for 03f-2 and 03f-5 together. [Why](#built-03f-2-on-2027-01-01).
 - **03f-3 and 03f-4** both change `recommendation_runtime.go` and the Agent's `runtimes.md`: one after the other, in either order. 03f-4
@@ -1042,7 +1071,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
 | 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | `runtime_source_test.go`, `stated_by_test.go`, and whole runs in `runtime_page_test.go`, for the three runtimes; the saved records compared |
 | 12 | 03f-0, 03f-1, 03f-2, 03f-5 | No existing test and no saved output changes, except the seven files of repair 2 and [the lists of 03f-1, 03f-2 and 03f-5](#existing-tests-and-saved-outputs) | The diff, read by the reviewer |
-| 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_test.go`, and the diff |
+| 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Python's two pins that disagree state nothing either. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_measured_test.go`, `runtime_measured_test.go` and `lifecycle_measured_test.go`, each for the three runtimes, and the diff |
 | 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
 | 15 | 03f-4 | The same dates under another runtime's name give the same answer. A runtime with a year of support gets one upgrade for each release and none on its newest line | The same test, over two made-up years of nightly audits |
 | 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |
@@ -1062,9 +1091,11 @@ sample moves in a way that [the table](#what-changes-measured) does not have.
 | # | Decision | Recommendation |
 |---:|---|---|
 | 1 | Does an image, or CI, count more than a floor such as `engines`? | Yes. A floor says what is allowed. It takes the raise of Node out of juice-shop's plan |
-| 2 | Does a release that you measured count first (03f-3)? It changes two test rows, one saved run of 11 files and the Agent's card | Yes, as a slice of its own after 03f-1. It is the best proof. Until then it counts when no file states a version, which is enough for DVWA |
-| 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | Yes, one rule for all. Else Python keeps its exception, and the contract must say so |
+| 2 | Does a release that you measured count first (03f-3)? It changes two test rows, one saved run of 11 files and the Agent's card | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. It is the best proof |
+| 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. One rule for all |
 | 4 | May Audit ask the registry which PHP is in `php:8-apache`? | No. It gives the version of today's image, not of the one that runs, and needs the network |
 | 5 | May repair 2 (03f-0) change one word in [seven saved files](#existing-tests-and-saved-outputs) of made-up projects? | **Yes,** the owner on 2026-12-29: "Yes, update them" |
 | 6 | Is [the rule for the EOL](#the-rule) right, with 6 months and one number? | **Decided** by the owner on 2026-12-29: "the setting's default should be 6 months. That works for all languages" |
 | 7 | May 03f-4 change [22 tests, four saved runs](#existing-tests-and-saved-outputs) and the text of the Agent's card on the target? | **Yes for the tests and the runs,** the owner on 2026-12-29: "Yes, update them". Another test needs a new word: [the list grew](#existing-tests-and-saved-outputs). The text of the card was decided by the lead on 2027-01-01, not yet seen by the owner: the six cards name the smallest line with enough support, and no fallback |
+| 8 | May 03f-3 change [three more tests](#existing-tests-and-saved-outputs) that hold the old order themselves? | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. No order with the measured release first can pass them |
+| 9 | Should Audit keep judging Composer's packages on `config.platform.php` when another PHP was measured? | No for now: one rule for every language. The alternative never names a step that Composer refuses, and hides the fixes that the running PHP allows |

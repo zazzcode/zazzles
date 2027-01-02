@@ -290,15 +290,16 @@ func phpCurrentBasis(current, source string) string {
 }
 
 // pythonBaseline builds the baseline on the Python version that the project's declarations state. A
-// local and a lock value on different lines leave the runtime unbound with the limit
-// python_current_conflict. The detector interpreter never binds, the value is never padded, and
+// local and a lock value on different lines state nothing, so the next place is asked. The limit
+// python_current_conflict names both. The detector interpreter never binds, the value is never padded, and
 // Python is never rebound to the recommended line: the projection evaluates it.
 func (b bundle) pythonBaseline(index int, line string) (*facts.RuntimeBaseline, freshness.Choice) {
-	bound, limit := b.declaredPython(index)
-	var statedBy *facts.StatedBy
-	if limit == "" {
-		bound, statedBy = b.statedRuntime(index, "python", bound, b.declaredPythonFloor(index))
+	declared, limit := b.declaredPython(index)
+	floor := b.declaredPythonFloor(index)
+	if limit != "" {
+		declared = floor
 	}
+	bound, statedBy := b.statedRuntime(index, "python", declared, floor)
 	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Line: line}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "python", bound.current, bound.source, b.assessedTime(), false, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy

@@ -457,10 +457,10 @@ func TestRuntimeLayerBasis(t *testing.T) {
 		{"node-floor", runtimeUnverified, "floor", func(t *testing.T) (*capture, string) {
 			return agentIntakeBundle(t, "agent-intake", "node-floor")
 		}, nil},
-		{"node-floor-observed", runtimeFloorOnly, "floor", func(t *testing.T) (*capture, string) {
+		{"node-floor-observed", runtimeFloorOnly, "exact", func(t *testing.T) (*capture, string) {
 			return agentIntakeBundle(t, "agent-intake", "node-floor-observed")
 		}, nil},
-		{"node-floor-observed with a record 18.x eol", runtimeRequired, "floor", func(t *testing.T) (*capture, string) {
+		{"node-floor-observed with a record 18.x eol", runtimeRequired, "exact", func(t *testing.T) (*capture, string) {
 			return agentIntakeBundle(t, "agent-intake", "node-floor-observed")
 		}, observedEOL},
 		{"node-ordering", runtimeRequired, "exact", func(t *testing.T) (*capture, string) {

@@ -335,8 +335,11 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 		line += "Composer platform PHP is disabled"
 	} else if rt.Current != "" {
 		line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
-		if rt.StatedBy != nil && rt.StatedBy.File != "" {
-			line += ", from `" + codeText(rt.StatedBy.File) + "`"
+		if by := rt.StatedBy; by != nil && by.File != "" {
+			line += ", from `" + codeText(by.File) + "`"
+		} else if by != nil {
+			// Only a measured release has no file.
+			line += ", from a measured release"
 		}
 	} else {
 		line += "not bound by the project"

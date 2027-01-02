@@ -22,17 +22,23 @@ capture and what the remediation Agent reads.
 ### Where Audit looks for the runtime version
 
 A plan depends on the Node, PHP or Python that you use today. Audit looks in these places, from top to bottom. The first one that
-names a version wins. `digest.md`, `remediation.json` and the [page of the plan](remediation-plan.md#the-cards) name the file.
+names a version wins. `digest.md`, `remediation.json` and the [page of the plan](remediation-plan.md#the-cards) name the file, or say that
+the version was measured.
 
 | | Place | Node | PHP | Python |
 |---|---|---|---|---|
-| 1 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
-| 2 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
-| 3 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
-| 4 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
-| 5 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+| 1 | A version that you measured | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+| 2 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
+| 3 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
+| 4 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
+| 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
 
-- **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
+- **A version that you measured comes first,** also when a file names another one, because it is what really runs. Measure again after an
+  upgrade: Audit cannot see that a record is old. Did you measure different version lines, such as Node 22 in production and 24 in
+  staging? Then they say nothing, and Audit goes on to your files.
+- **Composer obeys `config.platform.php`, whatever you measured.** When it names an older PHP than the one that runs, raise it first. Else
+  Composer can refuse a step of the plan.
+- **Your project's directory comes before those above it.** For version files, images and `engines.node`, Audit then looks in the directories
   above it. The nearest directory with a version file decides, also when the file says too little. An image in a directory below the
   project is listed and not used.
 - **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
@@ -42,12 +48,11 @@ names a version wins. `digest.md`, `remediation.json` and the [page of the plan]
 - **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
   the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
-  `node:18` beside a `Dockerfile.dev` with `node:24`. Exception: when `.python-version` and the lock disagree, the Python version is
-  not known.
+  `node:18` beside a `Dockerfile.dev` with `node:24`. Another one is a `.python-version` with 3.11 beside a `Pipfile.lock` with 3.12.
 - **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
-  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
-  one that you measured. The run names the file.
+  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support. The run
+  names the file. A version that you measured still counts.
 - **Another place names another version?** `remediation.json` lists it beside the result. The page of the plan lists it only when it does
   not fit: another version, or a range that does not allow the version of today. Audit never mixes two places.
 - **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with

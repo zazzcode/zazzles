@@ -9,19 +9,19 @@ For the status of declared and observed runtimes, see [runtime lifecycle](lifecy
 ## The runtime of a project
 
 A plan depends on the version of Node, PHP or Python that the project uses today. Audit asks these places in order. The first one
-that states a version wins, and Audit never mixes two places. It reads files only. It starts no container and asks no registry of
+that states a version wins, and Audit never mixes two places. Apart from a release that somebody measured, it reads files only. It starts no container and asks no registry of
 images.
 
 | | Place | Node | PHP | Python | Java, not built |
 |---|---|---|---|---|---|
-| 1 | `pin` | `.node-version` and `.nvmrc` | `config.platform.php`, then `platform-overrides` of the lock, then `.php-version` | `.python-version`, then a lock that names one version | The Gradle toolchain, version files |
-| 2 | `image` | image `node` | image `php` | image `python` | Images |
-| 3 | `ci` | `actions/setup-node` and image `node` | `setup-php` and image `php` | `actions/setup-python` and image `python` | `actions/setup-java`, Azure Pipelines |
-| 4 | `floor` | `engines.node` | `require.php` | `requires-python` | The compiler level |
-| 5 | `measured` | a measured release | a measured release | a measured release | A measured release |
+| 1 | `measured` | a measured release | a measured release | a measured release | A measured release |
+| 2 | `pin` | `.node-version` and `.nvmrc` | `config.platform.php`, then `platform-overrides` of the lock, then `.php-version` | `.python-version`, then a lock that names one version | The Gradle toolchain, version files |
+| 3 | `image` | image `node` | image `php` | image `python` | Images |
+| 4 | `ci` | `actions/setup-node` and image `node` | `setup-php` and image `php` | `actions/setup-python` and image `python` | `actions/setup-java`, Azure Pipelines |
+| 5 | `floor` | `engines.node` | `require.php` | `requires-python` | The compiler level |
 
 `image` is the images in Dockerfiles and Compose files. `ci` is GitHub Actions: a setup step or the image of a job. `measured` is a
-release from `--runtime-evidence` or `--php-runtime-evidence`, and is used only when no file names a version. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
+release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, because it is what ran when somebody looked. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
 
 **The rules** are the same for every language:
 
@@ -30,20 +30,21 @@ release from `--runtime-evidence` or `--php-runtime-evidence`, and is used only 
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and Audit asks the next one. Of a version file with several lines, the first one
    counts. In a lock with several lines, all have to name one version line. The images of one directory must all name a
-   version. With `node:22` beside `node:latest`, the place states nothing.
+   version. With `node:22` beside `node:latest`, the place states nothing. The same rule holds for several measured releases and for
+   `.python-version` beside a lock. Composer obeys its platform value, so a `.php-version` beside that changes nothing.
 3. **CI is one place.** It states a version only when every setup step and every job image for the runtime names the same line. A
    matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. So
    does a matrix whose `include` adds a version, or is an expression that can add one. A matrix with one version is that version.
 4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0.
-5. **`config.platform.php: false`** ends the search. The version is not known.
-6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor and a measured
-   release are still asked. A version from an earlier place stays.
+5. **`config.platform.php: false`** ends the search. The version is not known, also when a release was measured.
+6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor is
+   still asked. A version from an earlier place stays, and so does a measured release.
 7. **Every other declaration** of the project that names another line, or no single one, is listed beside the result.
 
 Version files and `engines.node` are read in the project's directory first, then in each one above it. The first directory that has a
 version file decides, also when the file names no version. With `lts/*` in `web/.nvmrc`, the `.nvmrc` above it does not count for `web`.
-When `.python-version` and a lock name different lines, the search ends and Python is not known, with the
-limit `python_current_conflict`.
+When `.python-version` and a lock name different lines, Audit asks the next place, and the limit
+`python_current_conflict` names both versions.
 
 **The images of a project.** Each file gives its answer:
 
@@ -229,9 +230,9 @@ Composer still holds its paths as `runtime_incompatible`. Audit reports the targ
 with the locked PHP requirements it can assess. `conflicts` lists the project's
 [runtime lifecycle](lifecycle.md#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
 measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status. A
-server and a CLI release are both listed and never conflict. The floor of Python is
-`requires-python` as written: `>=3.9.2` is `3.9.2`, `>=3.9` is `3.9`, never a padded patch. A `.python-version` and a lock record on different lines leave Python
-`unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python floor without a patch, such as `3.9`,
+server and a CLI release are both listed and never conflict. On different lines they state no version. The floor of Python is
+`requires-python` as written: `>=3.9.2` is `3.9.2`, `>=3.9` is `3.9`, never a padded patch. A `.python-version` and a lock record on different lines state
+nothing, with the limit `python_current_conflict:<local>|<lock>`. A Python floor without a patch, such as `3.9`,
 is enough for a target's `Requires-Python` only when that admits every release of 3.9.
 
 ## Python projection

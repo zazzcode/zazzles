@@ -16,6 +16,12 @@ making changes, including both dependency scopes and their original advisory IDs
   its status (`supported`, `ending`, `eol` or `unknown`) and its end dates. `baseline.recommended`
   in a row is no order to upgrade: Audit gives it also when it plans none. The target is that of the plan's unit of kind `runtime`. Without such a unit, it is
   `runtime.recommended` of [Audit's recommendations](recommendations.md), with its `recommended_reason`.
+- **A measured release comes before every file.** When `runtime.stated_by` has the `place` `measured`, Audit judged
+  the plan on that release. When the plan then has no unit of kind `runtime`, and `current_status` is not
+  `eol`, the target is the line of that release. Bring each `eol` pin and floor of the project to it, and no
+  further. Measured releases of different lines state nothing. Then Audit goes by the files.
+- Composer obeys `config.platform.php`, whatever was measured. When its value does not allow a release that the plan
+  names, set it to the measured release in the same draft.
 - Reread the live upstream sources only when the schedule is stale (limit
   `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
   or a newer line exists than the schedule lists. Otherwise cite the saved
@@ -30,7 +36,7 @@ making changes, including both dependency scopes and their original advisory IDs
 | State | Next step |
 |---|---|
 | `required` | Upgrade to the Audit target. |
-| `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
+| `floor_only` | Raise the stale floor only, at most to the lowest measured release. That release verifies it. The plan can have no pull request for this. |
 | `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
 | `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. |
 

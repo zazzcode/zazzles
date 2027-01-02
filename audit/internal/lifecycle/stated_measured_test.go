@@ -1,0 +1,167 @@
+package lifecycle
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// TestMeasuredComesFirst: one measured release wins over each other place alone, and that place stands beside it. Two
+// of one line give the line. Two of different lines state nothing, and the other place is asked as if nobody had measured.
+func TestMeasuredComesFirst(t *testing.T) {
+	const ci = ".github/workflows/ci.yml"
+	type place struct{ name, file, content, alone, text string }
+	for runtime, tc := range map[string]struct {
+		first, sameLine, otherLine, line string
+		places                           []place
+	}{
+		"node": {"16.20.2", "16.19.0", "20.1.0", "16", []place{
+			{"a version file", "app/.nvmrc", "24.1.0\n", "pin 24.1.0 exact app/.nvmrc", "pin 24.1.0 app/.nvmrc"},
+			{"an image", "app/Dockerfile", "FROM node:22\n", "image 22 line app/Dockerfile", "image node:22 app/Dockerfile"},
+			{"CI", ci, workflow("node", "23"), "ci 23 line " + ci, "ci 23 " + ci},
+			{"a floor", "app/package.json", `{"engines":{"node":">=18"}}`, "floor 1.0.0 floor app/package.json", "floor >=18 app/package.json"},
+		}},
+		"php": {"8.1.2", "8.1.9", "8.2.4", "8.1", []place{
+			{"Composer's platform", "app/composer.json", `{"config":{"platform":{"php":"8.4.1"}}}`, "pin 8.4.1 exact app/composer.json", "pin 8.4.1 app/composer.json"},
+			{"a version file", "app/.php-version", "8.4\n", "pin 8.4 line app/.php-version", "pin 8.4 app/.php-version"},
+			{"an image", "app/Dockerfile", "FROM php:8.3-fpm\n", "image 8.3 line app/Dockerfile", "image php:8.3-fpm app/Dockerfile"},
+			{"CI", ci, workflow("php", "8.5"), "ci 8.5 line " + ci, "ci 8.5 " + ci},
+			{"a floor", "app/composer.json", `{"require":{"php":">=8.0"}}`, "floor 1.0.0 floor app/composer.json", "floor >=8.0 app/composer.json"},
+		}},
+		"python": {"3.9.1", "3.9.7", "3.10.2", "3.9", []place{
+			{"a version file", "app/.python-version", "3.14.0\n", "pin 3.14.0 exact app/.python-version", "pin 3.14.0 app/.python-version"},
+			{"a lock", "app/Pipfile.lock", `{"_meta":{"requires":{"python_version":"3.12"}}}`, "pin 3.12 line app/Pipfile.lock", "pin 3.12 app/Pipfile.lock"},
+			{"an image", "app/Dockerfile", "FROM python:3.13\n", "image 3.13 line app/Dockerfile", "image python:3.13 app/Dockerfile"},
+			{"CI", ci, workflow("python", "3.11"), "ci 3.11 line " + ci, "ci 3.11 " + ci},
+			{"a floor", "app/pyproject.toml", "[project]\nrequires-python = \">=3.8\"\n", "floor 1.0.0 floor app/pyproject.toml", "floor >=3.8 app/pyproject.toml"},
+		}},
+	} {
+		measured := func(versions ...string) []model.RuntimeObservation {
+			var out []model.RuntimeObservation
+			for i, version := range versions {
+				out = append(out, model.RuntimeObservation{Project: "app", Environment: []string{"production", "staging"}[i], Runtime: runtime, Version: version,
+					Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)})
+			}
+			return out
+		}
+		for _, p := range tc.places {
+			t.Run(runtime+", "+p.name, func(t *testing.T) {
+				floor := ""
+				if p.name == "a floor" {
+					floor = "1.0.0"
+				}
+				for _, c := range []struct {
+					name     string
+					observed []model.RuntimeObservation
+					want     string
+					beside   []string
+				}{
+					{"nobody measured", nil, p.alone, []string{}},
+					{"one", measured(tc.first), "measured " + tc.first + " exact", []string{p.text}},
+					{"two of one line", measured(tc.first, tc.sameLine), "measured " + tc.line + " line", []string{p.text}},
+					{"two of different lines", measured(tc.first, tc.otherLine), p.alone, []string{"measured " + tc.first + " ", "measured " + tc.otherLine + " "}},
+				} {
+					raw := captured(t, map[string]string{p.file: p.content}, c.observed, model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]})
+					got := ask(raw, "app", runtime, floor)
+					if said(got) != c.want || !slices.Equal(listed(got), c.beside) {
+						t.Errorf("%s: %q beside %q, want %q beside %q", c.name, said(got), listed(got), c.want, c.beside)
+					}
+				}
+			})
+		}
+	}
+}
+
+// TestMeasuredWinsOverWhatWasNotRead: a file that was not read can name any version, and a measured release is asked before it.
+// A PHP version that the project turned off stays off.
+func TestMeasuredWinsOverWhatWasNotRead(t *testing.T) {
+	big := strings.Repeat("#\n", 1<<20)
+	for runtime, tc := range map[string]struct{ file, version string }{
+		"node": {".nvmrc", "22.1.0"}, "php": {".php-version", "8.3.1"}, "python": {".python-version", "3.12.1"},
+	} {
+		observed := []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: runtime, Version: tc.version, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
+		raw := captured(t, map[string]string{tc.file: big}, observed, model.Project{Dir: ".", Ecosystem: ecosystemOf[runtime]})
+		if got := said(ask(raw, ".", runtime, "1.0.0")); got != "measured "+tc.version+" exact" {
+			t.Errorf("%s: %q", runtime, got)
+		}
+	}
+	observed := []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: "php", Version: "8.3.1", Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
+	raw := captured(t, map[string]string{"composer.json": `{"config":{"platform":{"php":false}}}`}, observed, model.Project{Dir: ".", Ecosystem: "php"})
+	if got := said(ask(raw, ".", "php", "")); got != "ended" {
+		t.Errorf("a PHP version that is turned off: %q", got)
+	}
+}
+
+// TestPinsThatDisagree: two pins of different lines state nothing and the next place is asked, for each runtime. Composer
+// obeys its platform value, so a version file beside that takes nothing away.
+func TestPinsThatDisagree(t *testing.T) {
+	lock := func(version string) string { return `{"_meta":{"requires":{"python_full_version":"` + version + `"}}}` }
+	for _, tc := range []struct {
+		name, runtime string
+		tree          map[string]string
+		want          string
+		beside        []string
+	}{
+		{"Node, an image is next", "node", map[string]string{".nvmrc": "22.1.0", ".node-version": "24.1.0", "Dockerfile": "FROM node:23"},
+			"image 23 line Dockerfile", []string{"pin 22.1.0 .nvmrc", "pin 24.1.0 .node-version"}},
+		{"Python, an image is next", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.13"},
+			"image 3.13 line Dockerfile", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
+		{"Python, CI is next", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), ".github/workflows/ci.yml": workflow("python", "3.10")},
+			"ci 3.10 line .github/workflows/ci.yml", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
+		{"Python, the floor is next", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "pyproject.toml": "[project]\nrequires-python = \">=3.9\"\n"},
+			"floor 1.0.0 floor pyproject.toml", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
+		{"Python, the image agrees with one of them", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.12"},
+			"image 3.12 line Dockerfile", []string{"pin 3.11.9 .python-version"}},
+		{"Python, both name one line", "python", map[string]string{".python-version": "3.12", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.13"},
+			"pin 3.12 line .python-version", []string{"image python:3.13 Dockerfile"}},
+		{"Python, one names no version", "python", map[string]string{".python-version": "pypy3.10", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.13"},
+			"pin 3.12.7 exact Pipfile.lock", []string{"pin pypy3.10 .python-version", "image python:3.13 Dockerfile"}},
+		{"PHP, Composer obeys one of them", "php", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.1.2"}}}`, ".php-version": "8.3", "Dockerfile": "FROM php:8.4"},
+			"pin 8.1.2 exact composer.json", []string{"pin 8.3 .php-version", "image php:8.4 Dockerfile"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ask(captured(t, tc.tree, nil, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]}), ".", tc.runtime, "1.0.0")
+			beside := listed(got)
+			slices.Sort(beside)
+			slices.Sort(tc.beside)
+			if said(got) != tc.want || !slices.Equal(beside, tc.beside) {
+				t.Errorf("%q beside %q, want %q beside %q", said(got), beside, tc.want, tc.beside)
+			}
+		})
+	}
+}
+
+// TestPinsInTwoDirectories: a version file above the project counts beside the lock of the project.
+func TestPinsInTwoDirectories(t *testing.T) {
+	tree := map[string]string{".python-version": "3.13", "app/Pipfile.lock": `{"_meta":{"requires":{"python_version":"3.12"}}}`, "Dockerfile": "FROM python:3.11"}
+	raw := captured(t, tree, nil, model.Project{Dir: "app", Ecosystem: "python"})
+	if got := said(ask(raw, "app", "python", "")); got != "image 3.11 line Dockerfile" {
+		t.Errorf("%q", got)
+	}
+}
+
+// TestPinsThatDisagreeKnowNoLanguage: the same table and rows under the name of another runtime give the same answer.
+func TestPinsThatDisagreeKnowNoLanguage(t *testing.T) {
+	observed := []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: "python", Version: "3.9.1", Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
+	tree := map[string]string{".python-version": "3.11.9", "Pipfile.lock": `{"_meta":{"requires":{"python_version":"3.12"}}}`, "Dockerfile": "FROM python:3.13"}
+	for _, seen := range [][]model.RuntimeObservation{nil, observed} {
+		raw := captured(t, tree, seen, model.Project{Dir: ".", Ecosystem: "python"})
+		want := ask(raw, ".", "python", "")
+		var order []statedSource
+		for _, s := range statedOrder {
+			if s.runtime == "python" {
+				s.runtime = "node"
+				order = append(order, s)
+			}
+		}
+		for i := range raw.Declarations {
+			raw.Declarations[i].Runtime = "node"
+		}
+		got := stated(order, raw.Declarations, raw.Limits, ".", "node", "")
+		if want.Place == "" || said(got) != said(want) || !slices.Equal(listed(got), listed(want)) {
+			t.Errorf("%q beside %q, want %q beside %q", said(got), listed(got), said(want), listed(want))
+		}
+	}
+}

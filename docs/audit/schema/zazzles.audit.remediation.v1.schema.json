@@ -2365,7 +2365,7 @@
           }
         },
         "observed": {
-          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. One is the bound value only when no file states a version; stated_by then has the place measured.",
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. When they name one line, they are the bound value before every file; stated_by then has the place measured.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeObserved"
@@ -2455,7 +2455,7 @@
       "additionalProperties": false
     },
     "StatedPlace": {
-      "description": "The place of a declaration, in the order in which Audit asks: pin (a version file or a platform value), image (an image of a Dockerfile or a Compose file), ci, floor (a declared lower bound) or measured.",
+      "description": "The place of a declaration, in the order in which Audit asks: measured, pin (a version file or a platform value), image (an image of a Dockerfile or a Compose file), ci or floor (a declared lower bound).",
       "type": "string",
       "enum": [
         "pin",

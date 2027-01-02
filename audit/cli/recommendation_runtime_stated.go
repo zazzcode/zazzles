@@ -27,6 +27,7 @@ func (r runtimeBinding) release() string {
 //
 // floor is what is left of a declared pin when its place states nothing: another version file names another
 // line, or was not read. Composer's own platform value stays: Composer obeys it, whatever a version file says.
+// Only a measured release comes before it.
 func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (runtimeBinding, *facts.StatedBy) {
 	raw := b.Manifest.RuntimeLifecycle
 	if raw == nil {
@@ -37,7 +38,7 @@ func (b bundle) statedRuntime(index int, runtime string, declared, floor runtime
 		floor = declared
 	}
 	s := lifecycle.Stated(raw.Declarations, raw.Limits, b.Manifest.Projects[index].Project.Dir, runtime, floor.current)
-	if pinned && s.Place != lifecycle.PlacePin {
+	if pinned && s.Place != lifecycle.PlacePin && s.Place != lifecycle.PlaceMeasured {
 		if declared.source == "platform" {
 			return declared, nil
 		}
@@ -46,7 +47,7 @@ func (b bundle) statedRuntime(index int, runtime string, declared, floor runtime
 	switch {
 	case s.Place == "":
 		return declared, nil
-	case s.Place == lifecycle.PlaceFloor, pinned && s.Version == declared.current:
+	case s.Place == lifecycle.PlaceFloor, pinned && s.Place == lifecycle.PlacePin && s.Version == declared.current:
 		if s.Declaration.File == "" {
 			return declared, nil
 		}

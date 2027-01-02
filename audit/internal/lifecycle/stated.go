@@ -13,11 +13,11 @@ import (
 
 // The places that can state the runtime version of a project, in the order in which they are asked.
 const (
+	PlaceMeasured = "measured" // a release that was measured outside of the audit
 	PlacePin      = "pin"      // a version file, or the version that the package manager obeys
 	PlaceImage    = "image"    // the images in Dockerfiles and Compose files
 	PlaceCI       = "ci"       // what the tests run on
 	PlaceFloor    = "floor"    // the lowest version that the project allows
-	PlaceMeasured = "measured" // a release that was measured outside of the audit
 )
 
 // reach says which declarations of a project are asked together.
@@ -36,6 +36,7 @@ type statedSource struct {
 	files          []string // names or kinds of the files that can hold a version found nowhere else
 	reach          reach
 	field          string // only declarations of this field
+	obeyed         bool   // the package manager obeys it, so the other files of its place do not have to agree
 }
 
 var (
@@ -48,27 +49,27 @@ var (
 // composer.lock repeats the platform value of composer.json, and uv.lock, pylock.toml, poetry.lock and
 // pdm.lock the range of pyproject.toml. So they are no files that close a place.
 var statedOrder = []statedSource{
+	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}, files: []string{".node-version", ".nvmrc"}},
 	{runtime: "node", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}, files: workflowFiles},
 	{runtime: "node", place: PlaceFloor, reach: upward, sources: []string{"engines"}},
-	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 
+	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 	// Composer obeys its platform value when it picks a release. Only a version manager reads .php-version.
-	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php"},
-	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php", obeyed: true},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}, obeyed: true},
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"php_version_file"}, files: []string{".php-version"}},
 	{runtime: "php", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}, files: workflowFiles},
 	{runtime: "php", place: PlaceFloor, reach: upward, sources: []string{"composer_require"}},
-	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 
+	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}, files: []string{".python-version"}},
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}, files: []string{"Pipfile.lock"}},
 	{runtime: "python", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "python", place: PlaceCI, sources: []string{"setup_python", "container_stage"}, files: workflowFiles},
 	{runtime: "python", place: PlaceFloor, reach: upward, sources: []string{"requires_python"}},
-	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 }
 
 // Statement is the declaration that states the runtime version of a project. Place is "" when none does.
@@ -80,7 +81,7 @@ type Statement struct {
 	// Ended is set when the project turned the version off, so nothing after that place is asked.
 	Ended bool
 	// Closed is the place in which something was not read before a version was found. That place and
-	// the later ones state nothing. Only the floor and a measured release are asked after it.
+	// the later ones state nothing. Only the floor is asked after it.
 	Closed string
 }
 
@@ -98,43 +99,58 @@ func Stated(rows []model.RuntimeDeclaration, limits []string, project, runtime, 
 }
 
 func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
-	var out Statement
 	asked := make([][]model.RuntimeDeclaration, len(order))
 	for i, s := range order {
-		if s.runtime != runtime {
-			continue
-		}
 		for _, d := range rows {
-			if d.Project == project && d.Runtime == runtime && s.has(d) {
+			if s.runtime == runtime && d.Project == project && d.Runtime == runtime && s.has(d) {
 				asked[i] = append(asked[i], d)
 			}
 		}
-		if out.Place != "" {
+	}
+	var out Statement
+	var split string // the place whose files name different lines
+	for i, s := range order {
+		if s.runtime != runtime || s.place == split {
 			continue
 		}
-		if s.place == PlaceFloor {
+		// A project that turned the version off has none, whatever was measured.
+		if (out.Place == "" || out.Place == PlaceMeasured) &&
+			slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
+			return Statement{Ended: true}
+		}
+		switch {
+		case out.Place != "":
+		case s.place == PlaceFloor:
 			if floor != "" {
 				out.Place, out.Version, out.Kind = s.place, floor, "floor"
 				if len(asked[i]) > 0 {
 					out.Declaration = asked[i][0]
 				}
 			}
-			continue
-		}
-		if slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
-			return Statement{Ended: true}
-		}
-		if closed := out.Closed; closed == "" {
-			out = s.ask(asked[i], limits, project)
-		} else if s.place == PlaceMeasured {
-			out = s.answer(asked[i])
-			out.Closed = closed
+		case out.Closed == "":
+			if out = s.ask(asked[i], limits, project); out.Place != "" && !s.obeyed && differs(order, asked, i, out) {
+				out, split = Statement{}, s.place
+			}
 		}
 	}
 	if out.Place != "" {
 		out.Others = others(order, asked, out)
 	}
 	return out
+}
+
+// differs reports whether a later question of the same place names another line than the answer of question i. All
+// files of one place have to name one line.
+func differs(order []statedSource, asked [][]model.RuntimeDeclaration, i int, answer Statement) bool {
+	for j := i + 1; j < len(order); j++ {
+		if order[j].runtime == order[i].runtime && order[j].place == order[i].place && slices.ContainsFunc(asked[j], func(d model.RuntimeDeclaration) bool {
+			version, _ := namedVersion(d)
+			return version != "" && d.Normalized[0] != answer.Declaration.Normalized[0]
+		}) {
+			return true
+		}
+	}
+	return false
 }
 
 // has reports whether the question is about a declaration. An image in a file has a role there, and

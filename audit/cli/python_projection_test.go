@@ -92,7 +92,7 @@ func pipfileLockOn(version string) string {
 }
 
 // TestPythonCurrentBinding: a .python-version governs, then a lock record, then the project
-// floor as written; a local and a lock value on different lines leave Python unbound.
+// floor as written; a local and a lock value on different lines state nothing, and the floor is next.
 func TestPythonCurrentBinding(t *testing.T) {
 	parallel(t)
 	manifest := func(spec string) string {
@@ -112,7 +112,7 @@ func TestPythonCurrentBinding(t *testing.T) {
 			"3.12", "line", ".python-version", ""},
 		{"lock exact", map[string]string{".python-version": "", "Pipfile.lock": pipfileLockOn("3.12.7")}, "3.12.7", "exact", "Pipfile.lock", ""},
 		{"local and lock conflict", map[string]string{".python-version": "3.11.9\n", "Pipfile.lock": pipfileLockOn("3.12.7")},
-			"", "unbound", "unbound", "python_current_conflict:3.11.9|3.12.7"},
+			"3.9", "floor", "requires-python", "python_current_conflict:3.11.9|3.12.7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), withPythonFiles(t, tc.files))

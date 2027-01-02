@@ -6,6 +6,8 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
+	"syscall"
 	"time"
 )
 
@@ -82,10 +84,28 @@ func (tool CheckedTool) invoke(parent context.Context, args []string) Result {
 		if errors.As(err, &exit) && exit.ExitCode() >= 0 {
 			result.Exit = exit.ExitCode()
 		} else {
-			result.Exit, result.Reason = -1, tool.name+" "+args[0]+" did not exit normally"
+			result.Exit, result.Reason = -1, tool.name+" "+args[0]+" did not exit normally"+cause(err)
 		}
 	}
 	return result
+}
+
+// cause says why a tool gave no exit code, as the end of its reason. It names only the system's own words and never a path: an
+// error of os/exec has the path of the program in it, and a reason is saved.
+func cause(err error) string {
+	var exit *exec.ExitError
+	var system syscall.Errno
+	switch {
+	case errors.Is(err, exec.ErrWaitDelay):
+		return ": its output stayed open after it ended"
+	case errors.As(err, &exit):
+		if signal, ended := strings.CutPrefix(exit.String(), "signal: "); ended {
+			return ": it was ended by a signal (" + signal + ")"
+		}
+	case errors.As(err, &system):
+		return ": it could not be started (" + system.Error() + ")"
+	}
+	return ""
 }
 
 // ReadRegular reads a file without accepting symlinks or special files.

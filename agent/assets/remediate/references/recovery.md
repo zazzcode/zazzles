@@ -8,11 +8,11 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
 1. Read the state of each pull request in that file from the host. Correct the entries and
    [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). Look also for
    local branches of drafts that were never published, and do not do their work again.
-2. Build again what [stands on a closed one](stack.md#what-a-draft-stands-on), also when it is `ready`, unless its `note`
-   says that this was done.
-3. Go on in the order of the plan with the first planned pull request that has no entry or is `open`. For one that is `open`,
-   do what its checks and reviews ask for. Pass over one that you hold, unless its reason is gone.
-4. Leave the others that are `ready`, `merged`, `closed` or `not_made`. Do not make a closed one again: the owner decided.
+2. Correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says
+   that this was done.
+3. Go on in the order of the plan with the first planned pull request that has no entry, is `open`, or has a `note` that begins
+   with "Held:". For one that is `open`, do what its checks and reviews ask for. Pass over a held one unless its reason is gone.
+4. Leave the others. Do not make a closed one again: the owner decided.
    What stands on a merged one now stands on the branch into which it was merged.
 5. Save no other plan while this one has open work.
 

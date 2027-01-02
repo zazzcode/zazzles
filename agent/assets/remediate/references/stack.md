@@ -81,11 +81,17 @@ The plan says it: **a draft stands on the draft of its unit's `parent`.** Below 
 step 0, or the one with a first lockfile. This section adds only what the plan cannot know. Decide it in the
 trial, before you publish.
 
-- **A unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`.
-  What needs a held unit is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
-- **A unit whose draft the owner closed** counts as one without a draft. Build what stood on it again on its `parent`, without
-  the closed change, test and review it again, and write "Built again without pull request N" into its `note`. What needs the
-  closed one cannot be built: it is `not_made`. If its draft exists already, leave it and tell the owner to close it too.
+- **A unit without a draft,** because there was nothing to do, its work failed or it is held: what stood on it stands on its `parent`.
+  What needs a unit that failed or is held, is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
+- **A unit whose draft the owner closed** counts as one without a draft. Take its change out of every draft above it, also out of
+  those that are `ready`, from the lowest one up:
+  1. Lowest one: take the closed change out with a new commit on the same branch, because a published branch is never rewritten.
+     Point the draft at the nearest one below it that is not closed, or at the branch into which that one was merged.
+  2. Each one further up: merge the corrected branch below it into it.
+  3. Test and review each of them again, and write "Built again without pull request N" into its `note`. Proof:
+     `git diff` against its new base has nothing of the closed change.
+- **What needs the closed change** cannot be built again. Without a draft it is `not_made`. With a draft, write
+  "Held: it needs pull request N, which was closed. Please close this one too" into its `note`, and do no more work on it.
 - **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests, and
   what stood on the tests stands on it.
 - **A change that also needs another draft** stands on that one, such as an update that runs only on the new

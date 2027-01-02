@@ -98,8 +98,8 @@ The reader refuses:
 | `not_made` | "not made", without a number | None | A line "Not made: ", then the reason |
 
 - "tests failed" is amber. The words say it too.
-- **A pull request below it was closed or not made.** An `open` or `ready` box then has the line "Stands on pull request 2 of 16,
-  which was closed. Check whether it still holds without it." (or "which was not made"). The page follows `parent` down to the
+- **A pull request below it was closed.** [03c](03c-one-upgrade-one-request.md#d-4--the-words-of-the-page) and [D-8 of 04b](04b-plan-and-work-files.md#d-8--one-that-was-not-made-has-no-branch) have today's words. At first an `open` or `ready` box had the line "Stands on pull request 2 of 16,
+  which was closed. Check whether it still holds without it.". The page follows `parent` down to the
   first such one. It does not say "close it", because the remediation can have put it on another base.
 
 ### D-3 — The choice
@@ -112,7 +112,7 @@ mark says "Option B has no pull request, so there is nothing to choose."
 |---|---|
 | What is chosen at first | The option of which a pull request is merged, when that is exactly one. Else "Not decided yet". So a page that is drawn again after the first merge does not ask again |
 | "Review and merge, in this order" | Those with `ready`, common and of the option, in the order of the page |
-| "Check first, because one below was closed or not made" | A `ready` one that stands on such a one. It is not in the list above, and its label stays "ready for your decision" |
+| "Check first, because one below was closed" | A `ready` one that stands on such a one. It is not in the list above, and its label stays "ready for your decision" |
 | "Close without merging" | Those with `ready` of the other option |
 | A list without an entry | Left out |
 | "Each forced version and the Java change is still a decision of its own" | The words name what is there: forced versions, the change of a runtime, or both. Left out when none is `ready` |

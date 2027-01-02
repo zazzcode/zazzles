@@ -7,7 +7,8 @@ One sentence of the order of a run came with them: "If work on a saved plan has 
 
 ## 1. `dependencies.md`: new section after "Apply a plan row"
 
-````text## Write down what became of each pull request
+````text
+## Write down what became of each pull request
 
 The owner follows your work on the page, so keep it true. `remediation-work.json` beside the plan has one
 entry for each planned pull request that was begun. Write or change an entry each time something happens to it:
@@ -48,7 +49,8 @@ If the command refuses, the page stays as it was. Correct the entry that the mes
 
 ## 2. `recovery.md`: new section at the beginning
 
-````text## Go on with a saved plan
+````text
+## Go on with a saved plan
 
 Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/audit query plan` finds a plan and its
 `remediation-work.json` has entries:
@@ -56,11 +58,11 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
 1. Read the state of each pull request in that file from the host. Correct the entries and
    [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request). Look also for
    local branches of drafts that were never published, and do not do their work again.
-2. Build again what [stands on a closed one](stack.md#what-a-draft-stands-on), also when it is `ready`, unless its `note`
-   says that this was done.
-3. Go on in the order of the plan with the first planned pull request that has no entry or is `open`. For one that is `open`,
-   do what its checks and reviews ask for. Pass over one that you hold, unless its reason is gone.
-4. Leave the others that are `ready`, `merged`, `closed` or `not_made`. Do not make a closed one again: the owner decided.
+2. Correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says
+   that this was done.
+3. Go on in the order of the plan with the first planned pull request that has no entry, is `open`, or has a `note` that begins
+   with "Held:". For one that is `open`, do what its checks and reviews ask for. Pass over a held one unless its reason is gone.
+4. Leave the others. Do not make a closed one again: the owner decided.
    What stands on a merged one now stands on the branch into which it was merged.
 5. Save no other plan while this one has open work.
 
@@ -96,12 +98,20 @@ owner's page shows it.
 | A plan is saved in the project, or someone says "go on with the plan" | [Go on with a saved plan](references/recovery.md#go-on-with-a-saved-plan) |
 ````
 
-## 7. `stack.md`, "What a draft stands on": one more point
+## 7. `stack.md`, "What a draft stands on": the first points
 
 ````text
-- **A unit whose draft the owner closed** counts as one without a draft. Build what stood on it again on its `parent`, without
-  the closed change, test and review it again, and write "Built again without pull request N" into its `note`. What needs the
-  closed one cannot be built: it is `not_made`. If its draft exists already, leave it and tell the owner to close it too.
+- **A unit without a draft,** because there was nothing to do, its work failed or it is held: what stood on it stands on its `parent`.
+  What needs a unit that failed or is held, is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
+- **A unit whose draft the owner closed** counts as one without a draft. Take its change out of every draft above it, also out of
+  those that are `ready`, from the lowest one up:
+  1. Lowest one: take the closed change out with a new commit on the same branch, because a published branch is never rewritten.
+     Point the draft at the nearest one below it that is not closed, or at the branch into which that one was merged.
+  2. Each one further up: merge the corrected branch below it into it.
+  3. Test and review each of them again, and write "Built again without pull request N" into its `note`. Proof:
+     `git diff` against its new base has nothing of the closed change.
+- **What needs the closed change** cannot be built again. Without a draft it is `not_made`. With a draft, write
+  "Held: it needs pull request N, which was closed. Please close this one too" into its `note`, and do no more work on it.
 ````
 
 ## Changed after the approval
@@ -115,6 +125,8 @@ owner's page shows it.
 | `dependencies.md`, state `not_made` | "what failed, or "Nothing to do" with the reason" | "what failed, "Held:" with the reason, or "Nothing to do:" with the reason" | The same |
 | `dependencies.md`, local branches | "Name the branches in your final message." | Added: "and say that the page does not show them" | The page shows such work as not begun |
 | `recovery.md`, step 1 | | Added: "Look also for local branches of drafts that were never published, and do not do their work again." | A later session would have done that work twice |
-| `recovery.md`, step 2, new | | "Build again what stands on a closed one, also when it is `ready`, unless its `note` says that this was done." | Nothing said who builds it again. A merge would have brought the refused change in |
-| `recovery.md`, step 3 | | Added: "Pass over one that you hold, unless its reason is gone." | A later session would have gone back to it each time, before any new work |
-| `stack.md` | | The point in [part 7](#7-stackmd-what-a-draft-stands-on-one-more-point) | One rule for what stands on a closed one |
+| `recovery.md`, step 2, new | | "Correct every draft above a closed one, also one that is `ready`, unless its `note` says that this was done." | Nothing said who does it. A merge would have brought the refused change in |
+| `recovery.md`, step 3 | "the first planned pull request that has no entry or is `open`" | "the first planned pull request that has no entry, is `open`, or has a `note` that begins with "Held:"." Added: "Pass over a held one unless its reason is gone." | A later session would have gone back to a held draft each time, and never to held work without a draft |
+| `recovery.md`, step 4 | "Leave those that are `ready`, `merged`, `closed` or `not_made`." | "Leave the others." | Shorter, and right for a held one |
+| `stack.md` | "A unit without a draft, because there was nothing to do or it is held"; "What needs a held unit is held with it." | "… because there was nothing to do, its work failed or it is held"; "What needs a unit that failed or is held, is held with it." | Failed work was missing |
+| `stack.md` | | The two points on a closed draft in [part 7](#7-stackmd-what-a-draft-stands-on-the-first-points) | One rule for everything above a closed one (review pass 2) |

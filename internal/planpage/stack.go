@@ -1,6 +1,7 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -71,18 +72,21 @@ func (p *project) standsOn(u plan.Unit) string {
 // one that was not made has no branch. So whatever exists above it was built without it.
 func passes(state string) bool { return state == plan.WorkMerged || state == plan.WorkNotMade }
 
-// passed says what lies between an open pull request and the one that it stands on: the nearest of each state.
+// passed says what lies between an open pull request and the one that it stands on: the nearest of each state, and of those
+// that were not made the nearest one that it needs by the plan.
 func (p *project) passed(u plan.Unit, on string) string {
-	var merged, notMade string
+	var merged, notMade, needed string
 	for at := u.Parent; at != on; at = p.unit(at).Parent {
 		switch name := capital(p.short[at]); {
 		case p.stateOf(p.unit(at)) == plan.WorkMerged && merged == "":
 			merged = fmt.Sprintf(belowMerged, name)
+		case p.stateOf(p.unit(at)) == plan.WorkNotMade && needed == "" && p.needsUnit(u, p.unit(at)):
+			needed = sentences(fmt.Sprintf(belowNotMade, name), neededByPlan)
 		case p.stateOf(p.unit(at)) == plan.WorkNotMade && notMade == "":
 			notMade = fmt.Sprintf(belowNotMade, name)
 		}
 	}
-	return sentences(notMade, merged)
+	return sentences(cmp.Or(needed, notMade), merged)
 }
 
 // ---- when one is closed ----
@@ -95,8 +99,8 @@ type fall struct {
 }
 
 // falls goes through the pull requests from the first one up. One that needs one that was closed, or one that has to be closed,
-// has to be closed too, because the owner closes whole pull requests. One that only stands on such a one is built again.
-// Nothing falls because of one that was not made.
+// has to be closed too, because the owner closes whole pull requests. One that only stands on such a one, or on one
+// that is built again, is built again. Nothing falls because of one that was not made.
 func (p *project) falls(requests map[string]plan.Request) map[string]fall {
 	out := map[string]fall{}
 	for _, u := range p.Units {
@@ -112,7 +116,7 @@ func (p *project) falls(requests map[string]plan.Request) map[string]fall {
 			if requests[at].State == plan.WorkClosed {
 				below = fall{p.unit(at), true}
 			}
-			if needed := p.needsUnit(u, p.unit(at)); below.close && (needed || nearest) {
+			if needed := below.close && p.needsUnit(u, p.unit(at)); needed || nearest && below.gone.ID != "" {
 				out[u.ID] = fall{below.gone, needed}
 			}
 			nearest = false
@@ -160,7 +164,7 @@ func (p *project) closedBelowOthers(falls map[string]fall) string {
 		}
 		switch {
 		case n > 0 && len(too) > 0:
-			out = append(out, buildOthers.of(n))
+			out = append(out, buildOthersFirst.of(n))
 		case n > 0:
 			out = append(out, buildAll)
 		}

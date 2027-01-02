@@ -109,10 +109,12 @@ Decided by the lead on 2027-01-01 after review pass 1 of 04b-2, and **not yet se
 work that is held and for work that was not needed, such as tests that already run. The page then told the owner to build good pull requests again, or to close them.
 
 - **Not made:** there is no branch, so nothing stands on it. The page passes over it, as over a merged one: "Stacked on pull request 1. Pull request 2 below it was not made."
-  It asks for nothing because of it. Pull requests above it that nobody began stay "planned", until the Agent says what became of them.
-- **Closed:** what stands on it is built again without it, or closed too when it needs it. The Agent does this in the next session, by the one rule in `stack.md`.
+  It asks for nothing because of it. When the plan says that the upper one needs it, the box adds: "The plan says that this one needs it, so read there why." Pull requests above it that nobody began stay "planned", until the Agent says what became of them.
+- **Closed:** everything above it is built again without it, directly above or further up, or closed too when it needs it. Else the refused change comes back with the next merge. The Agent does this in the next
+  session, by the one rule in `stack.md`: one commit takes the change out of the lowest draft, and the others get that branch merged into them. No published branch is rewritten, and no second pull request is needed.
 - **The words for one above a closed one** are true before and after it was built again: "Merge this one only after it was built again without that one." Until now they were "This one cannot be
-  merged as it is: it must be built again without that one." The page cannot see whether that was done. The note of the entry says it.
+  merged as it is: it must be built again without that one." The page cannot see whether that was done. The note of the entry says it. The words above the path are of the same kind:
+  "… must be built again without it, before you merge them." The label stays that of the plan.
 
 *Rejected:* a field or a state for "nothing to do". A held one and a failed one have no branch either, so the page would still be wrong for them. The note says which of the three it is.
 
@@ -124,6 +126,7 @@ In the eleven `remediation-plan.html` of the samples only two messages, the scri
 |---|---|---|
 | `TestLabelsAfterTheWork` | One above a "not made" one must be built again. "This one cannot be merged as it is: …" | It stands on the nearest one that was made. "Merge this one only after …". One more case |
 | `TestWhatNeedsAClosedOneIsClosedToo` | What needs a "not made" one must be closed too | Only what needs a closed one |
+| `TestTheHeadSaysWhatTheBoxesSay`, and the head in the first two | "Those stacked on it must be built again without it." Only for those directly above | "…, before you merge them." Also for those further up |
 | `TestChoice` | One above a "not made" one stands under "Check first" | It stands under "Review and merge". Only one above a closed one stands under "Check first" |
 | The second telling of the page (`retell_test.go`, `work_test.go`) | The same as the page | The new rule, written a second time |
 

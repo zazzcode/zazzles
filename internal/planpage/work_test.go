@@ -405,7 +405,7 @@ func TestTheHeadSaysWhatTheBoxesSay(t *testing.T) {
 					if len(too) == 0 {
 						who = "Those"
 					}
-					want += " " + who + " stacked on it must be built again without it."
+					want += " " + who + " stacked on it must be built again without it, before you merge " + map[bool]string{true: "it.", false: "them."}[who == "The other one"]
 				}
 				seen[len(too) > 0]++
 			}
@@ -435,13 +435,13 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 		return ""
 	}
 	open := state(u.ID) == plan.WorkOpen || state(u.ID) == plan.WorkReady
-	at, merged, notMade := u.Parent, "", "" // the nearest of each state between this one and the one that it stands on
+	at, merged, notMade, asks := u.Parent, "", "", false // the nearest of each state between this one and the one that it stands on
 	for open && at != "" && (state(at) == plan.WorkMerged || state(at) == plan.WorkNotMade) {
 		if state(at) == plan.WorkMerged && merged == "" {
 			merged = at
 		}
-		if state(at) == plan.WorkNotMade && notMade == "" {
-			notMade = at
+		if state(at) == plan.WorkNotMade && (notMade == "" || !asks && standsOnlyWith(p, u, unitAt(p, at))) {
+			notMade, asks = at, standsOnlyWith(p, u, unitAt(p, at))
 		}
 		at = unitAt(p, at).Parent
 	}
@@ -452,6 +452,9 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 	gone, needed := becauseOf(p, state, u)
 	if notMade != "" && !needed {
 		text += " " + upper(shortName(p, notMade)) + " below it was not made."
+		if asks {
+			text += " The plan says that this one needs it, so read there why."
+		}
 	}
 	if merged != "" && !needed {
 		text += " " + upper(shortName(p, merged)) + pointIt

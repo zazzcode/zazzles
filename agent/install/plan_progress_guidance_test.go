@@ -49,11 +49,14 @@ func TestInstallPlanProgress(t *testing.T) {
 		}
 
 		resume := planCard(t, readFixture(t, target, dir+"/references/recovery.md"), "## Go on with a saved plan")
-		assertPhrases(t, dir+" resume", resume, "read the state of each pull request in that file from the host", "with the first planned pull request that has no entry or is `open`",
-			"build again what [stands on a closed one](stack.md#what-a-draft-stands-on), also when it is `ready`, unless its `note` says that this was done", "pass over one that you hold, unless its reason is gone",
-			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others that are `ready`, `merged`, `closed` or `not_made`. do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
+		assertPhrases(t, dir+" resume", resume, "read the state of each pull request in that file from the host", "go on in the order of the plan with the first planned pull request",
+			"correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says that this was done",
+			"has no entry, is `open`, or has a `note` that begins with \"held:\"", "pass over a held one unless its reason is gone", "what stands on a merged one now stands on the branch into which it was merged",
+			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
 		assertPhrases(t, dir+" stack", planCard(t, readFixture(t, target, dir+"/references/stack.md"), "### What a draft stands on"),
-			"a unit whose draft the owner closed** counts as one without a draft", "what needs the closed one cannot be built: it is `not_made`")
+			"a unit whose draft the owner closed** counts as one without a draft. take its change out of every draft above it", "from the lowest one up",
+			"with a new commit on the same branch, because a published branch is never rewritten", "merge the corrected branch below it into it", "write \"built again without pull request n\" into its `note`",
+			"\"held: it needs pull request n, which was closed. please close this one too\" into its `note`, and do no more work on it")
 		assertPhrases(t, dir+" skill", readFixture(t, target, dir+"/SKILL.md"), "if work on a saved plan has begun, [go on with that plan]",
 			"[write down what became of it]", "every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch", "proof: the path that `audit plan draw` printed")
 	}

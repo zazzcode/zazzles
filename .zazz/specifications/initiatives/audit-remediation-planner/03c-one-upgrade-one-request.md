@@ -171,7 +171,7 @@ label of that box. The ID stands on the label line and not on the box, so that t
 | Head of a part | "**These are stacked branches and stacked pull requests.** Merge pull requests 1 and 2 first, in this order. Then merge the others in any order, each after the one that it names." |
 | Head, a trunk of one | "Merge pull request 1 first." in place of the second sentence |
 | Head, one other or none | "Then merge the other one." in place of the last. With the trunk alone: "Merge pull requests 1 and 2, in this order." |
-| Head, one was closed or not made, and others stand on it, also when they are not begun | "Pull request 2 was closed. Those stacked on it must be built again without it. Then merge the others …" or "… was not made. …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. The others stacked on it must be built again without it." When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
+| Head, one was closed, and others stand on it, directly or through others, also when they are not begun | "Pull request 2 was closed. Those stacked on it must be built again without it, before you merge them. Then merge the others …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. The others stacked on it must be built again without it, before you merge them." One that was not made is not named here (since [04b-2](04b-plan-and-work-files.md)) When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
 | Head, a trunk that is merged | "Now merge the others in any order, each after the one that it names." |
 | Head, a fork | "Then merge those of the option you choose, each after the one that it names." in place of the last |
 
@@ -201,11 +201,11 @@ The page names no host and no tool, and needs no stack feature of a host.
 | Some merged, then an open one | "Stacked on pull request 1. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." Only possible when somebody merged out of order |
 | All merged | "Independent. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." |
 | One closed that it needs, or because of which one that it needs has to be closed | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
-| One closed that it does not need | "Stacked on pull request 6. That one was closed. Merge this one only after it was built again without that one." |
-| One not made | It is passed over, as a merged one is: "Stacked on pull request 1. Pull request 2 below it was not made." (since [04b-2](04b-plan-and-work-files.md)) |
+| One closed that it does not need, directly below or further down | "Stacked on pull request 6. That one was closed. Merge this one only after it was built again without that one." |
+| One not made | It is passed over, as a merged one is: "Stacked on pull request 1. Pull request 2 below it was not made." When the plan says that this one needs it: "… The plan says that this one needs it, so read there why." (since [04b-2](04b-plan-and-work-files.md)) |
 
 **One rule for the head, the box and the decision:** a pull request has to be closed too when a step of it needs a step or the new runtime of one below it that was closed or has to be closed;
-any other one that stands on such a pull request is built again. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
+any other one that stands on such a pull request, directly or through others, is built again. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
 A pull request that is not begun keeps the label of the plan, and the head speaks for it.
 
 A merged, closed or not made pull request keeps the label of the plan. These words replace `boxOnClosed` and `boxOnNotMade`.

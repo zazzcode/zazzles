@@ -112,7 +112,7 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
   the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
-- **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that is not merged.
+- **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that was made and is not merged.
 - **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
 - **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
   does it, or a tool. So the page says what to do on any host, and names none.

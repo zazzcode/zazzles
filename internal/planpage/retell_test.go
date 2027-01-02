@@ -282,10 +282,14 @@ func becauseOf(p plan.Project, state func(id string) string, u plan.Unit) (gone 
 			return because, true
 		}
 	}
-	if len(line) > 0 {
-		return reason(line[0]), false
+	if len(line) == 0 {
+		return "", false
 	}
-	return "", false
+	if because := reason(line[0]); because != "" {
+		return because, false
+	}
+	because, _ := becauseOf(p, state, unitAt(p, line[0])) // what it stands on is built again, and so is this one
+	return because, false
 }
 
 // standsOnlyWith holds when a step of a unit waits for the new runtime of another one or names a step of it as a need.
@@ -543,9 +547,9 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 	if missing := missingShare(p, above); missing != "" {
 		closed += " " + upper(missing)
 	}
-	left := 0 // those that stand on it or on one that is closed with it
+	left := 0 // those above it, also through others, that are not closed with it
 	for _, u := range over(p, s.units[0].ID) {
-		if !slices.Contains(fall, u.ID) && (u.Parent == s.units[0].ID || slices.Contains(fall, u.Parent)) {
+		if !slices.Contains(fall, u.ID) {
 			left++
 		}
 	}

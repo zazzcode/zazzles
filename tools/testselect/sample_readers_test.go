@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// A folder review lets the guard accept a dynamic sample path. It must
-// never narrow the tests selected for the report or its optional manifest.
+// TestSamplePlanReaders checks that reviewing a dynamic sample path never
+// narrows the tests selected for a report or its optional manifest.
 func TestSamplePlanReaders(t *testing.T) {
 	const folder = "docs/samples"
 	pkgs, err := scanDocLanePackages("../..")

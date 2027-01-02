@@ -103,8 +103,9 @@ func readRuntimeLayer(plan *recommendedPlan, base *runtimeBaseline, rows []json.
 }
 
 // layerFromBaseline reads the runtime layer of a collected assessment. A measured release that is eol
-// requires the upgrade. A runtime move exists when the plan holds a runtime-upgrade action or the
-// baseline was evaluated on another line than the current one, as Audit's own move rule reads it. With
+// requires the upgrade, unless a file states a newer version already: then that one has to be deployed. A runtime
+// move exists when the plan holds a runtime-upgrade action or the baseline was evaluated on another line than the
+// current one, as Audit's own move rule reads it. With
 // a move, an exact or line basis, or a measured release that is ending, requires the upgrade; a floor
 // that measured releases all show supported needs only the floor edit; anything else is measured
 // first. Without a move there is one thing left to do: when Audit takes the measured release as the
@@ -124,8 +125,10 @@ func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline, rows []json.
 	}
 	moved := base.Evaluated != "" && base.Evaluated != base.Current ||
 		plan != nil && slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" })
+	// Audit takes a file beside a measured release only when it is ahead of it, or when nobody knows which release counts.
+	filesCount := !moved && slices.Contains([]string{"pin", "image", "ci"}, base.StatedBy.Place)
 	switch {
-	case slices.Contains(statuses, "eol"):
+	case slices.Contains(statuses, "eol") && !filesCount:
 		layer.State = runtimeRequired
 	case !moved:
 		if base.StatedBy.Place == "measured" && slices.ContainsFunc(rows, floorEOL) {
@@ -150,10 +153,12 @@ func floorEOL(raw json.RawMessage) bool {
 }
 
 // pinnedEOL reports an eol row governed by an exact or line declaration (Audit's "exact"
-// governing covers both). The detector's own interpreter is never project evidence.
+// governing covers both). The detector's own interpreter is never project evidence, and a measured release is no
+// declaration: the baseline has it.
 func pinnedEOL(raw json.RawMessage) bool {
 	var row lifecycleRow
-	return json.Unmarshal(raw, &row) == nil && row.Environment != "audit_tool" && row.Governing == "exact" && row.Status == "eol"
+	return json.Unmarshal(raw, &row) == nil && row.Environment != "audit_tool" && !strings.HasPrefix(row.Environment, "observed:") &&
+		row.Governing == "exact" && row.Status == "eol"
 }
 
 // layerFromRows reads the runtime layer from lifecycle rows alone, when no companion baseline was

@@ -485,15 +485,16 @@ func TestNearestVersionFileInARun(t *testing.T) {
 	replaysExactly(t, out)
 }
 
-// Two version files that name different lines state nothing, also when only one of them names a release.
+// Two version files that name different lines state nothing, also when only one of them names a release. The project uses
+// one of those lines, so its floor does not count.
 func TestVersionFilesThatDisagree(t *testing.T) {
 	for _, tc := range []struct {
 		name                   string
 		files                  map[string]string
 		current, basis, source string
 	}{
-		{"a release and a line", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "24\n"}, "18.0.0", "floor", "engines"},
-		{"a line and a release", map[string]string{".nvmrc": "24\n", ".node-version": "22.1.0\n"}, "18.0.0", "floor", "engines"},
+		{"a release and a line", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "24\n"}, "", "unbound", "unbound"},
+		{"a line and a release", map[string]string{".nvmrc": "24\n", ".node-version": "22.1.0\n"}, "", "unbound", "unbound"},
 		{"an image after them", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "24\n", "Dockerfile": "FROM node:20\n"}, "20", "line", "Dockerfile"},
 		{"a release and its line", map[string]string{".nvmrc": "22.1.0\n", ".node-version": "22\n"}, "22.1.0", "exact", "pin"},
 	} {

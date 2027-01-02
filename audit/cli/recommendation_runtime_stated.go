@@ -27,11 +27,12 @@ func (r runtimeBinding) release() string {
 //
 // floor is what is left of a declared pin when its place states nothing: another version file names another
 // line, or was not read. Composer's own platform value stays: Composer obeys it, whatever a version file says.
-// Only a measured release comes before it.
-func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (runtimeBinding, *facts.StatedBy) {
+// Only a measured release comes before it. least is the newest line of pins that name different ones, which
+// an upgrade must not go below, "" when they agree.
+func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (bound runtimeBinding, by *facts.StatedBy, least string) {
 	raw := b.Manifest.RuntimeLifecycle
 	if raw == nil {
-		return declared, nil
+		return declared, nil, ""
 	}
 	pinned := declared.basis == "exact" || declared.basis == "line"
 	if !pinned {
@@ -40,21 +41,23 @@ func (b bundle) statedRuntime(index int, runtime string, declared, floor runtime
 	s := lifecycle.Stated(raw.Declarations, raw.Limits, b.Manifest.Projects[index].Project.Dir, runtime, floor.current)
 	if pinned && s.Place != lifecycle.PlacePin && s.Place != lifecycle.PlaceMeasured {
 		if declared.source == "platform" {
-			return declared, nil
+			return declared, nil, ""
 		}
 		declared = floor
 	}
 	switch {
+	case s.Place == "" && s.Split != "":
+		return runtimeBinding{basis: "unbound"}, nil, s.Split
 	case s.Place == "":
-		return declared, nil
+		return declared, nil, ""
 	case s.Place == lifecycle.PlaceFloor, pinned && s.Place == lifecycle.PlacePin && s.Version == declared.current:
 		if s.Declaration.File == "" {
-			return declared, nil
+			return declared, nil, ""
 		}
-		return declared, statedBy(s)
+		return declared, statedBy(s), ""
 	}
 	source := cmp.Or(s.Declaration.File, "measured:"+strings.TrimPrefix(s.Declaration.Environment, "observed:"))
-	return runtimeBinding{model.CleanText(s.Version), source, s.Kind}, statedBy(s)
+	return runtimeBinding{model.CleanText(s.Version), source, s.Kind}, statedBy(s), s.Split
 }
 
 // statedBy is the record of a statement and of the declarations beside it.

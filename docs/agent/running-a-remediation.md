@@ -51,8 +51,11 @@ line exists.
 | `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
 
 A measured release comes before every file. When Audit takes it as the version of today and the plan has no upgrade of the
-runtime, the target is the line of that release, unless its support has ended. Bring each `eol` pin and floor of the project to it,
-and no further.
+runtime, the target is the line of that release. Bring each `eol` pin and floor of the project to it, and no further. This does not
+hold when the support of that line has ended, or when the limits have `upgrade_without_order`: then an upgrade is needed.
+
+When a file names a newer version than the measured one, Audit goes by the file. The new version is then merged and not deployed yet,
+so there is nothing to upgrade. Measure again after the deployment.
 
 Else use the Audit target by default. It is the smallest supported line with
 [enough support](../audit/reference/rules/runtime.md#runtime-target) that the locked packages accept.

@@ -60,11 +60,13 @@ func (s *Snapshot) supported(rt *RuntimeSchedule, at time.Time) []ScheduleLine {
 
 // TargetRule is what the rule for the end of life needs beside the schedule. Months is the limit.
 // Admit says whether the locked packages accept a line; nil accepts each one. Line is a line that a step
-// of the plan needs, in place of the smallest one.
+// of the plan needs, in place of the smallest one. Least is a line that the files of the project name already, so
+// no target is below it.
 type TargetRule struct {
 	Months int
 	Admit  func(line string) Admission
 	Line   string
+	Least  string
 }
 
 // Target applies the one rule for the end of life of every runtime. It compares the dates of the
@@ -95,7 +97,7 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 		return Choice{Due: choice.Due, Limits: []string{LimitNoMaintainedLine}}
 	}
 	above = slices.DeleteFunc(above, func(line ScheduleLine) bool {
-		return line.SecurityEnd == "" || key != "" && CompareLineKeys(line.Line, key) <= 0
+		return line.SecurityEnd == "" || key != "" && CompareLineKeys(line.Line, key) <= 0 || CompareLineKeys(line.Line, rule.Least) < 0
 	})
 	endsAfter := func(day time.Time) func(ScheduleLine) bool {
 		return func(line ScheduleLine) bool {

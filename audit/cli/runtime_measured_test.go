@@ -15,7 +15,13 @@ import (
 // measuredPythonRun audits a Python project that has vulnerable packages, with measured releases.
 func measuredPythonRun(t *testing.T, versions ...string) string {
 	t.Helper()
-	target := runtimeFixtureTarget(t, "python-eol-plan", nil)
+	return measuredPythonRunOn(t, nil, versions...)
+}
+
+// measuredPythonRunOn does it after edit changed the project.
+func measuredPythonRunOn(t *testing.T, edit func(target string), versions ...string) string {
+	t.Helper()
+	target := runtimeFixtureTarget(t, "python-eol-plan", edit)
 	found := get(t, filepath.Join(target, "osv-python.json"))
 	if err := os.Remove(filepath.Join(target, "osv-python.json")); err != nil {
 		t.Fatal(err)
@@ -122,8 +128,92 @@ func TestMeasuredPHPThatIsTurnedOff(t *testing.T) {
 	replaysExactly(t, out)
 }
 
+// TestFilesAheadOfWhatRuns: between a merge and the next deployment the files name a newer version than the one that was
+// measured. The plan goes by the files, so it plans no upgrade that is done, and never one to an older line. The release that
+// runs stands beside it. Once it is the newer one, it counts. The name of the runtime changes nothing.
+func TestFilesAheadOfWhatRuns(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		name, measured, want, place string
+		run                         func(t *testing.T, measured string) string
+	}{
+		{"node, the line that Audit would plan", "18.19.0", "24.11.1", "pin", func(t *testing.T, measured string) string {
+			return nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "24.11.1\n", "Dockerfile": "FROM node:24.11.1\n"}), measuredFlags(t, "node", measured)...)
+		}},
+		{"node, a newer line", "18.19.0", "26.1.0", "pin", func(t *testing.T, measured string) string {
+			return nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "26.1.0\n", "Dockerfile": "FROM node:26\n"}), measuredFlags(t, "node", measured)...)
+		}},
+		{"node, an image alone", "18.19.0", "26", "image", func(t *testing.T, measured string) string {
+			return nodeFixtureRun(t, "node-ordering", withFiles(t, map[string]string{".nvmrc": "", "Dockerfile": "FROM node:26\n"}), measuredFlags(t, "node", measured)...)
+		}},
+		{"php", "8.1.27", "8.5.1", "pin", func(t *testing.T, measured string) string {
+			return phpFixtureRun(t, "php-conflict", func(target string) {
+				editJSON(t, filepath.Join(target, "composer.json"), func(doc map[string]any) {
+					doc["config"] = map[string]any{"platform": map[string]any{"php": "8.5.1"}}
+				})
+				put(t, filepath.Join(target, "Dockerfile"), []byte("FROM php:8.5\n"))
+			}, measuredFlags(t, "php", measured)...)
+		}},
+		{"python", "3.9.18", "3.14.0", "pin", func(t *testing.T, measured string) string {
+			return measuredPythonRunOn(t, withPythonFiles(t, map[string]string{".python-version": "3.14.0\n", "Dockerfile": "FROM python:3.14\n"}), measured)
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
+			out := tc.run(t, tc.measured)
+			rt := baselineOf(t, out)
+			if rt.Current != tc.want || rt.Upgrade != "" || rt.Evaluated != rt.Current || rt.StatedBy == nil || rt.StatedBy.Place != tc.place ||
+				!slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{Text: tc.measured, Place: "measured"}) {
+				t.Errorf("%+v, stated by %+v", rt, rt.StatedBy)
+			}
+			for _, unit := range savedPlan(t, out).Projects[0].Units {
+				if unit.Runtime != "" {
+					t.Errorf("the plan changes the runtime: %+v", unit)
+				}
+			}
+			replaysExactly(t, out)
+		})
+	}
+}
+
+// TestNoTargetBelowAPin: version files that name different lines state nothing. What states the version then can be older than
+// each of them, and the upgrade still goes to the newest line that they name.
+func TestNoTargetBelowAPin(t *testing.T) {
+	parallel(t)
+	files := map[string]string{".nvmrc": "24.11.1\n", ".node-version": "26.1.0\n"}
+	rt := baselineOf(t, nodeFixtureRun(t, "node-ordering", withFiles(t, files), measuredFlags(t, "node", "18.19.0")...))
+	if rt.Current != "18.19.0" || rt.Recommended != "26.x" || rt.Upgrade == "" {
+		t.Errorf("node, measured: %+v", rt)
+	}
+	split := nodeFixtureRun(t, "node-ordering", withFiles(t, files))
+	rt = baselineOf(t, split)
+	if rt.Current != "" || rt.CurrentBasis != "unbound" || rt.Upgrade != "" {
+		t.Errorf("node, and only a floor: %+v", rt)
+	}
+	page := pageTags.ReplaceAllString(string(get(t, filepath.Join(split, "remediation-plan.html"))), "")
+	if want := "These files name different versions, and Audit takes none of them: 26.1.0 in .node-version and 24.11.1 in .nvmrc."; !strings.Contains(page, want) {
+		t.Errorf("the page does not say %q", want)
+	}
+	out := measuredPythonRunOn(t, withPythonFiles(t, map[string]string{".python-version": "3.14.1\n", "Pipfile.lock": pipfileLockOn("3.13.7")}), "3.9.18")
+	if rt = baselineOf(t, out); rt.Current != "3.9.18" || rt.Recommended != "3.14.x" {
+		t.Errorf("python, measured: %+v", rt)
+	}
+}
+
+// TestTheLowestMeasuredReleaseDecides: two servers of one line have exactly the releases that were measured, and not the newest of
+// the line. So a second measurement never makes a step possible that the first one refuses.
+func TestTheLowestMeasuredReleaseDecides(t *testing.T) {
+	parallel(t)
+	for _, versions := range [][]string{{"24.1.0", "24.4.1"}, {"24.4.1", "24.1.0"}, {"24.1.0"}} {
+		rt := baselineOf(t, nodeFixtureRun(t, "node-ordering", nil, measuredFlags(t, "node", versions...)...))
+		if rt.Current != "24.1.0" || rt.CurrentBasis != "exact" || rt.CurrentRelease() != "24.1.0" {
+			t.Errorf("%q: %+v", versions, rt)
+		}
+	}
+}
+
 // TestPythonPinsThatDisagree: the next place is asked when .python-version and the lock name different lines, and the limit
-// still names both. Without another place the version is not known.
+// still names both. Without another place the version is not known, also when requires-python gives a floor.
 func TestPythonPinsThatDisagree(t *testing.T) {
 	parallel(t)
 	pins := func(more map[string]string) map[string]string {
@@ -140,7 +230,7 @@ func TestPythonPinsThatDisagree(t *testing.T) {
 		current, basis, source string
 	}{
 		{"an image", pins(map[string]string{"Dockerfile": "FROM python:3.13.1\n"}), "3.13.1", "exact", "Dockerfile"},
-		{"the floor", pins(nil), "3.9", "floor", "requires-python"},
+		{"only a floor", pins(nil), "", "unbound", "unbound"},
 		{"nothing", pins(map[string]string{"pyproject.toml": without}), "", "unbound", "unbound"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

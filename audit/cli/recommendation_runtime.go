@@ -181,7 +181,7 @@ func (b bundle) nodeFloor(index int) runtimeBinding {
 // nodeBaseline builds the baseline on the Node version that the project's declarations state.
 func (b bundle) nodeBaseline(index int, line string) (*facts.RuntimeBaseline, freshness.Choice) {
 	pr := b.Manifest.Projects[index]
-	bound, statedBy := b.statedRuntime(index, "node", b.declaredNode(index), b.nodeFloor(index))
+	bound, statedBy, least := b.statedRuntime(index, "node", b.declaredNode(index), b.nodeFloor(index))
 	p := pr.Project
 	var requirements []facts.RuntimeImpact
 	var readable bool
@@ -197,7 +197,7 @@ func (b bundle) nodeBaseline(index int, line string) (*facts.RuntimeBaseline, fr
 	}
 	own := func(location string) bool { return editable[location] }
 	impact := cachedLockImpact(requirements, nodeRanges)
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, own), Line: line}
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, own), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "node", bound.current, bound.source, b.assessedTime(), true, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if pr.Lock != nil || len(requirements) > 0 {
@@ -243,9 +243,9 @@ func (b bundle) phpBaseline(index int, line string) (*facts.RuntimeBaseline, fre
 		// Keep the baseline unbound and Composer eligibility on the disabled platform.
 		current, source = "", ""
 	}
-	bound, statedBy := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil)
+	bound, statedBy, least := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil), ""
 	if !disabled {
-		bound, statedBy = b.statedRuntime(index, "php", bound, bound)
+		bound, statedBy, least = b.statedRuntime(index, "php", bound, bound)
 	}
 	if ok && bound.current != current {
 		input, _ = composer.ReadRuntimeInputOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], bound.release())
@@ -264,7 +264,7 @@ func (b bundle) phpBaseline(index int, line string) (*facts.RuntimeBaseline, fre
 			Location: phpPlatformLocation, Requires: current})
 	}
 	impact := cachedLockImpact(requirements, phpRanges)
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, phpOwnLocation), Line: line}
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Admit: lineAdmission(impact, phpOwnLocation), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "php", bound.current, bound.source, b.assessedTime(), !disabled, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if disabled {
@@ -299,8 +299,8 @@ func (b bundle) pythonBaseline(index int, line string) (*facts.RuntimeBaseline, 
 	if limit != "" {
 		declared = floor
 	}
-	bound, statedBy := b.statedRuntime(index, "python", declared, floor)
-	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Line: line}
+	bound, statedBy, least := b.statedRuntime(index, "python", declared, floor)
+	rule := &freshness.TargetRule{Months: b.upgradeMonths(), Line: line, Least: least}
 	base, choice := buildBaseline(b.runtimeSnapshot(), "python", bound.current, bound.source, b.assessedTime(), false, rule)
 	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if limit != "" {

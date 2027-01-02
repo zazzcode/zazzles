@@ -9,7 +9,7 @@ changed after its [third](#changed-after-the-third-review-one-question-about-ima
 [one test and 26 saved files](#existing-tests-and-saved-outputs). 03f-4 is [built](#built-03f-4-on-2026-12-29), [repaired](#repaired-after-the-review-of-03f-4) after its first review, and waits for the
 owner's word on the tests and files that its [first list](#existing-tests-and-saved-outputs) did not have. 03f-6 is [built](#built-03f-6-one-target) on the branch of 03f-4, not
 reviewed, and waits for the same word. 03f-2 and 03f-5 are [built](#built-03f-2-on-2027-01-01) [together](#built-03f-5-on-2027-01-01), not reviewed and not yet seen by the
-owner. 03f-3 is [built](#built-03f-3-on-2027-01-01), not reviewed, and waits for a word on [three tests](#existing-tests-and-saved-outputs) that its list did not have
+owner. 03f-3 is [built](#built-03f-3-on-2027-01-01), not reviewed, and waits for a word on [five tests](#existing-tests-and-saved-outputs) that its list did not have
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
 [03d](03d-audit-data.md)
 
@@ -63,6 +63,11 @@ the floor "so a planner sees the difference". What stands behind it still holds,
 | 4. CI | What the tests run on | Can be there for a tool only |
 | 5. A floor | The lowest version that the project promises to support | It says what is allowed and not what is used. So it is last |
 
+**Files that are ahead of what runs.** When a pin, an image or CI states a newer version than the measured one, that version is merged
+and not deployed yet. This is the normal state between a merge and the next deployment. So it comes before the measured release, and Audit
+does not plan the same upgrade again, or one to an older line. A floor is no such file. When the measured release is the newer one, or the
+same, it counts.
+
 **Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
 are shown, so a wrong pin is seen.
 
@@ -88,7 +93,9 @@ Rules, the same for every language:
 1. **Usable** is an exact release or one line. `latest`, `lts/*`, `php:8`, `python:3`, a variable without a value and a range are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and the next one is asked. This holds for two pins of Node, for `.python-version`
-   beside `Pipfile.lock`, and for several measured releases. Composer obeys its platform value, so there the other pins do not have to agree. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
+   beside `Pipfile.lock`, and for several measured releases. Of measured releases of one line the lowest counts, not the line: each
+   machine has exactly the release that was measured there, and an image tag gets the newest build. When pins name different lines, the floor
+   is not asked, because the project uses one of those lines. And no target is below the newest of them. Composer obeys its platform value, so there the other pins do not have to agree. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
    a version, as the jobs of CI do. Else that place states nothing.
 3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
    three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
@@ -403,18 +410,20 @@ To give the made-up projects evidence instead was tried too. Two of the seven fi
 | The same, row `python observed` | 3.9.18, exact | 3.12.7, exact |
 | `audit/testdata/agent-intake/node-floor-observed/`, five of its 11 files, written again by `TestAgentIntakeBundlesCurrent`: `remediation.json`, `dependencies.jsonl`, `digest.md`, `findings.json`, `raw/run.json` | Node 18.0.0 from the floor, and an upgrade to 26 | Node 24.11.1, measured, and no upgrade. In the last two files only hashes and sizes change |
 | `agent/internal/intake/lifecycle_test.go`, the two rows that read this run | `floor_only` and `required`, on `floor` | The same states, on `exact` |
-| `audit/cli/python_projection_test.go`, `TestPythonCurrentBinding`, row `local and lock conflict` | Not known | 3.9, the floor. The limit `python_current_conflict` stays |
+| `audit/cli/python_projection_test.go`, `TestPythonCurrentBinding`, row `local and lock conflict` | Not known | Not changed after all: a floor does not count beside pins that disagree |
 
-`TestRequiresMovesPythonConflict` was on this list and did not change: its project has no other place, so the version stays not known.
+`TestRequiresMovesPythonConflict` was on this list and did not change either: its project has no other place.
 
-**Three more changed.** They hold the old order themselves, and this list did not have them. Decided by the lead on 2027-01-01, not yet seen by the
+**Five more changed.** They hold the old order themselves, and this list did not have them. Decided by the lead on 2027-01-01, not yet seen by the
 owner:
 
 | Test in `audit/internal/lifecycle/stated_test.go` | Held | Holds now |
 |---|---|---|
-| `TestStatedOrder` | The measured release is there in each step and never wins. `Pipfile.lock` names 3.12 beside a `.python-version` with 3.13, which wins | Each step without it as before, and then with it, where it wins. The lock names 3.13, and the last `.python-version` 3.13.2 |
+| `TestStatedOrder` | The measured release is there in each step and never wins. `Pipfile.lock` names 3.12 beside a `.python-version` with 3.13, which wins | The same steps, with the same measured release. It is older than each file, so it wins only over the floor. The lock names 3.13, and the last `.python-version` 3.13.2, because pins that disagree state nothing now |
 | `TestStatedOrderIsTheGuides` | `measured` is the last place, in two lists | The first one |
-| `TestStatedGapClosesTheOrder` | The measured release counts only without a floor | It counts beside each gap. The gaps are asked without it, with the answers of today |
+| `TestStatedGapClosesTheOrder` | The measured release counts only without a floor | It counts beside each gap, with and without a floor. The gaps are asked without it, with the answers of today |
+| `TestStatedMeasured`, row `two of one line` | 8.3, the line | 8.3.4, the lowest |
+| `TestVersionFilesThatDisagree` in `audit/cli/runtime_sources_test.go`, the first two rows | 18.0.0, the floor, beside `.nvmrc` and `.node-version` with 22 and 24 | Not known |
 
 **03f-4 changes tests of the target,** because a line near its end now goes to the smallest line and not to the newest. In the trial, on
 top of 03f-1 and with 6 months, these failed, all in `audit/cli`:
@@ -932,7 +941,10 @@ By Claude Opus 5.6. The implementer decided these points. **The owner has not se
   an application for which Audit plans nothing.
 - **The evaluator stays 16 and the plan's `algorithm` 7.** 16 is in no release yet, and
   [the rule](../../../../docs/contributing.md#is-it-a-rule-and-which-layer) asks for one raise before the next one. The plan reads the same
-  evidence by the same rules. A run of evaluator 16 from before this slice, with a measured release or with Python pins that disagree, is refused with the advice to run the audit again.
+  evidence by the same rules. A run of evaluator 16 from before this slice, with a measured release or with pins that disagree, is refused with the advice to run the audit again.
+- **After the first review:** [files that are ahead of what runs](#the-order), the lowest of several measured releases, and no floor beside
+  pins that disagree. The review showed a target below the version files, and an upgrade that was merged already. The state of the Agent is then `none`.
+- **The card stops at the measured line only without the limit `upgrade_without_order`.** With it, an upgrade is needed and has no order yet.
 - **Known: Composer and a measured PHP.** Audit judges the steps on the measured release. Composer still obeys `config.platform.php`. With 8.1.27
   there and 8.4.2 measured, a step to a release that needs `^8.2` reads as possible, and Composer refuses it until the value is raised. The guide
   and the card say so, and the page lists the value under "Not used, and different". [Decision 9](#decisions-for-the-owner).
@@ -992,7 +1004,7 @@ No code compares the name of a language to choose a place. The table has one row
 | `nodeFloor` and `declaredPythonFloor` in `recommendation_runtime.go` | A pin hides the floor in the saved value of today, so each language reads its floor from its own declaration. The rule that uses the floor is one |
 | The kind `disabled` and the limit `platform_check_disabled` in `stated.go` | No name of a language is compared. Only Composer can turn its PHP version or its check off, so only its rows have these words. The first ends the search, also when a release was measured: Composer then installs nothing that needs a PHP version. The second says nothing about the version, so the row still counts |
 | `containerTag` in `containers.go`, unchanged | `node:18` names a line, `php:8` and `python:3` do not. The publishers number their lines so |
-| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. When the two pins of Python disagree, `pythonBaseline` gives the floor to that function, and the limit beside it |
+| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. When the two pins of Python disagree, `pythonBaseline` asks that function for the places after them, and keeps the limit beside it |
 | `declaredNode`, `declaredPython` in `runtime_notes.go` | The two warnings exist for Node and Python only, as before. Each reads the declared pin or floor of its language |
 | `CandidateKey` in `freshness`, over the existing `RegistryCandidateKey` | Python and PHP names are saved with their registry, npm names without. The new lookups go through it and compare no name themselves. A name that no registry reader takes has no key, so it is never read as an npm package. The table of ecosystems gives the name that the registry uses (`composer` for `php`) |
 | `prerequisiteMatch` in `recommendation_runtime_evidence.go` (03f-0), a table in place of the `switch` that was there | Data: Node and PHP requirements are written differently, so each has its own matcher. Python has no entry, as before: its current actions were judged on the current environment. The rule that reads the table is one |
@@ -1071,7 +1083,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
 | 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | `runtime_source_test.go`, `stated_by_test.go`, and whole runs in `runtime_page_test.go`, for the three runtimes; the saved records compared |
 | 12 | 03f-0, 03f-1, 03f-2, 03f-5 | No existing test and no saved output changes, except the seven files of repair 2 and [the lists of 03f-1, 03f-2 and 03f-5](#existing-tests-and-saved-outputs) | The diff, read by the reviewer |
-| 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Python's two pins that disagree state nothing either. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_measured_test.go`, `runtime_measured_test.go` and `lifecycle_measured_test.go`, each for the three runtimes, and the diff |
+| 13 | 03f-3 | A measured release wins over each other place. Only a file that states a newer version comes before it. Of several of one line the lowest counts. Two that name different lines state nothing, and so do two pins. Then no floor is asked, and no target is below the newest pin. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_measured_test.go`, `runtime_measured_test.go` and `lifecycle_measured_test.go`, each for the three runtimes, and the diff |
 | 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
 | 15 | 03f-4 | The same dates under another runtime's name give the same answer. A runtime with a year of support gets one upgrade for each release and none on its newest line | The same test, over two made-up years of nightly audits |
 | 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |
@@ -1092,10 +1104,10 @@ sample moves in a way that [the table](#what-changes-measured) does not have.
 |---:|---|---|
 | 1 | Does an image, or CI, count more than a floor such as `engines`? | Yes. A floor says what is allowed. It takes the raise of Node out of juice-shop's plan |
 | 2 | Does a release that you measured count first (03f-3)? It changes two test rows, one saved run of 11 files and the Agent's card | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. It is the best proof |
-| 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. One rule for all |
+| 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. One rule for all. Not on to the floor, for Node too: a project whose version files name 24 and 26 does not use 18 |
 | 4 | May Audit ask the registry which PHP is in `php:8-apache`? | No. It gives the version of today's image, not of the one that runs, and needs the network |
 | 5 | May repair 2 (03f-0) change one word in [seven saved files](#existing-tests-and-saved-outputs) of made-up projects? | **Yes,** the owner on 2026-12-29: "Yes, update them" |
 | 6 | Is [the rule for the EOL](#the-rule) right, with 6 months and one number? | **Decided** by the owner on 2026-12-29: "the setting's default should be 6 months. That works for all languages" |
 | 7 | May 03f-4 change [22 tests, four saved runs](#existing-tests-and-saved-outputs) and the text of the Agent's card on the target? | **Yes for the tests and the runs,** the owner on 2026-12-29: "Yes, update them". Another test needs a new word: [the list grew](#existing-tests-and-saved-outputs). The text of the card was decided by the lead on 2027-01-01, not yet seen by the owner: the six cards name the smallest line with enough support, and no fallback |
-| 8 | May 03f-3 change [three more tests](#existing-tests-and-saved-outputs) that hold the old order themselves? | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. No order with the measured release first can pass them |
+| 8 | May 03f-3 change [five more tests](#existing-tests-and-saved-outputs) that hold the old order themselves? | **Yes,** decided by the lead on 2027-01-01, not yet seen by the owner. No order with the measured release first can pass them |
 | 9 | Should Audit keep judging Composer's packages on `config.platform.php` when another PHP was measured? | No for now: one rule for every language. The alternative never names a step that Composer refuses, and hides the fixes that the running PHP allows |

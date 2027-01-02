@@ -188,7 +188,7 @@ versions is held like one that is itself too new. `candidates[].release_age.new_
 overrides turn that check off. A version 13 bundle needs `ingest --raw --reevaluate`.
 
 Evaluator version 16 adds no field. It assesses a Python project with a lockfile [on the version that the project has](rules/runtime.md#python-projection),
-so the counts agree with the steps, and one copy of a package gets one release. It takes a measured release before every file, and asks
+so the counts agree with the steps, and one copy of a package gets one release. It takes a measured release before a file, unless the file states a newer version, and asks
 the next place when the two pins of a Python project disagree. `runtime.projections` is absent when the plan needs no other Python line.
 A version 15 bundle needs `ingest --raw --reevaluate`.
 

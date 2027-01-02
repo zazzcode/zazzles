@@ -331,7 +331,8 @@ reference describes the [plan's record](reference/records.md#remediation-plan) a
 
 The run conditions name the runtime the plan assumes, and the file that states it. Audit looks in a fixed order: a measured
 release, version files and platform settings, the images in Dockerfiles and Compose files, CI, and last the lowest version
-that the project supports. The first place that names one version wins. The images of the project are shown beside it, for
+that the project supports. The first place that names one version wins. A file that names a newer version than the measured one comes
+before it, because that version is merged and not deployed yet. The images of the project are shown beside it, for
 example a pinned 20 next to an image on 22, so a reader sees both.
 [Where Audit looks for the runtime version](guides/maintenance.md#where-audit-looks-for-the-runtime-version) ·
 [all cases](reference/rules/runtime.md#the-runtime-of-a-project)
@@ -401,7 +402,7 @@ Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
 "3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row. The plan
-uses it [before every file](guides/maintenance.md#where-audit-looks-for-the-runtime-version).
+uses it [before your files](guides/maintenance.md#where-audit-looks-for-the-runtime-version).
 `--php-runtime-evidence` accepts the same record for `"runtime": "php"`. It also accepts its own
 form with `php` and `ext_mongodb`, described above. Both give the same row. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.

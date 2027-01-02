@@ -21,7 +21,7 @@ images.
 | 5 | `floor` | `engines.node` | `require.php` | `requires-python` | The compiler level |
 
 `image` is the images in Dockerfiles and Compose files. `ci` is GitHub Actions: a setup step or the image of a job. `measured` is a
-release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, because it is what ran when somebody looked. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
+release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, because it is what ran when somebody looked. Only a file that states a newer version comes before it: that version is merged and not deployed yet. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
 
 **The rules** are the same for every language:
 
@@ -30,12 +30,14 @@ release from `--runtime-evidence` or `--php-runtime-evidence`. It comes first, b
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and Audit asks the next one. Of a version file with several lines, the first one
    counts. In a lock with several lines, all have to name one version line. The images of one directory must all name a
-   version. With `node:22` beside `node:latest`, the place states nothing. The same rule holds for several measured releases and for
-   `.python-version` beside a lock. Composer obeys its platform value, so a `.php-version` beside that changes nothing.
+   version. With `node:22` beside `node:latest`, the place states nothing. The same rule holds for several measured releases, but of one line
+   the lowest release counts, because each machine has the release that was measured there. It also holds for `.python-version` beside a
+   lock. Composer obeys its platform value, so a `.php-version` beside that changes nothing.
 3. **CI is one place.** It states a version only when every setup step and every job image for the runtime names the same line. A
    matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. So
    does a matrix whose `include` adds a version, or is an expression that can add one. A matrix with one version is that version.
-4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0.
+4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0. When version files name different lines, the floor is not
+   asked: the project uses one of those lines. And no target is below the newest of them.
 5. **`config.platform.php: false`** ends the search. The version is not known, also when a release was measured.
 6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor is
    still asked. A version from an earlier place stays, and so does a measured release.
@@ -214,7 +216,7 @@ in the npm lock. The npm root and its declared workspace members can be edited. 
 package.
 
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
-stays, so Audit never plans an older line. Python is assessed on the version that the project has, and other lines are evaluated through projections.
+stays. Audit never plans a line that is older than the version of today, or older than one that a version file names. Python is assessed on the version that the project has, and other lines are evaluated through projections.
 
 The digest, the summary and the report name the EOL of a line that has ended or ends within a year. The digest and the summary also say whether
 the plan has the upgrade. **Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade

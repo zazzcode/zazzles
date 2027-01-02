@@ -28,6 +28,10 @@ func TestRuntimeLayerOfAMeasuredRelease(t *testing.T) {
 		{"Audit plans an upgrade", "exact", "measured", "24.11.1", "26.x", []string{"ending"}, upgrade, []row{eolFloor}, runtimeRequired},
 		{"a step needs a newer line", "exact", "measured", "24.11.1", "26.x", []string{"supported"}, upgrade, []row{eolFloor}, runtimeRequired},
 		{"its support has ended, and Audit found no order", "exact", "measured", "18.1.0", "18.1.0", []string{"eol"}, "[]", []row{{"observed:production", "eol", "exact"}}, runtimeRequired},
+		{"a version file is ahead of what runs", "exact", "pin", "24.11.1", "24.11.1", []string{"eol"}, "[]", []row{{"local", "supported", "exact"}, {"observed:production", "eol", "exact"}}, runtimeNone},
+		{"an image is ahead of what runs, and CI is not", "line", "image", "24", "24", []string{"eol"}, "[]", []row{{"ci", "eol", "exact"}, {"observed:production", "eol", "exact"}}, runtimeRequired},
+		{"a file is ahead of what runs, and its support ends too", "exact", "pin", "22.11.0", "26.x", []string{"eol"}, upgrade, []row{{"observed:production", "eol", "exact"}}, runtimeRequired},
+		{"nothing states the version, and what runs has ended", "unbound", "", "", "", []string{"eol"}, "[]", []row{{"observed:production", "eol", "exact"}}, runtimeRequired},
 		{"a file states the version, and nobody measured", "exact", "image", "24.11.1", "24.11.1", nil, "[]", []row{eolFloor}, runtimeNone},
 		{"two of different lines beside a floor", "floor", "floor", "18.0.0", "26.x", []string{"supported", "supported"}, upgrade, []row{eolFloor}, runtimeFloorOnly},
 	} {

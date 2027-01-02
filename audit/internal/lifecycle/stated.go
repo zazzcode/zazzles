@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
@@ -37,6 +38,7 @@ type statedSource struct {
 	reach          reach
 	field          string // only declarations of this field
 	obeyed         bool   // the package manager obeys it, so the other files of its place do not have to agree
+	lowest         bool   // of several releases of one line the lowest counts: each machine has the one that was measured there
 }
 
 var (
@@ -49,13 +51,13 @@ var (
 // composer.lock repeats the platform value of composer.json, and uv.lock, pylock.toml, poetry.lock and
 // pdm.lock the range of pyproject.toml. So they are no files that close a place.
 var statedOrder = []statedSource{
-	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}, lowest: true},
 	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}, files: []string{".node-version", ".nvmrc"}},
 	{runtime: "node", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}, files: workflowFiles},
 	{runtime: "node", place: PlaceFloor, reach: upward, sources: []string{"engines"}},
 
-	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}, lowest: true},
 	// Composer obeys its platform value when it picks a release. Only a version manager reads .php-version.
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php", obeyed: true},
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}, obeyed: true},
@@ -64,7 +66,7 @@ var statedOrder = []statedSource{
 	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}, files: workflowFiles},
 	{runtime: "php", place: PlaceFloor, reach: upward, sources: []string{"composer_require"}},
 
-	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}, lowest: true},
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}, files: []string{".python-version"}},
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}, files: []string{"Pipfile.lock"}},
 	{runtime: "python", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
@@ -83,6 +85,9 @@ type Statement struct {
 	// Closed is the place in which something was not read before a version was found. That place and
 	// the later ones state nothing. Only the floor is asked after it.
 	Closed string
+	// Split is the newest line that the pins name when they name different ones and so state nothing. The floor is
+	// then not asked: the project uses one of those lines, and a floor is none of them.
+	Split string
 }
 
 // OtherStatement is a declaration that does not state the version, and its place.
@@ -107,30 +112,18 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 			}
 		}
 	}
-	var out Statement
-	var split string // the place whose files name different lines
+	out := inFiles(order, asked, limits, project, runtime, floor)
+	if out.Ended { // a project that turned the version off has none, whatever was measured
+		return out
+	}
 	for i, s := range order {
-		if s.runtime != runtime || s.place == split {
+		if s.runtime != runtime || s.place != PlaceMeasured {
 			continue
 		}
-		// A project that turned the version off has none, whatever was measured.
-		if (out.Place == "" || out.Place == PlaceMeasured) &&
-			slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
-			return Statement{Ended: true}
-		}
-		switch {
-		case out.Place != "":
-		case s.place == PlaceFloor:
-			if floor != "" {
-				out.Place, out.Version, out.Kind = s.place, floor, "floor"
-				if len(asked[i]) > 0 {
-					out.Declaration = asked[i][0]
-				}
-			}
-		case out.Closed == "":
-			if out = s.ask(asked[i], limits, project); out.Place != "" && !s.obeyed && differs(order, asked, i, out) {
-				out, split = Statement{}, s.place
-			}
+		// Rule: files that state a newer version are ahead of what runs. It has to be deployed, not upgraded.
+		if seen := s.ask(asked[i], limits, project); seen.Place != "" && (out.Place == "" || out.Place == PlaceFloor || !newer(out.Version, seen.Version)) {
+			seen.Split = out.Split
+			out = seen
 		}
 	}
 	if out.Place != "" {
@@ -139,18 +132,78 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 	return out
 }
 
-// differs reports whether a later question of the same place names another line than the answer of question i. All
-// files of one place have to name one line.
-func differs(order []statedSource, asked [][]model.RuntimeDeclaration, i int, answer Statement) bool {
-	for j := i + 1; j < len(order); j++ {
-		if order[j].runtime == order[i].runtime && order[j].place == order[i].place && slices.ContainsFunc(asked[j], func(d model.RuntimeDeclaration) bool {
-			version, _ := namedVersion(d)
-			return version != "" && d.Normalized[0] != answer.Declaration.Normalized[0]
-		}) {
-			return true
+// inFiles asks each place but the measured one.
+func inFiles(order []statedSource, asked [][]model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
+	var out Statement
+	var split string // the newest line of pins that name different ones
+	for i, s := range order {
+		if s.runtime != runtime || s.place == PlaceMeasured || s.place == PlacePin && split != "" {
+			continue
+		}
+		if out.Place == "" && slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
+			return Statement{Ended: true}
+		}
+		switch {
+		case out.Place != "":
+		case s.place == PlaceFloor:
+			if floor != "" && split == "" {
+				out.Place, out.Version, out.Kind = s.place, floor, "floor"
+				if len(asked[i]) > 0 {
+					out.Declaration = asked[i][0]
+				}
+			}
+		case out.Closed == "":
+			out = s.ask(asked[i], limits, project)
+			if out.Place == PlacePin && !s.obeyed {
+				if line := newestOther(order, asked, i, out); line != "" {
+					out = Statement{Split: line}
+				}
+			}
+			split = cmp.Or(split, out.Split)
 		}
 	}
-	return false
+	out.Split = split
+	return out
+}
+
+// newestOther gives the newest line of the later questions of the same place, and of the answer of question i, when one of them
+// names another line than that answer. All files of one place have to name one line.
+func newestOther(order []statedSource, asked [][]model.RuntimeDeclaration, i int, answer Statement) string {
+	line := answer.Declaration.Normalized[0]
+	newest := line
+	var differs bool
+	for j := i + 1; j < len(order); j++ {
+		if order[j].runtime != order[i].runtime || order[j].place != order[i].place {
+			continue
+		}
+		for _, d := range asked[j] {
+			if version, _ := namedVersion(d); version != "" && d.Normalized[0] != line {
+				newest, differs = newestLine(newest, d.Normalized[0]), true
+			}
+		}
+	}
+	if !differs {
+		return ""
+	}
+	return newest
+}
+
+func newestLine(a, b string) string {
+	if freshness.CompareLineKeys(a, b) < 0 {
+		return b
+	}
+	return a
+}
+
+// newer compares two versions as far as both go: 24.1.0 is not newer than 24, because 24 can be each of its releases.
+func newer(a, b string) bool {
+	left, right := versionStart.FindStringSubmatch(a), versionStart.FindStringSubmatch(b)
+	if left == nil || right == nil {
+		return false
+	}
+	x, y := strings.Split(left[1], "."), strings.Split(right[1], ".")
+	n := min(len(x), len(y))
+	return freshness.CompareLineKeys(strings.Join(x[:n], "."), strings.Join(y[:n], ".")) > 0
 }
 
 // has reports whether the question is about a declaration. An image in a file has a role there, and
@@ -206,7 +259,7 @@ func (s statedSource) unread(limits []string, dir string) bool {
 }
 
 // answer gives the version that the declarations name together. They have to name one line. The only
-// release among them counts, else the line. An image or a setup step that names no version can use any, so
+// release among them counts, else the line, and of several that were measured the lowest. An image or a setup step that names no version can use any, so
 // there every one has to name it. A pin that names none leaves the other files of its place. Of a version file with
 // several lines the first one counts, as version managers read it.
 func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
@@ -233,10 +286,13 @@ func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 		}
 		version, exact := namedVersion(d)
 		if line != "" && line != d.Normalized[0] {
+			if s.place == PlacePin {
+				return Statement{Split: newestNamed(counted)}
+			}
 			return Statement{}
 		}
 		texts[version] = true
-		if line == "" || exact && len(releases) == 0 {
+		if line == "" || exact && len(releases) == 0 || s.lowest && newer(out.Version, version) {
 			out.Declaration, out.Version = d, version
 		}
 		if line = d.Normalized[0]; exact {
@@ -246,7 +302,7 @@ func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 	switch {
 	case line == "":
 		return Statement{}
-	case len(releases) == 1:
+	case len(releases) == 1, s.lowest:
 		out.Kind = "exact"
 	default:
 		out.Kind = "line"
@@ -301,6 +357,17 @@ func NamedIn(rows []model.RuntimeDeclaration, project string) []Named {
 		}
 	}
 	return out
+}
+
+// newestNamed gives the newest line that the declarations name.
+func newestNamed(rows []model.RuntimeDeclaration) string {
+	var newest string
+	for _, d := range rows {
+		if version, _ := namedVersion(d); version != "" {
+			newest = newestLine(newest, d.Normalized[0])
+		}
+	}
+	return newest
 }
 
 // versionStart is the version at the start of a text, after an operator or a v.

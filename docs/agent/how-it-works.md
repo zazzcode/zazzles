@@ -60,7 +60,7 @@ stale floor that a measured release with support verifies), `unverified`
 (measure first) or `none`. With a companion baseline the state follows
 Audit's runtime move: a `runtime-upgrade` action, or a baseline evaluated on
 another line than the current one. Audit takes a measured release before every
-file. Without a move, the state is then `floor_only` when the project's own floor is `eol`.
+file, unless a file names a newer version: then the state is `none`, because that version only has to be deployed. Without a move, the state is then `floor_only` when the project's own floor is `eol`.
 Without a baseline it comes from the
 lifecycle rows. Either way an `eol` row bound by an exact or line declaration,
 in any environment, makes it `required`, so `none` never hides an end-of-life

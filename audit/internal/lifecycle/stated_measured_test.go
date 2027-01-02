@@ -8,29 +8,30 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// TestMeasuredComesFirst: one measured release wins over each other place alone, and that place stands beside it. Two
-// of one line give the line. Two of different lines state nothing, and the other place is asked as if nobody had measured.
+// TestMeasuredComesFirst: one measured release wins over each other place alone, and that place stands beside it. Of two
+// of one line the lowest counts. Two of different lines state nothing, and the other place is asked as if nobody had measured.
+// One that is older than a file says that the file is not deployed yet, so the file counts. A floor is no such file.
 func TestMeasuredComesFirst(t *testing.T) {
 	const ci = ".github/workflows/ci.yml"
 	type place struct{ name, file, content, alone, text string }
 	for runtime, tc := range map[string]struct {
-		first, sameLine, otherLine, line string
-		places                           []place
+		first, lowest, otherLine, older string
+		places                          []place
 	}{
-		"node": {"16.20.2", "16.19.0", "20.1.0", "16", []place{
+		"node": {"26.5.2", "26.4.1", "25.1.0", "16.20.2", []place{
 			{"a version file", "app/.nvmrc", "24.1.0\n", "pin 24.1.0 exact app/.nvmrc", "pin 24.1.0 app/.nvmrc"},
 			{"an image", "app/Dockerfile", "FROM node:22\n", "image 22 line app/Dockerfile", "image node:22 app/Dockerfile"},
 			{"CI", ci, workflow("node", "23"), "ci 23 line " + ci, "ci 23 " + ci},
 			{"a floor", "app/package.json", `{"engines":{"node":">=18"}}`, "floor 1.0.0 floor app/package.json", "floor >=18 app/package.json"},
 		}},
-		"php": {"8.1.2", "8.1.9", "8.2.4", "8.1", []place{
+		"php": {"8.7.12", "8.7.9", "8.6.4", "8.1.2", []place{
 			{"Composer's platform", "app/composer.json", `{"config":{"platform":{"php":"8.4.1"}}}`, "pin 8.4.1 exact app/composer.json", "pin 8.4.1 app/composer.json"},
 			{"a version file", "app/.php-version", "8.4\n", "pin 8.4 line app/.php-version", "pin 8.4 app/.php-version"},
 			{"an image", "app/Dockerfile", "FROM php:8.3-fpm\n", "image 8.3 line app/Dockerfile", "image php:8.3-fpm app/Dockerfile"},
 			{"CI", ci, workflow("php", "8.5"), "ci 8.5 line " + ci, "ci 8.5 " + ci},
 			{"a floor", "app/composer.json", `{"require":{"php":">=8.0"}}`, "floor 1.0.0 floor app/composer.json", "floor >=8.0 app/composer.json"},
 		}},
-		"python": {"3.9.1", "3.9.7", "3.10.2", "3.9", []place{
+		"python": {"3.16.7", "3.16.1", "3.15.2", "3.9.1", []place{
 			{"a version file", "app/.python-version", "3.14.0\n", "pin 3.14.0 exact app/.python-version", "pin 3.14.0 app/.python-version"},
 			{"a lock", "app/Pipfile.lock", `{"_meta":{"requires":{"python_version":"3.12"}}}`, "pin 3.12 line app/Pipfile.lock", "pin 3.12 app/Pipfile.lock"},
 			{"an image", "app/Dockerfile", "FROM python:3.13\n", "image 3.13 line app/Dockerfile", "image python:3.13 app/Dockerfile"},
@@ -48,9 +49,9 @@ func TestMeasuredComesFirst(t *testing.T) {
 		}
 		for _, p := range tc.places {
 			t.Run(runtime+", "+p.name, func(t *testing.T) {
-				floor := ""
+				floor, older, besideOlder := "", p.alone, "measured "+tc.older+" "
 				if p.name == "a floor" {
-					floor = "1.0.0"
+					floor, older, besideOlder = "1.0.0", "measured "+tc.older+" exact", p.text
 				}
 				for _, c := range []struct {
 					name     string
@@ -60,7 +61,9 @@ func TestMeasuredComesFirst(t *testing.T) {
 				}{
 					{"nobody measured", nil, p.alone, []string{}},
 					{"one", measured(tc.first), "measured " + tc.first + " exact", []string{p.text}},
-					{"two of one line", measured(tc.first, tc.sameLine), "measured " + tc.line + " line", []string{p.text}},
+					{"two of one line", measured(tc.first, tc.lowest), "measured " + tc.lowest + " exact", []string{p.text}},
+					{"the lowest first", measured(tc.lowest, tc.first), "measured " + tc.lowest + " exact", []string{p.text}},
+					{"one that is older", measured(tc.older), older, []string{besideOlder}},
 					{"two of different lines", measured(tc.first, tc.otherLine), p.alone, []string{"measured " + tc.first + " ", "measured " + tc.otherLine + " "}},
 				} {
 					raw := captured(t, map[string]string{p.file: p.content}, c.observed, model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]})
@@ -110,8 +113,10 @@ func TestPinsThatDisagree(t *testing.T) {
 			"image 3.13 line Dockerfile", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
 		{"Python, CI is next", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), ".github/workflows/ci.yml": workflow("python", "3.10")},
 			"ci 3.10 line .github/workflows/ci.yml", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
-		{"Python, the floor is next", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "pyproject.toml": "[project]\nrequires-python = \">=3.9\"\n"},
-			"floor 1.0.0 floor pyproject.toml", []string{"pin 3.11.9 .python-version", "pin 3.12.7 Pipfile.lock"}},
+		{"Python, and nothing else but a floor", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "pyproject.toml": "[project]\nrequires-python = \">=3.9\"\n"},
+			"", []string{}},
+		{"Node, and nothing else but a floor", "node", map[string]string{".nvmrc": "24.1.0", ".node-version": "26.1.0", "package.json": `{"engines":{"node":">=18"}}`}, "", []string{}},
+		{"Node, a file that was not read closes the later places", "node", map[string]string{".nvmrc": "24.1.0", ".node-version": "26.1.0", "Dockerfile": strings.Repeat("#\n", 1<<20)}, "", []string{}},
 		{"Python, the image agrees with one of them", "python", map[string]string{".python-version": "3.11.9", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.12"},
 			"image 3.12 line Dockerfile", []string{"pin 3.11.9 .python-version"}},
 		{"Python, both name one line", "python", map[string]string{".python-version": "3.12", "Pipfile.lock": lock("3.12.7"), "Dockerfile": "FROM python:3.13"},
@@ -130,6 +135,51 @@ func TestPinsThatDisagree(t *testing.T) {
 				t.Errorf("%q beside %q, want %q beside %q", said(got), beside, tc.want, tc.beside)
 			}
 		})
+	}
+}
+
+// TestTheNewestPin: when pins name different lines, the newest one is kept, whatever states the version then. Pins that agree, and
+// the one that Composer obeys, keep none.
+func TestTheNewestPin(t *testing.T) {
+	lock := func(version string) string { return `{"_meta":{"requires":{"python_full_version":"` + version + `"}}}` }
+	for _, tc := range []struct {
+		name, runtime, measured string
+		tree                    map[string]string
+		want, newest            string
+	}{
+		{"two version files", "node", "", map[string]string{".nvmrc": "24.1.0", ".node-version": "9.1.0"}, "", "24"},
+		{"the other way round", "node", "", map[string]string{".nvmrc": "9.1.0", ".node-version": "24.1.0"}, "", "24"},
+		{"and an older image", "node", "", map[string]string{".nvmrc": "24.1.0", ".node-version": "26.1.0", "Dockerfile": "FROM node:22"}, "image 22 line Dockerfile", "26"},
+		{"and a measured release", "python", "3.9.1", map[string]string{".python-version": "3.14.1", "Pipfile.lock": lock("3.13.7")}, "measured 3.9.1 exact", "3.14"},
+		{"the lock has the newest", "python", "", map[string]string{".python-version": "3.9.1", "Pipfile.lock": lock("3.13.7")}, "", "3.13"},
+		{"they agree", "python", "", map[string]string{".python-version": "3.13", "Pipfile.lock": lock("3.13.7")}, "pin 3.13 line .python-version", ""},
+		{"Composer obeys one", "php", "", map[string]string{"composer.json": `{"config":{"platform":{"php":"8.1.2"}}}`, ".php-version": "8.3"}, "pin 8.1.2 exact composer.json", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var observed []model.RuntimeObservation
+			if tc.measured != "" {
+				observed = []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: tc.runtime, Version: tc.measured, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
+			}
+			got := ask(captured(t, tc.tree, observed, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]}), ".", tc.runtime, "1.0.0")
+			if said(got) != tc.want || got.Split != tc.newest {
+				t.Errorf("%q, the newest pin %q, want %q and %q", said(got), got.Split, tc.want, tc.newest)
+			}
+		})
+	}
+}
+
+// TestNewerAsFarAsBothGo: a line can be each of its releases, so a release of it is neither newer nor older.
+func TestNewerAsFarAsBothGo(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{
+		{"24", "18.19.0", true}, {"24.1.0", "24", false}, {"24", "24.1.0", false}, {"24.10.0", "24.9.1", true}, {"24.9.1", "24.10.0", false},
+		{"v24.1", "24.0.9", true}, {"8.10", "8.9.3", true}, {"3.14.0rc1", "3.13.1", true}, {"24.1.0", "24.1.0", false}, {"lts", "18.0.0", false}, {"24", "", false},
+	} {
+		if got := newer(tc.a, tc.b); got != tc.want {
+			t.Errorf("newer(%q, %q) is %t", tc.a, tc.b, got)
+		}
 	}
 }
 

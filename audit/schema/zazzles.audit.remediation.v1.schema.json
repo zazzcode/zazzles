@@ -2365,7 +2365,7 @@
           }
         },
         "observed": {
-          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. When they name one line, they are the bound value before every file; stated_by then has the place measured.",
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. When they name one line, the lowest is the bound value, unless a file states a newer version; stated_by then has the place measured.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeObserved"

@@ -95,8 +95,8 @@ func workflow(runtime, version string) string {
 }
 
 // TestStatedOrder adds one place after the other, from the last of the order to the first. The
-// project is a folder below the root, so that the files above it are asked too. A measured release
-// comes before each of them, and not before a version that the project turned off.
+// project is a folder below the root, so that the files above it are asked too. The
+// measured release is older than each file, so it counts only beside the floor.
 func TestStatedOrder(t *testing.T) {
 	type step struct {
 		file, content string
@@ -149,17 +149,13 @@ func TestStatedOrder(t *testing.T) {
 			if got := said(ask(captured(t, tree, nil, project), "app", runtime, tc.floor)); got != tc.floorWant {
 				t.Errorf("floor: %q, want %q", got, tc.floorWant)
 			}
+			if got, want := said(ask(captured(t, tree, observed, project), "app", runtime, tc.floor)), "measured "+tc.measured+" exact"; got != want {
+				t.Errorf("floor, and measured: %q, want %q", got, want)
+			}
 			for _, s := range tc.steps {
 				tree[s.file] = s.content
-				if got := said(ask(captured(t, tree, nil, project), "app", runtime, tc.floor)); got != s.want {
+				if got := said(ask(captured(t, tree, observed, project), "app", runtime, tc.floor)); got != s.want {
 					t.Errorf("%s added: %q, want %q", s.file, got, s.want)
-				}
-				want := "measured " + tc.measured + " exact"
-				if s.want == "ended" {
-					want = s.want
-				}
-				if got := said(ask(captured(t, tree, observed, project), "app", runtime, tc.floor)); got != want {
-					t.Errorf("%s added, and measured: %q, want %q", s.file, got, want)
 				}
 			}
 		})
@@ -301,7 +297,7 @@ func TestStatedNothing(t *testing.T) {
 	}
 }
 
-// TestStatedMeasured: a measured release counts when no file states a version.
+// TestStatedMeasured: a measured release counts when no file states a version, and of several of one line the lowest.
 func TestStatedMeasured(t *testing.T) {
 	measured := func(environment, version string) model.RuntimeObservation {
 		return model.RuntimeObservation{Project: ".", Environment: environment, Runtime: "php", Version: version, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}
@@ -314,7 +310,7 @@ func TestStatedMeasured(t *testing.T) {
 		want     string
 	}{
 		{"an image that says too little", map[string]string{"Dockerfile": "FROM php:8-apache"}, []model.RuntimeObservation{measured("production", "8.3.4")}, "measured 8.3.4 exact"},
-		{"two of one line", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.3.9")}, "measured 8.3 line"},
+		{"two of one line", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.3.9")}, "measured 8.3.4 exact"},
 		{"two of different lines", nil, []model.RuntimeObservation{measured("production", "8.3.4"), measured("staging", "8.4.1")}, ""},
 	} {
 		if got := said(ask(captured(t, tc.tree, tc.observed, project), ".", "php", "")); got != tc.want {
@@ -646,7 +642,7 @@ func TestStatedSetupSteps(t *testing.T) {
 }
 
 // TestStatedGapClosesTheOrder: what was not read closes its place and each later one, for every language and
-// place. The floor is asked after it. A place before it keeps its version, and so does a measured release.
+// place. A measured release and the floor are asked after it. A place before it keeps its version.
 func TestStatedGapClosesTheOrder(t *testing.T) {
 	const ci, unsafe = ".github/workflows/ci.yml", ".github/workflows/ci:test.yml"
 	type files struct{ version, pin, image, line string }
@@ -712,15 +708,18 @@ func TestStatedGapClosesTheOrder(t *testing.T) {
 				}
 				project := model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]}
 				observed := []model.RuntimeObservation{{Project: "app", Environment: "production", Runtime: runtime, Version: v.pin, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
-				raw := capturedAt(t, root, nil, project)
-				if got, floor := said(ask(raw, "app", runtime, "1.0.0")), cmp.Or(tc.want, "floor 1.0.0 floor"); got != floor {
-					t.Errorf("%q, want %q", got, floor)
+				raw := capturedAt(t, root, observed, project)
+				floor, measured := cmp.Or(tc.want, "floor 1.0.0 floor"), cmp.Or(tc.want, "measured "+v.pin+" exact")
+				if strings.HasPrefix(tc.want, "pin "+v.pin+" exact ") { // the same release: the measured one is asked first
+					measured = "measured " + v.pin + " exact"
 				}
-				if got := said(ask(raw, "app", runtime, "")); got != tc.want {
-					t.Errorf("without a floor %q, want %q", got, tc.want)
+				if got := said(ask(capturedAt(t, root, nil, project), "app", runtime, "1.0.0")); got != floor {
+					t.Errorf("nobody measured: %q, want %q", got, floor)
 				}
-				if got, want := said(ask(capturedAt(t, root, observed, project), "app", runtime, "1.0.0")), "measured "+v.pin+" exact"; got != want {
-					t.Errorf("measured %q, want %q", got, want)
+				for _, lowest := range []string{"1.0.0", ""} {
+					if got := said(ask(raw, "app", runtime, lowest)); got != measured {
+						t.Errorf("with the floor %q: %q, want %q", lowest, got, measured)
+					}
 				}
 				if want := []string{tc.limit}; tc.limit != "" && !slices.Equal(raw.Limits, want) || tc.limit == "" && len(raw.Limits) != 0 {
 					t.Errorf("the limits are %q, want %q", raw.Limits, tc.limit)

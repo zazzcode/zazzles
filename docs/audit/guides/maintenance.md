@@ -33,9 +33,12 @@ the version was measured.
 | 4 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
 | 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
 
-- **A version that you measured comes first,** also when a file names another one, because it is what really runs. Measure again after an
-  upgrade: Audit cannot see that a record is old. Did you measure different version lines, such as Node 22 in production and 24 in
-  staging? Then they say nothing, and Audit goes on to your files.
+- **A version that you measured comes first,** also when a file names an older one, because it is what really runs. Correct the files
+  that name an older version. Else the next build brings it back.
+- **A file that names a newer version comes before it.** You merged an upgrade then, and did not deploy it yet. So Audit does not plan it
+  again. Measure again after the deployment: Audit cannot see that a record is old.
+- **Did you measure on several machines?** Of one version line, such as 24.1.0 and 24.4.1, the lowest release counts. Different lines,
+  such as Node 22 in production and 24 in staging, say nothing, and Audit goes on to your files.
 - **Composer obeys `config.platform.php`, whatever you measured.** When it names an older PHP than the one that runs, raise it first. Else
   Composer can refuse a step of the plan.
 - **Your project's directory comes before those above it.** For version files, images and `engines.node`, Audit then looks in the directories
@@ -48,7 +51,9 @@ the version was measured.
 - **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
   the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
-  `node:18` beside a `Dockerfile.dev` with `node:24`. Another one is a `.python-version` with 3.11 beside a `Pipfile.lock` with 3.12.
+  `node:18` beside a `Dockerfile.dev` with `node:24`. Another one is a `.python-version` with 3.11 beside a `Pipfile.lock` with 3.12. When version files
+  disagree, the lowest version that you support does not count either: your project uses one of the versions that the files name. And no
+  upgrade goes below the newest of them.
 - **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support. The run

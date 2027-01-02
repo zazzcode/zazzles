@@ -219,3 +219,12 @@ func TestEvidenceSeparateReceipts(t *testing.T) {
 		t.Errorf("receipts %+v %+v", all, prod)
 	}
 }
+
+// A reason that names the cause has the verdict of the same reason in an earlier run, which did not.
+func TestCauseKeepsTheVerdict(t *testing.T) {
+	for _, cause := range []string{"it could not be started (text file busy)", "it was ended by a signal (killed)", "its output stayed open after it ended"} {
+		if got, want := classify("osv-scanner scan did not exit normally: "+cause), classify("osv-scanner scan did not exit normally"); got != want || got.reason != "abnormal_exit" {
+			t.Errorf("%s: %+v, want %+v", cause, got, want)
+		}
+	}
+}

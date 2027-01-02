@@ -391,6 +391,25 @@ func TestPlanOfAnotherTool(t *testing.T) {
 	}
 }
 
+// Nobody can say whose plan it is when it cannot be read. So every command refuses it, and the query does not advise save.
+func TestPlanThatCannotBeRead(t *testing.T) {
+	parallel(t)
+	_, run, env := plannedRun(t)
+	folder := filepath.Join(t.TempDir(), "plans")
+	expect(t, 0, env, "plan", "save", "--bundle", run, "--plans", folder)
+	put(t, filepath.Join(folder, planName), make([]byte, remediationplan.FileLimit+1))
+	was := treeDigest(t, folder)
+	for _, args := range [][]string{{"plan", "save", "--bundle", run}, {"plan", "draw"}, {"query", "plan"}} {
+		got := expect(t, exitNotClean, env, append(args, "--plans", folder)...)
+		if got.stdout != "" || !strings.Contains(got.stderr, planName+" in the plans folder cannot be read: ") || strings.Contains(got.stderr, "put the plan back") {
+			t.Errorf("%v: %s%s", args[:2], got.stdout, got.stderr)
+		}
+	}
+	if treeDigest(t, folder) != was {
+		t.Error("a command changed the folder")
+	}
+}
+
 // The Agent reads the plan where the run is not, such as in a fresh clone.
 func TestQueryFromThePlansFolder(t *testing.T) {
 	parallel(t)

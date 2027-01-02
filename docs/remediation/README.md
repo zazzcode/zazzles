@@ -22,7 +22,7 @@ The two are fixed in different ways, so each has its own rules. The [shared rule
 apply to both.
 
 Audit also draws its [remediation plan as a page](../audit/guides/remediation-plan.md) for you to read.
-The agent saves that plan in your project, under `.zazzles/plans/audit/`, and works from it. So its pull requests are the ones on the page.
+The agent saves that plan in your project, under `.zazzles/plans/audit/`, and works from it. So its pull requests are the ones on the page, and the page shows what became of each one.
 
 ## From start to end
 

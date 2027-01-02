@@ -39,6 +39,8 @@ func queryPlansFolder(o queryOptions) ([]outLine, error) {
 		return nil, bundleFailure("plan_absent", entry{"fix", "audit plan save --bundle RUN --target DIR"})
 	case errors.Is(err, errInterrupted), errors.Is(err, errOtherTool):
 		return nil, bundleFailure("plan_not_usable", entry{"message", err.Error()})
+	case errors.Is(err, errUnreadablePlan): // save refuses it too, so it is no way out
+		return nil, bundleFailure("plan_not_usable", entry{"message", model.CleanText(err.Error())})
 	case err != nil:
 		return nil, bundleFailure("plan_not_usable", entry{"message", model.CleanText(err.Error())},
 			entry{"fix", "correct " + planWorkName + ", or put the plan back with audit plan save --bundle RUN --target DIR"})

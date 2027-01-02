@@ -25,7 +25,9 @@
   const address = value => value.toLowerCase().replace(/\/$/, '');
   const noRequest = state => state === 'planned' || state === 'not_made';
   const numberOf = ({ number, url }) => number !== undefined ? number : Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
-  const entries = new Map(), addresses = new Set(), numbers = new Set();
+  const entries = new Map(), addresses = new Map(), numbers = new Map();
+  // One real pull request can stand for several planned ones. Then all that is said of it is the same.
+  const other = (known, name, entry) => known.has(name) && !(numberOf(known.get(name)) === numberOf(entry) && ['url', 'state', 'tests'].every(key => known.get(name)[key] === entry[key]));
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
     const id = named(project.dir, project.ecosystem, entry.unit);
@@ -43,10 +45,10 @@
     } else {
       if (url !== '' && !(typeof url === 'string' && form.test(url))) return report('address', id, url);
       if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry) || numberOf(entry) > 999999999) return report('no-number', id, url);
-      if (url && addresses.has(address(url))) return report('address-twice', id, url);
-      if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
-      addresses.add(address(url));
-      numbers.add(numberOf(entry));
+      if (url && other(addresses, address(url), entry)) return report('address-twice', id, url);
+      if (other(numbers, numberOf(entry), entry)) return report('number-twice', id, numberOf(entry));
+      addresses.set(address(url), entry);
+      numbers.set(numberOf(entry), entry);
       if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
     if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !/[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(note)) report('note', id);

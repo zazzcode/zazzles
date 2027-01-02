@@ -1,0 +1,103 @@
+# Audit remediation planner 04b — The texts for the Agent
+
+**Belongs to:** [04b](04b-plan-and-work-files.md#d-5--the-agent-writes-the-progress) · **Approved by the owner:** 2027-01-01, as written here, except [one point](#changed-after-the-approval) · **Cards:** `agent/assets/remediate/`
+
+The Agent reads the plan since [04](04-agent-reads-the-record.md). With these texts it also writes what became of each planned pull request, and a later session goes on from there.
+One sentence of the order of a run came with them: "If work on a saved plan has begun, go on with that plan."
+
+## 1. `dependencies.md`: new section after "Apply a plan row"
+
+````text
+## Write down what became of each pull request
+
+The owner follows your work on the page, so keep it true. `remediation-work.json` beside the plan has one
+entry for each planned pull request that was begun. Write or change an entry each time something happens to it:
+its draft opens, its tests or its review end, you hold it, or the owner merges or closes it. Then draw the page again:
+
+```sh
+./.zazzles/bin/audit plan draw
+```
+
+Only the lead writes this file, in the checkout that has the plan. An entry stands in `requests` of its project:
+
+```json
+{"dir": ".", "ecosystem": "npm", "requests": [
+  {"unit": "option_b", "state": "open", "url": "https://github.com/OWNER/REPO/pull/12", "tests": "passed", "note": ""}]}
+```
+
+`dir`, `ecosystem` and `unit` are those of the plan. Each time, set `read_at` to the time now in UTC, such as
+`2027-01-01T12:00:00Z`, and read the states of your other pull requests from the host too. Change nothing else.
+
+| `state` | When |
+|---|---|
+| `open` | The draft exists, and its tests or its review are not finished |
+| `ready` | Its tests passed and its latest version passed the review. It stays a draft on the host: only the owner marks it ready there |
+| `merged`, `closed` | The owner did it |
+| `not_made` | There is no pull request. `note` says why in one line: what failed, or "Nothing to do" with the reason. `url` is `not created yet` and `tests` is `not_run` |
+
+- **`tests`** is `passed`, `failed` or `not_run`, for the latest version.
+- **`note`** is one line of at most 500 characters for the owner. Use plain words and no secret.
+- **One pull request for two planned ones:** give both entries the same `url`, `state` and `tests`.
+- **Two pull requests for one planned one:** the entry has the last of them, and `note` names the others. It is `ready` or
+  `merged` only when all of them are.
+- **Drafts only as local branches:** leave the entry out. Name the branches in your final message.
+- **Work that the plan does not have,** such as a removal that you found, has no entry. Name it in the overview.
+
+If the command refuses, the page stays as it was. Correct the entry that the message names, and run it again.
+````
+
+## 2. `recovery.md`: new section at the beginning
+
+````text
+## Go on with a saved plan
+
+Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/audit query plan` finds a plan and its
+`remediation-work.json` has entries:
+
+1. Read the state of each pull request in that file from the host. Correct the entries and
+   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request).
+2. Go on in the order of the plan with the first planned pull request that has no entry or is `open`. For one that is `open`,
+   do what its checks and reviews ask for.
+3. Leave those that are `ready`, `merged`, `closed` or `not_made`. Do not make a closed one again: the owner decided.
+   What [stands on](stack.md#what-a-draft-stands-on) a merged one now stands on the branch into which it was merged.
+4. Save no other plan while this one has open work.
+
+The work record in `.zazzles/runs/`, as below, has more details, but another computer does not have it. The plan and the pull
+requests are then enough.
+````
+
+## 3. `SKILL.md`, the description that a coding agent reads to choose the skill
+
+Today: "Use it to plan, review, verify and resume work on Audit findings" becomes:
+
+````text
+Use it when someone says "repair the dependencies" or "go on with the plan", and to plan, review, verify and resume work on Audit findings
+````
+
+## 4. `SKILL.md`, "Publish each draft as soon as its unit is done": one more sentence
+
+````text
+Then [write down what became of it](references/dependencies.md#write-down-what-became-of-each-pull-request), so that the
+owner's page shows it.
+````
+
+## 5. `SKILL.md`, "Before your final message": point 6
+
+````text
+6. Every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch, and the page
+   is drawn after the last change. Proof: the path that `audit plan draw` printed. Name this page in your final message.
+````
+
+## 6. `SKILL.md`, the index: one more row under "Audit: packages and runtimes"
+
+````text
+| A plan is saved in the project, or someone says "go on with the plan" | [Go on with a saved plan](references/recovery.md#go-on-with-a-saved-plan) |
+````
+
+## Changed after the approval
+
+**Not yet seen by the owner.** The lead decided it overnight on 2027-01-01, as the owner asked.
+
+| Where | Old | New | Why |
+|---|---|---|---|
+| `SKILL.md`, "Before your final message", point 6 | "Every planned pull request has its entry, and the page is drawn after the last change." | "Every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch, and the page is drawn after the last change." | The card "Write down what became of each pull request" says to leave out drafts that are only local branches. The word "entry" has no link now, because `TestInstallClosingCheck` holds the links of this list. Step 8 of the run links to the card |

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-y4EhVNhSYFulWIy1uink9qRXW83xC2ClEPRKWKkT74w='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-bbEvKDBWWY3AxN0pMzJSXgBsvedJe4kR9GejsqUAejE='; base-uri 'none'; form-action 'none'">
 <title>vuln-yarn-classic · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
@@ -357,9 +357,9 @@ forced:common:pkg:.:override:path-to-regexp</i>
 <p data-word="no-pull-request">In this state there is no pull request, so it has no number, the url has to stay “not created yet” and tests has to stay not_run.</p>
 <p data-word="ready">It can only be ready when its tests passed. Write passed into tests, or use the state open.</p>
 <p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number, a whole number from 1 to 999999999.</p>
-<p data-word="number-twice">Two pull requests have this number.</p>
+<p data-word="number-twice">Two pull requests have this number. When it is one for several planned ones, give each entry the same url, state and tests.</p>
 <p data-word="address">The url has to be a plain https address: only ASCII characters without a space (write %20), and no user, query or fragment.</p>
-<p data-word="address-twice">Two pull requests have this address.</p>
+<p data-word="address-twice">Two pull requests have this address. When it is one for several planned ones, give each entry the same url, state and tests.</p>
 <p data-word="note">The note has to be one line of at most 500 characters. In the state not_made it has to say why.</p>
 <p data-word="record">This page is drawn from remediation-work.json. Change that file and draw the page again, not this list.</p>
 </template>
@@ -390,7 +390,9 @@ forced:common:pkg:.:override:path-to-regexp</i>
   const address = value => value.toLowerCase().replace(/\/$/, '');
   const noRequest = state => state === 'planned' || state === 'not_made';
   const numberOf = ({ number, url }) => number !== undefined ? number : Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
-  const entries = new Map(), addresses = new Set(), numbers = new Set();
+  const entries = new Map(), addresses = new Map(), numbers = new Map();
+  // One real pull request can stand for several planned ones. Then all that is said of it is the same.
+  const other = (known, name, entry) => known.has(name) && !(numberOf(known.get(name)) === numberOf(entry) && ['url', 'state', 'tests'].every(key => known.get(name)[key] === entry[key]));
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
     const id = named(project.dir, project.ecosystem, entry.unit);
@@ -408,10 +410,10 @@ forced:common:pkg:.:override:path-to-regexp</i>
     } else {
       if (url !== '' && !(typeof url === 'string' && form.test(url))) return report('address', id, url);
       if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry) || numberOf(entry) > 999999999) return report('no-number', id, url);
-      if (url && addresses.has(address(url))) return report('address-twice', id, url);
-      if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
-      addresses.add(address(url));
-      numbers.add(numberOf(entry));
+      if (url && other(addresses, address(url), entry)) return report('address-twice', id, url);
+      if (other(numbers, numberOf(entry), entry)) return report('number-twice', id, numberOf(entry));
+      addresses.set(address(url), entry);
+      numbers.set(numberOf(entry), entry);
       if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
     if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !/[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(note)) report('note', id);

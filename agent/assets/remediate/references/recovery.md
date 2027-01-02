@@ -1,5 +1,21 @@
 # Resume safely
 
+## Go on with a saved plan
+
+Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/audit query plan` finds a plan and its
+`remediation-work.json` has entries:
+
+1. Read the state of each pull request in that file from the host. Correct the entries and
+   [draw the page again](dependencies.md#write-down-what-became-of-each-pull-request).
+2. Go on in the order of the plan with the first planned pull request that has no entry or is `open`. For one that is `open`,
+   do what its checks and reviews ask for.
+3. Leave those that are `ready`, `merged`, `closed` or `not_made`. Do not make a closed one again: the owner decided.
+   What [stands on](stack.md#what-a-draft-stands-on) a merged one now stands on the branch into which it was merged.
+4. Save no other plan while this one has open work.
+
+The work record in `.zazzles/runs/`, as below, has more details, but another computer does not have it. The plan and the pull
+requests are then enough.
+
 ## Resume an unsigned run
 
 Read the work record in `.zazzles/runs/` and list your branches and drafts on the host. For

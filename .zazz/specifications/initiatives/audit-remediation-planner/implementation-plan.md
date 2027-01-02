@@ -535,7 +535,7 @@ The page is a file. It does not change by itself when a pull request is merged (
 1. **What became of the plan.** The remediation saves which planned pull request became which real one, in a record of its own.
    The page is then drawn again from both records, with links and states, by the
    [rules of the page](../../../standards/remediation-plan-page.md#after-the-work). The record's form and the page are built in
-   [09a](09a-page-after-the-work.md). Nothing writes the record yet. For links and states alone, the page has
+   [09a](09a-page-after-the-work.md). The Agent writes the record from 04b-2 on. For links and states alone, the page has
    [one list](09b-pull-request-list.md) that a person can change in the page itself (owner, 2026-12-30). The Agent writes
    the record and not the list ([O8](#two-files-each-with-one-job)).
 2. **A refresh after a merge.** Proposed by the lead: one command that a person or CI runs. It reads the states of the saved
@@ -547,7 +547,7 @@ Open, in the list below as [Q11](#the-list): whether point 2 is that command, an
 ### Two files, each with one job
 
 Decided by the owner on 2026-12-30 (O8). The question was whether one JSON structure can define the plan's options, so that
-the page and the Agent both use it. For the plan it exists: `remediation-plan.json`. The Agent does not read it before 04.
+the page and the Agent both use it. For the plan it exists: `remediation-plan.json`. The Agent reads it from 04 on.
 
 | File | Written by | Says | Changes |
 |---|---|---|---|
@@ -555,8 +555,8 @@ the page and the Agent both use it. For the plan it exists: `remediation-plan.js
 | `remediation-work.json` | The Agent, from 04b-2 on. By hand until then | What became of each planned pull request: state, number, address, tests, and why one was not made | After each pull request |
 
 - **The Agent** reads the first file and writes the second. It never edits the HTML page.
-- **The page** is drawn from both by `audit report`, and is only a view. It does not read the work file by itself, so the Agent
-  runs `audit report` after it wrote the file.
+- **The page** is drawn from both, by `audit plan draw` in the plans folder and by `audit report` in a run folder, and is only a view. It does not read the work file by itself, so the Agent
+  runs `audit plan draw` after it wrote the file.
 - **Why not one file:** the work file names the plan by its SHA-256. Progress inside the plan would change that hash after
   the first pull request, and nobody could show that the plan is still the one that Audit made.
 - **The list in the page does not replace the work file.** It would lose the test results, the time of reading, and what the

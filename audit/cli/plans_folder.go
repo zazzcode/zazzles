@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -34,7 +35,8 @@ var (
 		stageName + " and run that command again")
 	errOtherTool = errors.New(planName + " in the plans folder is the plan of another tool, so Audit leaves it as it is. Give Audit a folder of its own in " +
 		"plans.audit_folder of " + projectsettings.File + ", or with --plans")
-	errNoSavedWork = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
+	errUnreadablePlan = errors.New(planName + " in the plans folder cannot be read")
+	errNoSavedWork    = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
 )
 
 // plansFolderFor is the plans folder that a command works in. option is its --plans: it wins and is used as it is.
@@ -115,7 +117,7 @@ func workable(folder string) error {
 	}
 	data, err := savedPlanFile(folder, planName, remediationplan.FileLimit)
 	if err != nil {
-		return errors.New(planName + " in the plans folder cannot be read: " + err.Error())
+		return fmt.Errorf("%w: %w", errUnreadablePlan, err)
 	}
 	var plan struct{ Schema string }
 	ours, _, _ := strings.Cut(remediationplan.Schema, "/")

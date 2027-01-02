@@ -13,6 +13,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -20,7 +21,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 15
+const recommendationEvaluator = 16
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -191,6 +192,9 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 		if ref := pr.PythonDeclarations; ref != nil {
 			declarations, _ = loadPythonDeclarations(b.Raw[ref.Path])
 		}
+		// A lockfile is assessed on the Python that the project has. Pins stay on the Python that pip-audit ran on.
+		base := b.runtimeBaseline(index, "python")
+		policy = lifecycle.ProjectedPolicy(policy)
 		// Each lock or input keeps its own roots and copy locations.
 		var passes []pythonPass
 		for _, entry := range pr.Python {
@@ -207,6 +211,12 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			}
 			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
 				declarations.Workspaces, defaults, p.Markers, entry.Scope)
+			if run.PythonLock(entry.Source) {
+				if env, moved := pythonOfProject(graph.Environment, base); moved {
+					graph = python.CopyGraphIn(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
+						declarations.Workspaces, defaults, env, entry.Scope)
+				}
+			}
 			project.Libraries = pythonCandidateLibraries(rows, p.Libraries, graph)
 			assessment := b.recommendCandidateGraph(graph.Graph, project, scope, policy)
 			result.Reasons = append(result.Reasons, assessment.Reasons...)

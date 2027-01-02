@@ -213,7 +213,7 @@ in the npm lock. The npm root and its declared workspace members can be edited. 
 package.
 
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
-stays, so Audit never plans an older line. Python keeps its current assessment and evaluates other lines through projections.
+stays, so Audit never plans an older line. Python is assessed on the version that the project has, and other lines are evaluated through projections.
 
 The digest, the summary and the report name the EOL of a line that has ended or ends within a year. The digest and the summary also say whether
 the plan has the upgrade. **Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
@@ -236,17 +236,21 @@ is enough for a target's `Requires-Python` only when that admits every release o
 
 ## Python projection
 
+With a lockfile, Audit assesses the project on `current`, the version that [the order](#the-runtime-of-a-project) found. The steps that
+need no newer Python, the counts, what stays open and the severity at the end all come from this one assessment. A version without a patch release, such as `3.12` or the lowest version
+`>=3.12`, stands for its whole line: a fixed release counts only when its `Requires-Python` admits every release of that line. When the
+project names only the line, and the lockfile one release of it, that release counts. On a known version the result is the same whether the lockfile has
+`requires-python = ">=3.9"` or `"==3.12.4"`. Pinned packages without a lockfile are assessed on the Python that pip-audit ran on.
+
 Audit projects the target when an upgrade of Python is due, when the version is not known, or when a fixed
-release needs a newer line, and when the project has a recommendation. A line that is not due is projected on itself. The updates that
-the projection finds are then ordinary steps of the plan, with nothing before them. While the projection has blockers, Audit tries the next larger
+release needs a newer line, and when the project has a recommendation. On a Python with enough support, where each fix can be installed,
+there is no projection. While the projection has blockers, Audit tries the next larger
 line, at most three lines. The smallest line with the fewest blockers becomes the target. The limits name every other line that was
 tried (`projection_blocked:<line>`), and say when larger lines are left (`projection_lines_bounded`).
 
-A fixed release is known to need a newer line only when the lockfile binds one Python version, as `requires-python = "==3.12.4"` does.
-Without that, a Python whose EOL is after the limit gets no upgrade for a fix.
+One copy of a package gets one release in the plan. When the assessment on `current` moves it, the projection adds no other release of it.
 
-The current assessment, its copies, counts and coverage stay bound
-to the original environment. The projection evaluates `Requires-Python` and
+The projection does not change the current assessment, its copies, counts and coverage. It evaluates `Requires-Python` and
 `python_version` or `python_full_version` markers over every final release of the line
 (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
 `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
@@ -279,8 +283,8 @@ Partial admission by a lock or locked release adds `patch_dependent`. Unreadable
 declarations add `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`.
 Missing locked artifacts and unreadable locked-release constraints add package-specific
 limits. With an upgrade the plan
-starts with `runtime-upgrade`. It keeps the current actions in order and appends each action only the
-projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
+starts with `runtime-upgrade`. It keeps the current actions in order and appends the projection's action for each copy that
+none of them moves, with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
 recommendation's original advisories. When the version is not known, the plan has no `runtime-upgrade`, and those
 actions have `prerequisite_reason: current_runtime_unknown` instead of the prerequisite. A current recommendation is matched by its
 controller, or by an affected copy when the line links a controller the current graph left

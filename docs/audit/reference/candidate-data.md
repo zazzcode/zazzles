@@ -146,7 +146,7 @@ A Python projection records `line`, `tested`, `status`, recommendation `changes`
 `blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
 `projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
 and the three-line bound. The second is also a limit for Node.js and PHP. The current package assessment
-stays on its recorded environment. See the
+stays on the Python that the project has. See the
 [selection and impact rules](rules/runtime.md#runtime-target).
 
 ## Next steps and schedule
@@ -159,8 +159,8 @@ names the one with the fewest, with `affected_release:<advisories>` or
 release, or that only deprecated releases clear it, since a deprecated release is never named. Its reason ends in `_deprecated` when only deprecated releases clear or the newest release
 is deprecated. See [reason codes](rules/reasons.md). A `parent-upgrade` step names the lowest parent release
 whose declaration admits a clearing version, and its reason names that version. [With an upgrade](rules/runtime.md#runtime-target) of Node.js or PHP, Audit evaluates the
-recommendations on the target line and starts the plan with a `runtime-upgrade` action. Python keeps its binding and evaluates
-targets through projections. Evaluator version 11
+recommendations on the target line and starts the plan with a `runtime-upgrade` action. Python is assessed on the version that the project has, and
+targets are evaluated through projections. Evaluator version 11
 saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
 fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
 rows for the current line, the limits `recommended_below_locked_minimum` and
@@ -186,6 +186,10 @@ cleared. It also adds the reason `dependency_too_new` and `actions[].undated_dep
 `dependency_undated` in the dependency records: a release whose new package can only be met by too new
 versions is held like one that is itself too new. `candidates[].release_age.new_packages_unchecked` says where
 overrides turn that check off. A version 13 bundle needs `ingest --raw --reevaluate`.
+
+Evaluator version 16 adds no field. It assesses a Python project with a lockfile [on the version that the project has](rules/runtime.md#python-projection),
+so the counts agree with the steps, and one copy of a package gets one release. `runtime.projections` is absent when the plan needs no other Python line.
+A version 15 bundle needs `ingest --raw --reevaluate`.
 
 ## Planned graph
 

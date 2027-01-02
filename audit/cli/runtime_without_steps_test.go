@@ -306,8 +306,9 @@ func TestPythonPlanBeforeTheUpgradeIsDue(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			ended, _ := run(t, "3.9.18", tc.advisories, tc.needs)
-			want := updates(t, ended, "projected", "runtime-upgrade")
-			if len(want) != tc.steps {
+			// Each fix runs on 3.9 too, so none has to wait for the upgrade.
+			want := updates(t, ended, "", "")
+			if len(want) != tc.steps || ended.Plan.Actions[0].Action != "runtime-upgrade" {
 				t.Fatalf("the ended line has %q", want)
 			}
 			for version, status := range map[string]string{"3.11.4": "ending", "3.12.4": "supported", "3.13.1": "supported"} {

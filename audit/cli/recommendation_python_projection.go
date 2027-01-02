@@ -24,18 +24,34 @@ type pythonPass struct {
 	assessment    facts.ProjectCandidates
 }
 
-// projectPython runs a second assessment of each input on a proposed environment for the target line,
-// and records it as the baseline's projection. It does so when the runtime is due (base.Upgrade), when
-// its version is not known, and when a copy stays open only because its fixed release needs a newer
-// line. While the projection has blockers it tries the next larger line, at most maxTriedLines, and
-// keeps the smallest line with the fewest. For a step that needs it, only a line on which the projection
-// finds an action counts. A line that is not due is projected on itself.
+// pythonOfProject moves the marker environment of a lockfile to the Python that the project has, and says
+// whether that changes it. A value that is not one release stands for its line. When the project names only
+// the line, a release of that line in the lockfile is more exact and stays. An unknown version changes nothing.
+func pythonOfProject(env map[string]string, base *facts.RuntimeBaseline) (map[string]string, bool) {
+	if base == nil || base.Current == "" {
+		return nil, false
+	}
+	line := freshness.LineKey("python", base.Current)
+	if line == "" || base.CurrentBasis == "line" && env["python_version"] == line {
+		return nil, false
+	}
+	moved := lifecycle.ProjectedEnvironment(env, line)
+	model.BindPythonVersion(moved, base.Current)
+	return moved, !maps.Equal(moved, env)
+}
+
+// projectPython sets the plan of a Python project: the plans of its inputs, and the updates that only
+// another Python line allows. For those it runs a second assessment of each input on a proposed
+// environment for the target line, and records it as the baseline's projection. It does so when the
+// runtime is due (base.Upgrade), when its version is not known, and when a copy stays open only because its
+// fixed release needs a newer line. While the projection has blockers it tries the next larger line, at most
+// maxTriedLines, and keeps the smallest line with the fewest. For a step that needs it, only a line on
+// which the projection finds an action counts.
 //
 // With an upgrade the plan starts with the runtime-upgrade action to the target. Then it keeps the
-// current actions in order and appends the actions that only the target's projection finds, each with
+// current actions in order and appends the actions for copies that none of them moves, each with
 // basis projected and the runtime-upgrade prerequisite. Without a known version there is no upgrade,
-// and they have the reason current_runtime_unknown instead. On a line that is not due they are updates
-// like the others and need nothing first. The current assessment, its copies, counts
+// and they have the reason current_runtime_unknown instead. The current assessment, its copies, counts
 // and coverage are unchanged.
 func (b bundle) projectPython(index int, scope string, passes []pythonPass, result *facts.ProjectCandidates) {
 	base := b.runtimeBaseline(index, "python")
@@ -73,27 +89,28 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 			chosen = &run
 		}
 	}
+	if chosen == nil && !stays {
+		return
+	}
 	// The cached baseline is shared by different views of the assessment, so the projection changes its
 	// own copy only.
 	projected := *base
-	switch {
-	case chosen == nil && !stays:
-		return
-	case chosen == nil:
-		run := b.projectLine(index, scope, passes, freshness.LineKey("python", base.Current), result)
-		chosen, blocked = &run, nil
-	case stays || chosen.projection.Line != target:
+	if chosen != nil && (stays || chosen.projection.Line != target) {
 		moved, _ := b.baselineOn(index, "python", chosen.projection.Line)
 		projected = *moved
 	}
-	projected.Limits = slices.Clone(projected.Limits)
-	for _, line := range blocked {
-		if line != chosen.projection.Line {
-			projected.Limits = append(projected.Limits, "projection_blocked:"+line)
+	open := needed && chosen == nil
+	if chosen != nil {
+		open = len(chosen.projection.Blockers) > 0
+		projected.Limits = slices.Clone(projected.Limits)
+		for _, line := range blocked {
+			if line != chosen.projection.Line {
+				projected.Limits = append(projected.Limits, "projection_blocked:"+line)
+			}
 		}
+		projected.Projections = []facts.RuntimeProjection{chosen.projection}
 	}
-	projected = *noteUntriedLines(&projected, len(chosen.projection.Blockers) > 0 || needed && projected.Upgrade == "", len(lines)-maxTriedLines)
-	projected.Projections = []facts.RuntimeProjection{chosen.projection}
+	projected = *noteUntriedLines(&projected, open, len(lines)-maxTriedLines)
 	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
 		Remaining: []facts.RecommendationCopy{}}
 	if projected.Upgrade != "" {
@@ -102,14 +119,16 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
 	}
-	for _, a := range chosen.appended {
-		switch {
-		case projected.Upgrade != "":
-			a.Basis, a.Prerequisite = "projected", "runtime-upgrade"
-		case projected.Current == "":
-			a.Basis, a.PrerequisiteReason = "projected", reasonRuntimeUnknown
+	if chosen != nil {
+		for _, a := range chosen.appended {
+			a.Basis = "projected"
+			if projected.Upgrade != "" {
+				a.Prerequisite = "runtime-upgrade"
+			} else {
+				a.PrerequisiteReason = reasonRuntimeUnknown
+			}
+			plan.Actions = append(plan.Actions, a)
 		}
-		plan.Actions = append(plan.Actions, a)
 	}
 	result.Runtime, result.Plan = &projected, plan
 }
@@ -298,23 +317,21 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 	if projected.Plan == nil {
 		return appended, judged
 	}
-	key := func(a facts.PlanAction) string {
-		return strings.Join([]string{a.Action, a.Package, a.Location, a.Target}, "\x00")
-	}
-	seen := map[string]bool{}
+	// A copy has one release in the plan, and the one that runs today goes first.
+	moved := map[string]bool{}
 	if pass.assessment.Plan != nil {
 		for _, a := range pass.assessment.Plan.Actions {
-			seen[key(a)] = true
+			moved[a.Location] = true
 		}
 	}
 	for _, a := range appended {
-		seen[key(a)] = true
+		moved[a.Location] = true
 	}
 	for _, a := range projected.Plan.Actions {
-		if seen[key(a)] {
+		if moved[a.Location] {
 			continue
 		}
-		seen[key(a)] = true
+		moved[a.Location] = true
 		ids := []string{}
 		for _, id := range a.Recommendations {
 			for _, link := range links[id] {

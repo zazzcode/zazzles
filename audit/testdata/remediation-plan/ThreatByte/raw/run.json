@@ -1,14 +1,14 @@
 {
   "schema": "zazzles.audit.run/v1",
   "audit_version": "dev",
-  "generated_at": "2026-12-30T03:50:07.435819Z",
+  "generated_at": "2027-01-02T04:08:12.948031Z",
   "target": "ThreatByte",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
   "mode": "run",
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "91b7f316637fa2d8173314f42a1c5eeae4435d651d2ab1deab2d194062a8c6bf"
+    "sha256": "9623c66f16a76289a20141c83c29686b23c684936060b06a0f7543f387589196"
   },
   "scope": "all",
   "layout": "single",
@@ -70,7 +70,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "602013f1aeaae6acfba4087d8f9b418dc58c6424885dfb1162e59aa47563bebd",
+    "sha256": "3a8ab7bfd0171fc98870cd7c28ed7977a4578d80a1064fb5c6d2509decbd3c8f",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -85,11 +85,10 @@
     ]
   },
   "candidate_assessed_at": "2026-12-22T13:43:21.544594Z",
-  "candidate_evaluation_version": 15,
+  "candidate_evaluation_version": 16,
   "reevaluated_from": {
     "candidate_evaluation_version": 15,
-    "lifecycle_algorithm": "audit-lifecycle-1",
-    "run_sha256": "729b72d44e6cdd072b60c9a036596052bf53018b3cf1b5875b31bb835aa17630"
+    "run_sha256": "30d1cf91c9a1ba36df3907e186682e371447dd26e5ec9dc18c1538094c71b5ec"
   },
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
@@ -759,7 +758,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "0d870dc6554c61168edb191216e38c0f4eb026eb16ef94dcbd3672706ddcf519"
+    "sha256": "8a2c50b846978a240fd6e9dfeb83074ea21fae01063d6cf38a3efc5d5b70d8e3"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -848,7 +847,7 @@
     }
   ],
   "timings": {
-    "total_ms": 50,
+    "total_ms": 208,
     "phases": [
       {
         "name": "copy_graph",
@@ -864,11 +863,11 @@
       },
       {
         "name": "render",
-        "ms": 22
+        "ms": 166
       },
       {
         "name": "publish",
-        "ms": 2
+        "ms": 12
       }
     ]
   }

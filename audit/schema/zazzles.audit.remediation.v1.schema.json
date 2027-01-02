@@ -2379,7 +2379,7 @@
           }
         },
         "projections": {
-          "description": "For a Python project with a recommendation: the second, projected assessment on a proposed environment, for the target line, or for the current line when no upgrade is due. It never changes the current assessment, its copies, counts or coverage.",
+          "description": "For a Python project with a recommendation: the second, projected assessment on a proposed environment, for the target line. It is there when an upgrade is due, when the current version is not known and when a step needs a newer line. It never changes the current assessment, its copies, counts or coverage.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeProjection"

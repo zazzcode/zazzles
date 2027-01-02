@@ -65,7 +65,7 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
 | [`remediation-plan.json`](reference/records.md#remediation-plan) ([`remediation-plan.html`](guides/remediation-plan.md) is drawn from it) | [`zazzles.audit.remediation-plan.v1.schema.json`](schema/zazzles.audit.remediation-plan.v1.schema.json) |
-| [`remediation-work.json`](reference/records.md#the-record-of-the-work), and the list of pull requests at the beginning of `remediation-plan.html` | [`zazzles.remediation.plan-work.v2.schema.json`](schema/zazzles.remediation.plan-work.v2.schema.json) |
+| [`remediation-work.json`](reference/records.md#the-record-of-the-work), and the list of pull requests at the beginning of `remediation-plan.html` | [`zazzles.remediation.plan-work.v3.schema.json`](schema/zazzles.remediation.plan-work.v3.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
 | Each saved `inventory.json` | [`zazzles.audit.inventory.v1.schema.json`](schema/zazzles.audit.inventory.v1.schema.json) |
 | Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |

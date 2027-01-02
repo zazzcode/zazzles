@@ -237,7 +237,7 @@ flowchart LR
 | File | What it says | Example | Form |
 |---|---|---|---|
 | `remediation-plan.json` | What to do. Audit writes it, and `audit report` leaves it as it is [once the work began](guides/remediation-plan.md#when-the-plan-file-stays) | [Plan](../samples/dependency-audit/vuln-yarn-classic/remediation-plan.json) | [Schema](schema/zazzles.audit.remediation-plan.v1.schema.json) · [Fields](reference/records.md#remediation-plan) |
-| `remediation-work.json` | What became of each planned pull request: its state, address, tests and a note | [Work](../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json) | [Schema](schema/zazzles.remediation.plan-work.v2.schema.json) · [Fields](reference/records.md#the-record-of-the-work) |
+| `remediation-work.json` | What became of each planned pull request: its state, address, tests and a note | [Work](../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json) | [Schema](schema/zazzles.remediation.plan-work.v3.schema.json) · [Fields](reference/records.md#the-record-of-the-work) |
 | `remediation-plan.html` | Both, for you to read | [Before the work](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation-plan.html) · [after it](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/after-the-work/remediation-plan.html) | [How to read it](guides/remediation-plan.md) |
 
 The pull requests in the example of the work are made up. The one of [juice-shop](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/remediation-plan.html)
@@ -312,6 +312,9 @@ by its `unit`, the ID that it has in the plan:
   "note": "The tests of all three packages pass."
 }
 ```
+
+After a new audit, `audit plan save` [carries the entries over](guides/remediation-plan.md#when-work-on-an-earlier-plan-has-begun) to the new plan. One that
+the new plan does not have stays in the file and on the page, as a pull request of an earlier plan.
 
 A state is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. Audit refuses work of another plan, a pull request that the plan does not
 have, and a state that does not fit its tests or address. It then says why and leaves the page as it was.

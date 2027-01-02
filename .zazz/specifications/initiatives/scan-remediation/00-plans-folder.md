@@ -40,12 +40,12 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 - **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order or is clean. It then changes nothing and exits 3. **A clean project did not fail:** its plan says `nothing_affected`. So the last audit, which finds nothing more, is saved, and the page shows that the work is done. A run in which only some projects failed is saved, and the plan names those.
 - **The folder of a run keeps its own plan,** so that the run can still be proven as a whole. `save` refuses this run and every other one as the plans folder.
 - **The same plan again** puts only the plan and the page back. The work file is not even moved.
-- **A plan that waits** stays until it is the one that is saved, in every state of the work file. While work goes on, a newer plan takes its place.
 - **When a command was stopped while it wrote,** `.audit-publish` stays. `save`, `draw` and `query plan` change nothing then, and say: delete it and run that command again. Nothing in it is needed, because `save` and `draw` make their files again and never move begun work.
+  A work file with entries is replaced first and at once. Then the same `save` again finds the work file of its plan, and makes the plan and the page.
 - **The work file lies in the plans folder.** `save` writes one without entries when there is none, or when nobody began an entry in the old one. So the SHA-256 of the plan stands beside it.
-- **A plan without a pull request has no work file,** because there is nothing to work on. `save` removes an old one in which nobody began an entry. `query plan` and `draw` need none for such a plan, and refuse every other plan without one. From 00b on, a work file with entries in `earlier` stays, with the SHA-256 of the new plan (D-4). Until then the next rule holds.
+- **A plan without a pull request has no work file,** because there is nothing to work on. `save` removes an old one in which nobody began an entry. `query plan` and `draw` need none for such a plan, and refuse every other plan without one. A work file with entries in `earlier` stays, with the SHA-256 of the new plan (D-4).
 - `audit report` still reads a work file that lies in a run folder.
-- **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
+- **When the work file of an older plan has an entry that is begun,** `save` carries it over (D-4).
 - **A saved plan is no change of the checkout and no use of a package.** Audit's look at the checkout and its usage scan leave out the files that `save` writes, and only those. Otherwise each audit after a `save` would say "changed", and a plan in a folder such as `docs/plans` would count as a use of each package that it names. Another file in that folder still counts, because a setting can name a folder with other files (corrected at the build, 2027-01-01: the whole folder was left out here).
 - **Limit:** the next audit finds the folder only through the settings. With `--plans` and another folder in the application it counts the files as a change and as a use. `save` says each time that `--plans` is given what the settings have to name. It does not guess which application is meant, because the caller may stand in another folder.
 - **The plan of another tool stays.** Both plans are called `remediation-plan.json`, and both settings can name one folder. So `save`, `draw` and `query plan` refuse a folder whose plan names the schema of another tool, and change nothing. A plan that names no schema, or is no JSON any more, can be an edited one of Audit, and `save` puts it back.
@@ -72,20 +72,42 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 ### D-4: Audit carries the work over (00b)
 
-Audit runs often and waits for nobody. So `save` carries the work file over to the new plan. "The same" means the same unit id, and steps with the same package, change and target version. A unit for a runtime has no steps, so its target version (`target_line`) counts.
+Audit runs often and waits for nobody. So `save` carries the work file over to the new plan.
 
-| State of the entry | The new plan has the same one | It has that id with other steps, or not at all |
-|---|---|---|
-| `planned`, not begun | Stays | Gone. Nothing was done |
-| `open`, `ready` | Stays | Into `earlier`, as `replaced` or `not_needed`. The page names the pull request. The Agent updates or closes nothing by itself |
-| `merged` | Stays | Into `earlier`, as `done` |
-| `closed`, `not_made` | Stays | Into `earlier`, as `not_needed`, with its note |
+**"The same pull request" is decided by what it does, and not by its id** (corrected at the build, 2027-01-01: the id alone was compared first). Two are the same when they have the same kind, and steps
+with the same kind, package, files and target versions, in any order. A unit for a runtime has no steps, so its runtime, the kind of its change, its target version (`target_line`) and its target publisher count. The tests have neither, so they are always the same.
+The files count because one plan can upgrade a package to one version in two `package.json` files, each in a pull request of its own: vuln-nextjs does so with `next`. Without them, the one that is merged would stand for the other.
+The change and the publisher of a runtime count because a plan can keep the line and only take another build.
+An id has the place of the step in it, such as `option_b`. That place can change when other updates are merged, and an open pull request would then be called "not needed".
 
-- **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of today, the reason, and the digest of its steps. The reader takes v2 too, as a file without that list.
-- **A project that is clean now** (`nothing_affected`) is the second column: what was merged is `done`, and what is open is `not_needed`.
-- **A project without an order for any other reason** has all its begun entries in `earlier` with the reason `no_order`, because nobody knows yet.
-- An entry goes back from `earlier` when a later plan has the same one again.
+| State of the entry | The new plan has the same one | It has that id with other steps | It does not have it |
+|---|---|---|---|
+| `planned`, without a note | Stays, or is left out | Gone. Nothing was done | Gone |
+| `open`, `ready` | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
+| `merged` | Stays | Into `earlier`, as `done` | The same |
+| `closed`, `not_made`, or `planned` with a note | Stays | Into `earlier`, as `replaced` | Into `earlier`, as `not_needed` |
+
+- **What somebody wrote is never lost.** It stands in `requests` or in `earlier`, with its state, number, address, tests and note. The one exception is a pull request that stands once, below. `name` and `title` are not kept in `requests`, because the new page has its own.
+- **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there. An entry of `requests` comes first.
+- **`read_at` stays,** because `save` reads no state from the host.
+- **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of a request, its `title` from the old page, a `reason`
+  (`done`, `replaced`, `not_needed`, `no_order`) and `does`, the SHA-256 of what it does by the rule above. The reader takes v2 too, as a file without that list. Audit writes v3.
+- **A project that is clean now** (`nothing_affected`) is the last column. **A project without an order for any other reason, or one that the new plan does not have,** has all its begun entries in `earlier` with the reason `no_order`: nobody knows yet.
+  The work file may therefore name a project that the plan does not have, when it has only `earlier`.
+- **An entry goes back** from `earlier` when the new plan has the same one again and no entry for it.
+- **One real pull request stands once.** An entry of `earlier` with the number and address of one in `requests` is left out, on the page at once and in the file at the next `save`. So when the Agent brings its open pull request up to the new plan and writes the
+  entry again, the old one goes. Two that go into `earlier` together both stay, because neither is newer and each can have its own note. So does one with the reason `no_order`: the project can come back, and a runtime that it shares with another project stands there too. It gets the state that
+  `requests` has. **Limit:** when one draft stands for two planned ones and only one of them is in the new plan, the note of the other one goes.
+- **The old plan is needed for the comparison.** When work has begun and the plan in the folder cannot be read, or is not the one that the work file names, `save` of another run refuses, changes nothing, and says to put that plan back first, from Git or with the
+  run that it came from. When an entry does not fit that plan, `save` refuses too, and names the entry to correct. The plan is known by its SHA-256, so one that an older build with another `algorithm` made is taken. Otherwise nobody could save a plan after an update of Zazzles.
+- **A work file that would be over 1 MiB** is refused, because no reader takes it.
+- **A plan without a pull request** keeps a work file that has something in `earlier`. Without that there is still none.
+- **`remediation-plan.next.json` is gone,** with its rules in D-2. No release had it.
+- `save` says in one line how many entries stay and how many are in `earlier`. **The page** lists them below what happened so far: the title, the number with its link, the state, and the reason in words. It closes and changes nothing by itself. Neither does the Agent: it names
+  them in its overview, and the owner decides.
 - The Agent never copies a state by hand.
+
+*Rejected:* the page alone shows old pull requests, and the file forgets them. Then the next `draw` would not know them.
 
 ## Scope
 
@@ -104,14 +126,14 @@ All tests are new, unless the table names an existing one.
 | 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
 | 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean: an old work file that nobody began is gone, and the page is drawn | The same |
 | 4a | With the plan of another tool in the folder, from the settings or from `--plans`, `save`, `draw` and `query plan` exit 3 and change nothing | `TestPlanOfAnotherTool` |
-| 5 | With a begun entry of an older plan, 00a writes `remediation-plan.next.json` and changes no other file. The first run again puts its plan back, and the next one still waits | The same. `TestSaveLeavesTheWorkInPlace`, `TestInterruptedSave` |
+| 5 | The same plan again leaves the work file alone. The work file is never away for a moment, also when the work is carried over, and the same command finishes a `save` that was stopped | `TestSavePlan`, `TestSaveLeavesTheWorkInPlace`, `TestInterruptedSave`, `TestCarriedWorkIsNeverAway`, `TestWorkIsCarriedOver` |
 | 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited, and one with pull requests and no work file. It answers for a clean project | `TestQueryFromThePlansFolder` |
 | 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |
 | 8 | After `save` the next audit still says that the checkout is unchanged, and finds the same uses of the packages. With another file in the folder it says "changed". `save` with `--plans` says what the settings have to name | `TestPlansFolderIsNoChange`, `TestSaveSaysWhatTheNextAuditCounts` |
 | 9 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |
-| 10 | One case for each cell of D-4, a project that failed, one that became clean, a runtime with another target version, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` |
+| 10 | One case for each cell of D-4, a project that failed, one that became clean, a runtime with another target version, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` in `internal/remediationplan` for the rule and in `audit/cli` for the command, `TestTheSamePullRequest`, `TestAnEntryComesBack`, `TestOneRealPullRequestStandsOnce`, `TestNothingWrittenIsLost`, `TestEarlierInTheRecord`, `TestEarlierOnThePage`, `TestEarlierWithoutAPlan`, `TestEarlierHostileText` |
 
 ## Stop and ask
 
 - An existing test of the bundle or the installer would have to change. An older installation stops at a setting that it does not know, as [the guide](../../../../docs/agent/installing.md) says today.
-- Two audits of the same lockfile give the same pull request another unit id. Then D-4 cannot compare by it.
+- Two audits of the same lockfile give the same pull request other steps, files or target versions. Then D-4 cannot compare by them.

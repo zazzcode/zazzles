@@ -48,17 +48,19 @@ func TestInstallPlanProgress(t *testing.T) {
 			}
 		}
 
+		assertPhrases(t, dir+" audit", planCard(t, readFixture(t, target, dir+"/references/dependencies.md"), "## Run Audit"),
+			"if work on an earlier plan has begun, it carries the entries over that still fit, and lists the others as `earlier`. close no pull request because of that list: name it in the overview, and the owner decides.")
 		resume := planCard(t, readFixture(t, target, dir+"/references/recovery.md"), "## Go on with a saved plan")
 		assertPhrases(t, dir+" resume", resume, "read the state of each pull request in that file from the host", "go on in the order of the plan with the first planned pull request",
 			"correct [every draft above a closed one](stack.md#what-a-draft-stands-on), also one that is `ready`, unless its `note` says that this was done",
 			"has no entry, is `open`, or has a `note` that begins with \"held:\"", "pass over a held one unless its reason is gone", "what stands on a merged one now stands on the branch into which it was merged",
-			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save no other plan while this one has open work", "the plan and the pull requests are then enough")
+			"look also for local branches of drafts that were never published, and do not do their work again", "leave the others. do not make a closed one again: the owner decided", "save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or `not_made`. audit then carries your entries over.", "with the reason `replaced`", "change that draft to the new steps, and write its entry in `requests` again. do not open a second one", "the plan and the pull requests are then enough")
 		assertPhrases(t, dir+" stack", planCard(t, readFixture(t, target, dir+"/references/stack.md"), "### What a draft stands on"),
 			"a unit whose draft the owner closed** counts as one without a draft. so does each one that needs it", "without a draft it is `not_made`",
 			"\"held: it needs pr #n, which was closed. please close this one too\" into its `note`, and do no more work on it",
 			"free each draft that stays from all of those below it,** also one that is `ready`. go from the lowest one up", "merge this new base into it",
 			"take out what it still has of their changes with a new commit. a published branch is never rewritten", "point it at the nearest draft below it that stays, or at the branch into which that one was merged",
-			"`git diff` against the new base shows only its own change. then test and review it again", "\"built again without pr #n\" into its `note`. n is the real number")
+			"`git diff` against the new base shows only its own change. then test and review it again", "\"built again without pr #n\" into its `note`. n is the real number, and each closed one is named")
 		assertPhrases(t, dir+" skill", readFixture(t, target, dir+"/SKILL.md"), "if work on a saved plan has begun, [go on with that plan]",
 			"[write down what became of it]", "every planned pull request has its entry in `remediation-work.json`, except a draft that is only a local branch", "proof: the path that `audit plan draw` printed")
 	}

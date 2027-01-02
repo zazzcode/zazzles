@@ -17,13 +17,37 @@ const earlierList = "zazzles.remediation.pull-requests/v1"
 func (w Work) Encode() ([]byte, error) { return json.MarshalIndent(w, "", "  ") }
 
 // Begun says whether somebody wrote what became of any pull request, or when the states were read.
-func (w Work) Begun() bool {
-	return w.ReadAt != "" || w.BegunRequest()
+func (w Work) Begun() bool { return w.ReadAt != "" || w.Written() }
+
+// Written says whether somebody wrote what became of any pull request, of this plan or an earlier one.
+func (w Work) Written() bool {
+	return w.HasEarlier() || slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return slices.ContainsFunc(p.Requests, Request.Begun) })
 }
 
-// BegunRequest says whether somebody wrote what became of any pull request.
-func (w Work) BegunRequest() bool {
-	return slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return slices.ContainsFunc(p.Requests, Request.Begun) })
+// HasEarlier says whether any project has an entry of an earlier plan.
+func (w Work) HasEarlier() bool {
+	return slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return len(p.Earlier) > 0 })
+}
+
+// WithEarlier gives the record with the entries of earlier plans that another one has.
+func (w Work) WithEarlier(of Work) Work {
+	w.Projects = slices.Clone(w.Projects)
+	for _, p := range of.Projects {
+		if len(p.Earlier) == 0 {
+			continue
+		}
+		at := slices.IndexFunc(w.Projects, p.same)
+		if at < 0 {
+			at, w.Projects = len(w.Projects), append(w.Projects, WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Requests: []Request{}})
+		}
+		w.Projects[at].Earlier = p.Earlier
+	}
+	return w
+}
+
+// same says whether two entries are about one project.
+func (p WorkProject) same(other WorkProject) bool {
+	return p.Dir == other.Dir && p.Ecosystem == other.Ecosystem
 }
 
 // DecodeList reads the copy in a page. It gives nil for the list of an earlier build that nobody changed, and refuses one

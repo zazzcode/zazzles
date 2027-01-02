@@ -53,7 +53,7 @@ This writes three files into `.zazzles/plans/audit/` of the project and prints t
 | File | What it is |
 |---|---|
 | `remediation-plan.json` | The plan of that run, byte for byte. `save` proves it first, as [`audit query plan`](../query.md#plan) does |
-| `remediation-work.json` | [What became of each pull request](../reference/records.md#the-record-of-the-work). It begins without entries. A plan without a pull request has no such file |
+| `remediation-work.json` | [What became of each pull request](../reference/records.md#the-record-of-the-work). It begins without entries. A plan without a pull request has such a file only when [an earlier plan](#when-work-on-an-earlier-plan-has-begun) left something in it |
 | `remediation-plan.html` | The page of both |
 
 Commit the folder if your team shares the plan. Anybody with a clone can then read it with `audit query plan --target "$TARGET"`,
@@ -71,9 +71,16 @@ files do not count as a change of your checkout in the next audit, when they lie
 requests or is clean. It then changes nothing and exits 3. A run in which only some projects failed is saved. When nothing is left to
 fix, save that last audit too: the page then says so.
 
-**When work on an older plan has begun,** `save` changes none of the three files. It writes the new plan beside them as `remediation-plan.next.json`, says so
-in one line and exits 0. Finish the work on the old plan. Then move `remediation-work.json` away and run `save` again.
-The waiting file goes when `save` takes that plan. A newer plan can take its place while the work goes on. Otherwise it stays, so delete it if you do not want it any more.
+<a id="when-work-on-an-earlier-plan-has-begun"></a>**When work on an earlier plan has begun,** `save` carries it over to the new plan, and says in one line how many entries still fit and how many do not:
+
+- **The new plan has the same pull request:** the entry stays as it is. Two are the same when they make the same change: the same packages, files and target versions, or
+  the same change of a runtime. The name that the plan gives them does not count.
+- **The new plan does not have it:** the entry goes into the list `earlier` of the work file. The page shows it under "Pull requests of an earlier plan", with its link, its state and
+  the reason. Audit closes and changes no pull request: what happens with an open one is your decision.
+- **A later plan has it again:** the entry goes back. That also happens after an audit in which one project failed.
+
+An entry that somebody began is only left out when a newer entry names the same pull request, by its number and its address.
+For all this `save` needs the old plan. When it was changed or is missing, `save` changes nothing and exits 3: take the plan from Git or save its run again, and then save the new one.
 
 **Do not edit `remediation-plan.json`.** The work file has the SHA-256 of the plan, so Audit refuses a plan that was changed since. To get the
 right file back, take it from Git, or save the same run again. That keeps the work file.
@@ -302,7 +309,7 @@ The page is a view of two JSON files. Each has one job:
 | File | Who writes it | What it says | When it changes |
 |---|---|---|---|
 | `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | `enrich` and a new audit always make a new plan. `report` can write it again [until the work began](#when-the-plan-file-stays) |
-| `remediation-work.json` | Whoever makes the pull requests. `audit plan save` begins it without entries | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
+| `remediation-work.json` | Whoever makes the pull requests. `audit plan save` begins it without entries | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request. `audit plan save` [carries it over](#when-work-on-an-earlier-plan-has-begun) to a new plan |
 
 ```text
 remediation-plan.json  ─┐
@@ -314,6 +321,7 @@ remediation-work.json  ─┘
 2. Somebody makes a pull request from the plan and writes its state into `remediation-work.json`.
 3. `audit plan draw` draws the page again from both files [in your project](#keep-the-plan-in-your-project). In a run folder `audit report` does
    it. Both then leave the plan as it is, and never change the work file.
+4. After a new audit, `audit plan save` [carries the work file over](#when-work-on-an-earlier-plan-has-begun) to the new plan.
 
 The work file names the plan by its SHA-256, a fingerprint of the file. So Audit notices when the two do not belong together.
 That is also why the states are not in the plan: each change there would give it another fingerprint.

@@ -913,6 +913,7 @@ const (
 	setSeverity  = "severity"
 	setWork      = "state of a pull request"
 	setTests     = "result of the tests"
+	setEarlier   = "reason for a pull request of an earlier plan"
 )
 
 // ---- after the work ----
@@ -1002,6 +1003,14 @@ var testWords = map[string]string{
 	plan.TestsPassed: "tests passed",
 	plan.TestsFailed: "tests failed",
 	plan.TestsNotRun: "tests not run",
+}
+
+// earlierWords says why a pull request of an earlier plan is not in this one.
+var earlierWords = map[string]string{
+	plan.EarlierDone:      "It is merged, and the plan below does not ask for it again.",
+	plan.EarlierReplaced:  "The plan below has other changes in its place.",
+	plan.EarlierNotNeeded: "The plan below does not need it.",
+	plan.EarlierNoOrder:   "Audit has no order for this project now, so whether it is still needed is not known.",
 }
 
 // What stays open with the chosen option.

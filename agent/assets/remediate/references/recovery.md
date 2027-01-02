@@ -14,7 +14,10 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
    with "Held:". For one that is `open`, do what its checks and reviews ask for. Pass over a held one unless its reason is gone.
 4. Leave the others. Do not make a closed one again: the owner decided.
    What stands on a merged one now stands on the branch into which it was merged.
-5. Save no other plan while this one has open work.
+5. Save a new plan only when the owner asks for a new audit, or when every planned pull request is `merged`, `closed` or
+   `not_made`. Audit then carries your entries over.
+6. An entry of `earlier` that is `open` or `ready` with the reason `replaced`: the new plan has other steps for the same
+   planned pull request. Change that draft to the new steps, and write its entry in `requests` again. Do not open a second one.
 
 The work record in `.zazzles/runs/`, as below, has more details, but another computer does not have it. The plan and the pull
 requests are then enough.

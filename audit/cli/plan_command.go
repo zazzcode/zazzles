@@ -2,9 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/planpage"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -55,10 +58,9 @@ func plansCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
-	var written string
 	if save {
 		var notice string
-		if written, notice, err = savePlan(*run, folder, env); err == nil {
+		if notice, err = savePlan(*run, folder, env); err == nil {
 			if notice != "" {
 				fmt.Fprintln(stderr, "audit: "+notice)
 			}
@@ -69,71 +71,104 @@ func plansCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			}
 		}
 	} else {
-		written, err = drawPlansFolder(folder)
+		err = drawPlansFolder(folder)
 	}
 	if err != nil {
 		return operational(stderr, err)
 	}
-	fmt.Fprintln(stdout, filepath.Join(folder, written))
+	fmt.Fprintln(stdout, filepath.Join(folder, planPageName))
 	return exitOK
 }
 
-// drawPlansFolder draws the page again and gives its name.
-func drawPlansFolder(folder string) (string, error) {
+// drawPlansFolder draws the page again.
+func drawPlansFolder(folder string) error {
 	plan, err := readPlansFolder(folder)
 	if err != nil {
-		return "", err
+		return err
 	}
 	var page bytes.Buffer
 	if err := plan.draw(&page); err != nil {
-		return "", err
+		return err
 	}
-	return planPageName, publishPlans(folder, map[string][]byte{planPageName: page.Bytes()}, []string{planPageName})
+	return publishPlans(folder, map[string][]byte{planPageName: page.Bytes()}, []string{planPageName})
 }
 
-// savePlan puts the plan of a run into the plans folder and gives the name of the file to look at. Everything is made,
-// and every refusal is done, before the first file is written. Rule: what somebody wrote about the work on another plan is
-// never replaced, and its file not even moved. The new plan then waits beside it, and notice says so. A plan that waits
-// stays until it is the one that is saved.
-func savePlan(run, folder string, env Env) (written, notice string, err error) {
+// savePlan puts the plan of a run into the plans folder. Everything is made, and every refusal is done, before the first file
+// is written. Rule: what somebody wrote about the work on another plan is carried over to this one, and notice says so. About
+// the same plan, its file is not touched.
+func savePlan(run, folder string, env Env) (notice string, err error) {
 	if err := workable(folder); err != nil {
-		return "", "", err
+		return "", err
 	}
 	proven, err := planToSave(run, folder, runBuild(env))
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
-	old, err := savedWork(folder)
+	work, err := savedWork(folder)
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
-	plan := followedPlan{provenRecord: *proven}
-	files, names := map[string][]byte{planName: proven.data}, []string{planPageName, planWorkName, planName}
-	switch {
-	case old != nil && old.PlanSHA256 != proven.sha256 && old.BegunRequest():
-		return nextPlanName, "work on the plan that is there has begun, so it stays, and the new plan is " + nextPlanName,
-			publishPlans(folder, map[string][]byte{nextPlanName: proven.data}, []string{nextPlanName})
-	case !hasRequests(proven.record):
-	case old != nil && old.PlanSHA256 == proven.sha256:
-		plan.work, names = old, []string{planPageName, planName}
-	default:
-		plan.work = &remediationplan.Work{Schema: remediationplan.WorkSchema, PlanSHA256: proven.sha256,
+	files, names := map[string][]byte{planName: proven.data}, []string{planPageName, planName}
+	if work == nil || work.PlanSHA256 != proven.sha256 {
+		next := remediationplan.Work{Schema: remediationplan.WorkSchema, PlanSHA256: proven.sha256,
 			ReadAt: env.Now().UTC().Format(time.RFC3339), Projects: []remediationplan.WorkProject{}}
-		data, err := plan.work.Encode()
-		if err != nil {
-			return "", "", err
+		if work != nil && work.Written() {
+			if next.Projects, err = carryWork(folder, *work, proven.record); err != nil {
+				return "", err
+			}
+			next.ReadAt, notice = work.ReadAt, carriedOver(next)
 		}
-		files[planWorkName] = append(data, '\n')
+		data, err := next.Encode()
+		if err != nil {
+			return "", err
+		}
+		if len(data) >= remediationplan.WorkLimit {
+			return "", fmt.Errorf("%s would be over its limit of %d bytes. Take entries of earlier plans out of it that nobody needs", planWorkName, remediationplan.WorkLimit)
+		}
+		work, files[planWorkName] = &next, append(data, '\n')
+	}
+	if !followed(proven.record, work) {
+		work, names = nil, []string{planPageName, planWorkName, planName}
+		delete(files, planWorkName)
 	}
 	var page bytes.Buffer
-	if err := plan.draw(&page); err != nil {
-		return "", "", err
+	if err := (followedPlan{provenRecord: *proven, work: work}).draw(&page); err != nil {
+		return "", err
 	}
 	files[planPageName] = page.Bytes()
-	if waiting, err := savedPlanFile(folder, nextPlanName, remediationplan.FileLimit); err == nil && bytes.Equal(waiting, proven.data) {
-		names = append([]string{nextPlanName}, names...)
+	return notice, publishPlans(folder, files, names)
+}
+
+// carryWork carries the work on the plan that lies in the folder over to a new one. The work names that plan by its digest, so it
+// is the one that was saved, also when an earlier build with other planning rules made it.
+func carryWork(folder string, work remediationplan.Work, now remediationplan.Record) ([]remediationplan.WorkProject, error) {
+	var old remediationplan.Record
+	data, err := savedPlanFile(folder, planName, remediationplan.FileLimit)
+	if absent(folder, planName) {
+		err = errNoSavedPlan
 	}
-	return planPageName, "", publishPlans(folder, files, names)
+	if err == nil {
+		err = work.Follows(data)
+	}
+	if err == nil {
+		err = json.Unmarshal(data, &old)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("work has begun, and Audit needs the plan that it is about to carry it over: %w. Put that plan back first, from Git or with audit plan save and the run that it came from", err)
+	}
+	if err := work.Check(old); err != nil {
+		return nil, fmt.Errorf("%s does not fit the plan that it is about: %w. Correct it first", planWorkName, err)
+	}
+	return remediationplan.Carry(old, planpage.Titled(old, work), now), nil
+}
+
+// carriedOver says in one line what became of the entries.
+func carriedOver(work remediationplan.Work) string {
+	fit, earlier := 0, 0
+	for _, p := range work.Projects {
+		fit, earlier = fit+len(p.Requests), earlier+len(p.Earlier)
+	}
+	return fmt.Sprintf("the work on an earlier plan was carried over. Entries that still fit: %d. Entries listed as earlier: %d", fit, earlier)
 }
 
 // planToSave gives the plan of a run that a remediation can follow, or says why there is none.
@@ -195,7 +230,9 @@ func savedWork(folder string) (*remediationplan.Work, error) {
 	return nil, fmt.Errorf("%s in the plans folder cannot be read, and it can hold what somebody wrote: %w. Correct it, or take it away", planWorkName, err)
 }
 
-// publishPlans replaces the files with these names in one step. One that files does not have is gone then.
+// publishPlans replaces the files with these names together. One that files does not have is gone then. A work file that is not
+// among the names is replaced first and at once: it can hold what somebody wrote, and a command that is stopped must not leave
+// it where nobody looks. Then the same command again has the work file of its plan, and makes the other files.
 func publishPlans(folder string, files map[string][]byte, names []string) error {
 	return publish(folder, names, true, func(stage string) error {
 		for name, data := range files {
@@ -206,6 +243,9 @@ func publishPlans(folder string, files map[string][]byte, names []string) error 
 				return err
 			}
 		}
-		return nil
+		if files[planWorkName] == nil {
+			return nil
+		}
+		return os.Rename(filepath.Join(stage, planWorkName), filepath.Join(folder, planWorkName))
 	})
 }

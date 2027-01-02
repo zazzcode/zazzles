@@ -2,6 +2,7 @@ package remediationplan
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,7 +18,10 @@ import (
 )
 
 // WorkSchema is the schema identifier of the record of the work.
-const WorkSchema = "zazzles.remediation.plan-work/v2"
+const WorkSchema = "zazzles.remediation.plan-work/v3"
+
+// workWithoutEarlier is the schema before it, which is the same without Earlier. It is read, and never written.
+const workWithoutEarlier = "zazzles.remediation.plan-work/v2"
 
 // WorkLimit bounds the bytes of the record of the work, and NoteLimit the characters of a note in it.
 const (
@@ -58,14 +62,24 @@ const TimeForm = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-
 var (
 	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
+	earlierWhy  = []string{EarlierDone, EarlierReplaced, EarlierNotNeeded, EarlierNoOrder}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	addressForm = regexp.MustCompile(AddressForm)
 	timeForm    = regexp.MustCompile(TimeForm)
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
-// Work says which planned pull request became which real one, and what became of it. The remediation writes it, and
-// Audit only reads it. It follows one plan, by the digest of that plan's file. The page of the plan begins with a copy
+// Why an entry of an earlier plan stands in Earlier: it is merged, the plan has other steps under its ID, the plan does not
+// have it, or the project has no order now, so nobody knows.
+const (
+	EarlierDone      = "done"
+	EarlierReplaced  = "replaced"
+	EarlierNotNeeded = "not_needed"
+	EarlierNoOrder   = "no_order"
+)
+
+// Work says which planned pull request became which real one, and what became of it. The remediation writes its entries, and
+// Audit carries them over to a new plan. It follows one plan, by the digest of that plan's file. The page of the plan begins with a copy
 // of it that has every planned pull request.
 type Work struct {
 	About      string        `json:"about,omitempty"` // for who changes the copy in the page
@@ -75,11 +89,12 @@ type Work struct {
 	Projects   []WorkProject `json:"projects"`
 }
 
-// WorkProject is the work on one project of the plan.
+// WorkProject is the work on one project of the plan. One that the plan does not have has only Earlier.
 type WorkProject struct {
 	Dir       string    `json:"dir"`
 	Ecosystem string    `json:"ecosystem"`
 	Requests  []Request `json:"requests"`
+	Earlier   []Earlier `json:"earlier,omitempty"`
 }
 
 // Request is what became of the planned pull request with the ID Unit. A unit without an entry was not begun. Name and
@@ -93,6 +108,14 @@ type Request struct {
 	URL    string `json:"url"`
 	Tests  string `json:"tests"`
 	Note   string `json:"note"` // of one that was not made, it says why
+}
+
+// Earlier is what became of a pull request of an earlier plan that the plan does not have, the newest first. Unit is its ID in
+// that plan, and Does names what it does, so that a later plan which has the same one again is found.
+type Earlier struct {
+	Request
+	Reason string `json:"reason"`
+	Does   string `json:"does"`
 }
 
 // Untouched is the entry of a planned pull request that nobody began.
@@ -141,19 +164,23 @@ func DecodeWork(data []byte) (Work, error) {
 	}
 	var head map[string]json.RawMessage
 	var schema string
-	if json.Unmarshal(data, &head) != nil || json.Unmarshal(head["schema"], &schema) != nil || schema != WorkSchema {
+	if json.Unmarshal(data, &head) != nil || json.Unmarshal(head["schema"], &schema) != nil || schema != WorkSchema && schema != workWithoutEarlier {
 		return Work{}, errors.New("it has another schema than " + WorkSchema)
 	}
 	if keys.foreign != "" {
-		return Work{}, fmt.Errorf("%q is no field of %s", strings.TrimPrefix(keys.foreign, "/"), WorkSchema)
+		return Work{}, fmt.Errorf("%q is no field of %s", strings.TrimPrefix(keys.foreign, "/"), schema)
 	}
 	var w Work
 	if err := readWhole(data, &w); err != nil {
-		return Work{}, fmt.Errorf("it is no record of %s: %w", WorkSchema, err)
+		return Work{}, fmt.Errorf("it is no record of %s: %w", schema, err)
 	}
 	if at := missingList(w); at != "" {
 		return Work{}, fmt.Errorf("%s has no value", strings.TrimPrefix(at, "/"))
 	}
+	if i := slices.IndexFunc(w.Projects, func(p WorkProject) bool { return p.Earlier != nil }); i >= 0 && schema != WorkSchema {
+		return Work{}, fmt.Errorf("\"projects/%d/earlier\" is no field of %s", i, schema)
+	}
+	w.Schema = WorkSchema
 	return w, nil
 }
 
@@ -184,7 +211,7 @@ func (w Work) Check(r Record) error {
 	if _, err := time.Parse(time.RFC3339, w.ReadAt); err != nil || !timeForm.MatchString(w.ReadAt) {
 		return errors.New("its read_at is no time of RFC 3339 in UTC")
 	}
-	if !slices.ContainsFunc(r.Projects, func(p Project) bool { return len(p.Units) > 0 }) {
+	if !w.HasEarlier() && !slices.ContainsFunc(r.Projects, func(p Project) bool { return len(p.Units) > 0 }) {
 		return errors.New("the plan has no pull request")
 	}
 	var planned Work
@@ -207,7 +234,7 @@ func (w Work) fits(planned Work) error {
 		i := slices.IndexFunc(planned.Projects, func(of WorkProject) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
 		where := fmt.Sprintf("project %q (%s)", p.Dir, p.Ecosystem)
 		switch at := (name{p.Dir, p.Ecosystem}); {
-		case i < 0:
+		case i < 0 && (len(p.Requests) > 0 || len(p.Earlier) == 0):
 			return fmt.Errorf("%s is not in the plan", where)
 		case seen[at]:
 			return fmt.Errorf("%s is given twice", where)
@@ -235,6 +262,11 @@ func (w Work) fits(planned Work) error {
 				return fmt.Errorf("%s, unit %q: %s", where, request.Unit, problem)
 			}
 		}
+		for _, e := range p.Earlier {
+			if problem := e.problem(); problem != "" {
+				return fmt.Errorf("%s, earlier unit %q: %s", where, e.Unit, problem)
+			}
+		}
 	}
 	return nil
 }
@@ -246,9 +278,16 @@ func (r Request) names() []string {
 	}
 	out := []string{fmt.Sprintf("number %d", r.PR())}
 	if r.URL != "" {
-		out = append(out, "address "+strings.ToLower(strings.TrimSuffix(r.URL, "/")))
+		out = append(out, "address "+r.address())
 	}
 	return out
+}
+
+func (r Request) address() string { return strings.ToLower(strings.TrimSuffix(r.URL, "/")) }
+
+// real says whether two entries name one real pull request, whatever they say of it.
+func (r Request) real(other Request) bool {
+	return r.Made() && other.Made() && r.PR() == other.PR() && r.address() == other.address()
 }
 
 // sameAs says whether two entries are about one real pull request: one can stand for several planned ones.
@@ -281,6 +320,16 @@ func (r Request) problem() string {
 		return "it is ready, and its tests did not pass"
 	}
 	return ""
+}
+
+func (e Earlier) problem() string {
+	switch {
+	case !strings.ContainsFunc(e.Title, seen):
+		return "it has no title"
+	case !sha256Form.MatchString(e.Does):
+		return "its does is no SHA-256 in small letters"
+	}
+	return cmp.Or(outside(word{"reason", e.Reason, earlierWhy}), e.Request.problem())
 }
 
 // seen says whether a reader sees a character. The page leaves out the ones that do not print.

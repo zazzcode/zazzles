@@ -180,5 +180,5 @@ The approved pages after the work do not change.
 
 ## Open
 
-- A new audit does not carry the progress over yet ([00b](../scan-remediation/00-plans-folder.md#d-4-audit-carries-the-work-over-00b)).
+- A new audit carries the progress over since [00b](../scan-remediation/00-plans-folder.md#d-4-audit-carries-the-work-over-00b). The record is `zazzles.remediation.plan-work/v3` there, with the list `earlier`.
 - A refresh that reads the states from the host is slice 09.

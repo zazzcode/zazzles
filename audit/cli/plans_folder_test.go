@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -217,42 +219,30 @@ func TestSavePlan(t *testing.T) {
 		if !bytes.Equal(get(t, filepath.Join(mine, planWorkName)), encodedWork(t, work)) || !bytes.Contains(get(t, filepath.Join(mine, planPageName)), []byte("PR #41")) {
 			t.Error("the work on the same plan is lost")
 		}
-		was := treeDigests(t, mine)
+		// The plan of another run does the same: the work goes on with it, and nothing else of it changes.
 		got := into(other)
-		if !strings.HasSuffix(got.stdout, nextPlanName+"\n") || strings.Count(got.stderr, nextPlanName) != 1 {
+		if !strings.HasSuffix(got.stdout, planPageName+"\n") || !strings.Contains(got.stderr, "audit: the work on an earlier plan was carried over. Entries that still fit: "+fmt.Sprint(len(work.Projects[0].Requests))+". Entries listed as earlier: 0\n") {
 			t.Errorf("save prints %q and %q", got.stdout, got.stderr)
 		}
-		if !bytes.Equal(get(t, filepath.Join(mine, nextPlanName)), second) {
-			t.Error("the waiting plan has other bytes than that of its run")
+		work.PlanSHA256 = digest(second)
+		if now := savedWorkIn(t, mine); !bytes.Equal(encodedWork(t, now), encodedWork(t, work)) {
+			t.Errorf("the work is %+v, want %+v", now, work)
 		}
-		now := treeDigests(t, mine)
-		delete(now, nextPlanName)
-		for name, sum := range was {
-			if now[name] != sum {
-				t.Errorf("%s was changed", name)
-			}
-		}
-		if len(now) != len(was) {
-			t.Errorf("the folder has %v", filesIn(t, mine))
-		}
-		// The plan that is followed was edited. Saving its run again puts it back, and the other one still waits.
-		put(t, filepath.Join(mine, planName), swapped(t, plan, `"target":"1.1.0"`, `"target":"9.9.9"`))
-		was = treeDigests(t, mine)
-		into(run)
-		now = treeDigests(t, mine)
-		if !bytes.Equal(get(t, filepath.Join(mine, planName)), plan) || now[nextPlanName] != was[nextPlanName] || now[planWorkName] != was[planWorkName] {
-			t.Errorf("after the same run again the folder has %v", filesIn(t, mine))
-		}
-		// The work file is lost, and the same run is saved again, as the query says: the other plan still waits.
-		remove(t, mine, planWorkName)
-		into(run)
-		if !bytes.Equal(get(t, filepath.Join(mine, nextPlanName)), second) {
-			t.Error("the plan that waited is gone")
-		}
-		// The plan that waited is taken, and waits no more.
-		into(other)
 		if names := filesIn(t, mine); !slices.Equal(names, []string{planPageName, planName, planWorkName}) || !bytes.Equal(get(t, filepath.Join(mine, planName)), second) {
 			t.Errorf("the folder has %v", names)
+		}
+		// The plan that is followed was edited. Another run is refused, and saving its run again puts it back.
+		put(t, filepath.Join(mine, planName), swapped(t, second, `"target":"1.1.0"`, `"target":"9.9.9"`))
+		was := treeDigests(t, mine)
+		if got := expect(t, exitNotClean, env, "plan", "save", "--bundle", run, "--plans", mine); got.stdout != "" || !strings.Contains(got.stderr, "Put that plan back first") {
+			t.Errorf("over an edited plan save prints %q and %q", got.stdout, got.stderr)
+		}
+		if now := treeDigests(t, mine); !maps.Equal(now, was) {
+			t.Errorf("a refused save changed the folder: %v", filesIn(t, mine))
+		}
+		into(other)
+		if now := treeDigests(t, mine); !bytes.Equal(get(t, filepath.Join(mine, planName)), second) || now[planWorkName] != was[planWorkName] {
+			t.Errorf("after the same run again the folder has %v", filesIn(t, mine))
 		}
 	})
 
@@ -577,10 +567,6 @@ func TestPlansFolderIsNoChange(t *testing.T) {
 			}
 			if state := ingested("saved reports"); state != model.WorktreeClean {
 				t.Errorf("for audit ingest the checkout is %s", state)
-			}
-			put(t, filepath.Join(target, folder, nextPlanName), []byte("{}\n"))
-			if state := ingested("with a plan that waits"); state != model.WorktreeClean {
-				t.Errorf("with a plan that waits the checkout is %s", state)
 			}
 			put(t, filepath.Join(target, folder, "notes.txt"), []byte("mine\n"))
 			if state, _ := audited("third"); state != model.WorktreeDirty {

@@ -93,7 +93,7 @@ func TestWorkRecord(t *testing.T) {
 		"a key twice":               {strings.Replace(whole, `"number":123`, `"number":1,"number":123`, 1), `"projects/0/requests/0/number" is given twice`},
 		"an unknown key":            {strings.Replace(whole, `"number"`, `"merged_by":"a person","number"`, 1), "merged_by"},
 		"a key in another case":     {strings.Replace(whole, `"number"`, `"Number"`, 1), "is no field of"},
-		"another schema":            {strings.Replace(whole, "work/v2", "work/v1", 1), "another schema"},
+		"another schema":            {strings.Replace(whole, "work/v3", "work/v1", 1), "another schema"},
 		"no projects":               {strings.Replace(whole, `"projects"`, `"project"`, 1), "project"},
 		"projects without a value":  {record()[:strings.Index(record(), "[")] + "null}", "projects has no value"},
 		"no time":                   {strings.Replace(whole, "2026-12-29T10:59:00Z", "today", 1), "read_at"},

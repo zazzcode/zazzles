@@ -462,7 +462,7 @@ func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
 	}
 	for _, id := range gone {
 		name := "That one"
-		if id != at {
+		if id != at || !needed && merged+notMade != "" {
 			name = upper(shortName(p, id))
 		}
 		text += " " + name + map[bool]string{true: " was closed.", false: " has to be closed."}[state(id) == plan.WorkClosed]

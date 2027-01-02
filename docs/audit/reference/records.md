@@ -186,15 +186,16 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 
 ### The record of the work
 
-`remediation-work.json` (schema `zazzles.remediation.plan-work/v2`, [file](../schema/zazzles.remediation.plan-work.v2.schema.json),
+`remediation-work.json` (schema `zazzles.remediation.plan-work/v3`, [file](../schema/zazzles.remediation.plan-work.v3.schema.json),
 [example](../../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json)) says what became of each planned pull request. It
-stands beside `remediation-plan.json`. [`audit plan save`](../guides/remediation-plan.md#keep-the-plan-in-your-project) begins one without entries in the project.
+stands beside `remediation-plan.json`. [`audit plan save`](../guides/remediation-plan.md#keep-the-plan-in-your-project) begins one without entries in the project, and
+[carries the entries over](../guides/remediation-plan.md#when-work-on-an-earlier-plan-has-begun) to a new plan. Audit also reads a file of `v2`, which is the same without `earlier`.
 The remediation Agent writes the entries there. So can you or your own tool. Audit never checks them against the pull requests. `audit plan draw`, and `audit report`
 in a run folder, draw [the page after the work](../guides/remediation-plan.md#after-the-work) from it. `audit query plan` uses it to see that the
 saved plan was not changed.
 
 ```json
-{"schema": "zazzles.remediation.plan-work/v2",
+{"schema": "zazzles.remediation.plan-work/v3",
  "plan_sha256": "<SHA-256 of remediation-plan.json>",
  "read_at": "2026-12-29T10:59:00Z",
  "projects": [{"dir": ".", "ecosystem": "npm", "requests": [
@@ -207,19 +208,22 @@ saved plan was not changed.
 |---|---|
 | `plan_sha256` | The SHA-256 of the plan file that the work follows, as 64 lowercase hex digits |
 | `read_at` | When the states were read, in UTC. Empty only in the page of a plan |
-| `projects[]` | `dir` and `ecosystem` as in the plan. Leave a project out while nothing of it was begun |
+| `projects[]` | `dir` and `ecosystem` as in the plan. Leave a project out while nothing of it was begun. One that the plan does not have can stand there with an empty list `requests` and with `earlier` |
 | `requests[].unit` | The `id` of the planned pull request in the plan's `units`. Leave it out while it was not begun, or write it as `planned` |
 | `requests[].state` | `planned`, `open`, `ready`, `merged`, `closed` or `not_made` |
 | `requests[].url` | The address of the real pull request: plain HTTPS: only ASCII characters without a space (write `%20`), and no user, query or fragment. Empty when it has a `number` and you do not want a link. `not created yet` with `planned` and `not_made` |
 | `requests[].number` | Optional. The number of the real pull request, from 1 to 999999999. It wins over the address. Without it, Audit takes the number at the end of `url` |
 | `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
 | `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why: the work failed, it is held, or there was nothing to do |
+| `earlier[]` | Optional. What became of pull requests of earlier plans that this plan does not have, the newest first. `audit plan save` writes it. An entry has the fields of `requests[]`, and `title` is the one of the old page. When you write the pull request into `requests` again, the page leaves its entry here out, and the next `save` removes it |
+| `earlier[].reason` | `done`: it is merged. `replaced`: the plan has other steps under its `unit`. `not_needed`: the plan does not have it. `no_order`: Audit has no order for the project now, so nobody knows |
+| `earlier[].does` | The SHA-256 that names what the pull request does: its kind, its steps with package, files and target versions, and the change of a runtime. By it `save` finds a pull request that a later plan has again. Leave it as it is |
 | `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
 
 **The list in the page is this record**, with an entry for each planned pull request. Audit fills it from the plan, or from
 `remediation-work.json` when that file is there.
 
-Audit refuses a file over 1 MiB, an unknown or repeated key, a project or unit that the plan does not have, two entries for
+Audit refuses a file over 1 MiB, an unknown or repeated key, a unit in `requests` that the plan does not have, a project that the plan does not have without `earlier`, two entries for
 one unit. Two units can have one real pull request, such as the runtime that two projects share. Then their `url`, `state`, `tests` and number
 are exactly the same, and Audit refuses anything else. Two addresses are also one when only capitals or a slash at the end differ.
 The message names a wrong key by its place: `projects/0/requests/3/note` is the note of the fourth entry of the first project.

@@ -176,7 +176,7 @@ func TestLabelsAfterTheWork(t *testing.T) {
 		"merged itself":               {plan.WorkMerged, plan.WorkMerged, plan.WorkMerged, "Stacked on pull request 2", " What"},
 		"closed itself":               {plan.WorkMerged, plan.WorkMerged, plan.WorkClosed, "Stacked on pull request 2", " What"},
 		"nothing waits for it":        {plan.WorkMerged, plan.WorkClosed, plan.WorkClosed, "Stacked on pull request 2", " What"},
-		"a gap further down":          {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " That one was closed." + again, " Pull request 1 was closed." + built + " Then merge the others" + after},
+		"a gap further down":          {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " Pull request 1 was closed." + again, " Pull request 1 was closed." + built + " Then merge the others" + after},
 		"two levels above one":        {plan.WorkClosed, plan.WorkReady, plan.WorkReady, "Stacked on pull request 2 Pull request 1 was closed." + again, " Pull request 1 was closed." + built + " Merge pull request 2 first. Then merge the others" + after},
 		"two in a row were closed":    {plan.WorkClosed, plan.WorkClosed, plan.WorkReady, "Stacked on pull request 2 That one was closed. Pull request 1 was closed. Merge this one only after it was built again without those.", " Pull request 1 was closed. Pull request 2 was closed." + built + " Then merge the others" + after},
 		"the tests are gone":          {plan.WorkNotMade, plan.WorkReady, plan.WorkReady, "Stacked on pull request 2", " Merge pull request 2 first. Then merge the others" + after},

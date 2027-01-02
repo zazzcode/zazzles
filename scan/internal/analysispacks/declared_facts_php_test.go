@@ -136,6 +136,41 @@ func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
+// TestPHPDeserializationGuards catches key or role swaps that preserve the count.
+func TestPHPDeserializationGuards(t *testing.T) {
+	want := []string{"crc32", "hash", "hash_equals", "hash_hmac", "md5", "sha1", "sodium_crypto_auth_verify"}
+	if got := PHPDeserializationGuards.Names(); !slices.Equal(got, want) {
+		t.Fatalf("names = %q, want %q", got, want)
+	}
+	cases := []struct {
+		name string
+		want PHPDeserializationGuard
+	}{
+		{"hash_hmac", PHPGuardIntegrity},
+		{"hash_equals", PHPGuardIntegrity},
+		{"sodium_crypto_auth_verify", PHPGuardIntegrity},
+		{"md5", PHPGuardUnkeyedHash},
+		{"sha1", PHPGuardUnkeyedHash},
+		{"hash", PHPGuardUnkeyedHash},
+		{"crc32", PHPGuardUnkeyedHash},
+		{"", 0},
+		{"MD5", 0},
+		{"\\md5", 0},
+		{"hash_equal", 0},
+		{"password_hash", 0},
+	}
+	allocations := testing.AllocsPerRun(1000, func() {
+		for _, tc := range cases {
+			if got, ok := PHPDeserializationGuards.Get(tc.name); got != tc.want || ok != (tc.want != 0) {
+				t.Fatalf("lookup %q = %v, %t, want %v, %t", tc.name, got, ok, tc.want, tc.want != 0)
+			}
+		}
+	})
+	if allocations != 0 {
+		t.Fatalf("got %g allocations, want zero", allocations)
+	}
+}
+
 func TestPHPFileLookupAllocatesNothing(t *testing.T) {
 	names := []string{"file_get_contents", "fopen", "readfile", "file", "file_put_contents", "unlink", "FILE", "read_file", "copy", ""}
 	found := 0

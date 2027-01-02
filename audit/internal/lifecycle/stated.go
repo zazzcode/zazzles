@@ -85,9 +85,9 @@ type Statement struct {
 	// Closed is the place in which something was not read before a version was found. That place and
 	// the later ones state nothing. Only the floor is asked after it.
 	Closed string
-	// Newest is the newest line that the pins, the images and the floor of the project name, whatever states the version.
-	// No target is below it. CI is not asked: it can be there for a tool only.
-	Newest string
+	// Lines are the lines that the pins, the images and the floor of the project name, the oldest first, whatever states the
+	// version. No target is below them. CI is not asked: it can be there for a tool only.
+	Lines []string
 	// Oldest is the pin with the oldest line when the pins name different ones and so state nothing. The floor is
 	// then not asked: the project uses one of those lines, and a floor is none of them.
 	Oldest *Statement
@@ -141,11 +141,13 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 		if s.runtime == runtime && slices.Contains([]string{PlacePin, PlaceImage, PlaceFloor}, s.place) {
 			for _, d := range s.governing(asked[i], project) {
 				if lines := linesOf(d); len(lines) > 0 {
-					out.Newest = newestLine(out.Newest, slices.MinFunc(lines, freshness.CompareLineKeys))
+					out.Lines = append(out.Lines, slices.MinFunc(lines, freshness.CompareLineKeys))
 				}
 			}
 		}
 	}
+	slices.SortFunc(out.Lines, freshness.CompareLineKeys)
+	out.Lines = slices.Compact(out.Lines)
 	return out
 }
 
@@ -213,13 +215,6 @@ func withOtherPins(order []statedSource, asked [][]model.RuntimeDeclaration, i i
 		return answer
 	}
 	return Statement{Oldest: oldestNamed(answer.Place, rows)}
-}
-
-func newestLine(a, b string) string {
-	if freshness.CompareLineKeys(a, b) < 0 {
-		return b
-	}
-	return a
 }
 
 // newer compares two versions as far as both go: 24.1.0 is not newer than 24, because 24 can be each of its releases.

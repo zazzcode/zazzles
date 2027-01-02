@@ -57,8 +57,8 @@ the version was measured.
   disagree, the lowest version that you support does not count either: your project uses one of the versions that the files name. When the
   support of each of them has ended or ends soon, the plan has the upgrade, from the oldest one.
 - **No upgrade goes below a version that your project names** in a version file, in an image or as the lowest version that you support. With
-  Node 18 measured and `node:26` in a `Dockerfile.dev`, the plan goes to 26. CI does not count here. When no supported version is that
-  new, the plan goes to the newest one.
+  Node 18 measured and `node:26` in a `Dockerfile.dev`, the plan goes to 26. CI does not count here, and neither
+  does a version that is newer than each supported one.
 - **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support. The run

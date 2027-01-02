@@ -70,8 +70,8 @@ same, it counts. It also counts when a pin or an image still names that release,
 an upgrade is needed. An image `node:24` beside a pin 24.11.1 agrees with both. CI does not count here, because it can be there for a tool only.
 
 **No target is below a line that the project names** in a pin, an image or the floor, whatever states the version of today. This is one
-rule for every place. A Dockerfile for development counts, as it does for the version. An earlier stage does not, and neither does CI. When no
-supported line is as new as that, the target is the newest supported one: a file with a version that Audit does not know hides no upgrade.
+rule for every place. A Dockerfile for development counts, as it does for the version. An earlier stage does not, and neither does CI. A line that
+is newer than each supported one does not count either: no target can meet it, and it must hide no upgrade. The impact names a floor of that kind.
 
 **Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
 are shown, so a wrong pin is seen.

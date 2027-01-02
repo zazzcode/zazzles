@@ -168,12 +168,15 @@ func TestTheNewestLine(t *testing.T) {
 				observed = []model.RuntimeObservation{{Project: ".", Environment: "production", Runtime: tc.runtime, Version: tc.measured, Flag: "--runtime-evidence", SHA256: strings.Repeat("a", 64)}}
 			}
 			got := ask(captured(t, tc.tree, observed, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]}), ".", tc.runtime, "1.0.0")
-			oldest := ""
+			oldest, newest := "", ""
+			if len(got.Lines) > 0 {
+				newest = got.Lines[len(got.Lines)-1]
+			}
 			if got.Oldest != nil {
 				oldest = said(*got.Oldest)
 			}
-			if said(got) != tc.want || got.Newest != tc.newest || oldest != tc.oldest {
-				t.Errorf("%q, newest %q, oldest %q, want %q, %q and %q", said(got), got.Newest, oldest, tc.want, tc.newest, tc.oldest)
+			if said(got) != tc.want || newest != tc.newest || oldest != tc.oldest {
+				t.Errorf("%q, newest %q, oldest %q, want %q, %q and %q", said(got), newest, oldest, tc.want, tc.newest, tc.oldest)
 			}
 		})
 	}

@@ -217,7 +217,7 @@ in the npm lock. The npm root and its declared workspace members can be edited. 
 package.
 
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
-stays. Audit never plans a line that is older than the version of today. Neither is the target below a line that a version file, an image or the floor of the project names. An earlier stage of a Dockerfile does not count there, and neither does CI. When no supported line is as new as that, the target is the newest supported one. Python is assessed on the version that the project has, and other lines are evaluated through projections.
+stays. Audit never plans a line that is older than the version of today. Neither is the target below a line that a version file, an image or the floor of the project names. An earlier stage of a Dockerfile does not count there, and neither does CI. A line that is newer than each supported one does not count either: no target can meet it, and it must hide no upgrade. Python is assessed on the version that the project has, and other lines are evaluated through projections.
 
 The digest, the summary and the report name the EOL of a line that has ended or ends within a year. The digest and the summary also say whether
 the plan has the upgrade. **Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade

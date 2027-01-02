@@ -78,12 +78,14 @@ func TestRunDataOnly(t *testing.T) {
 	}
 }
 
-// sampleFolderReaders lists the packages whose tests name a folder that holds data
-// unreadData accepts. The trace sees the folder and not the file opened in it, so an
-// entry is added only after reading the tests: each of these joins the folder with
-// findings.json, findings.json.gz or scan-run.json, which stay on the Go lane.
-// No package reads one now: the saved reports of the tests are in scan/testdata/saved-reports.
-var sampleFolderReaders = map[string][]string{}
+// sampleFolderReaders records reviewed package and folder pairs. The trace
+// stops at the variable application name. Both Agent packages read the
+// published findings.json and check for a sibling scan-run.json. Both
+// files stay on the Go lane. Review new reads under these folders separately.
+var sampleFolderReaders = map[string][]string{
+	"agent/cli":               {"docs/samples"},
+	"agent/internal/scanplan": {"docs/samples"},
+}
 
 // holdsUnreadData reports whether dir is a folder with data that unreadData accepts below it.
 func holdsUnreadData(dir string) bool {

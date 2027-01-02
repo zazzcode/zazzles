@@ -51,6 +51,7 @@ type laterFixView struct {
 	State      string
 	StateLabel string
 	Tests      string
+	TestsLabel string
 	Note       string
 }
 
@@ -236,8 +237,9 @@ func populateWorkRequestsAndDecisions(it scanplan.PlanItem, wi scanplan.WorkItem
 		cwi.Fixes = append(cwi.Fixes, pr)
 		if i >= 1 && fx.State != "merged" && fx.State != "closed" && fx.State != "not_made" {
 			if ph == 0 || ph+i > lastPhase {
-				testsLabel := ""
+				testsState, testsLabel := "", ""
 				if pr.Tests != "" && pr.Tests != "not_run" {
+					testsState = pr.Tests
 					testsLabel = pr.TestsLabel
 				}
 				pv.StillRelease = append(pv.StillRelease, laterFixView{
@@ -248,7 +250,8 @@ func populateWorkRequestsAndDecisions(it scanplan.PlanItem, wi scanplan.WorkItem
 					PRURL:      pr.URL,
 					State:      pr.State,
 					StateLabel: pr.StateLabel,
-					Tests:      testsLabel,
+					Tests:      testsState,
+					TestsLabel: testsLabel,
 					Note:       pr.Note,
 				})
 			}

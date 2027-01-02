@@ -77,6 +77,17 @@ assert.ok(stillEl, 'Still to release section exists for last-phase later fix');
 assert.ok(stillEl.textContent.includes('PR #119'), 'last-phase later fix PR #119 is in Still to release');
 assert.ok(!stillEl.textContent.includes('PR #109'), 'Phase 1 later fix PR #109 appears in Phase 2, not duplicated in Still to release');
 assert.ok(drawn.includes('PR #109'), 'Phase 1 later fix PR #109 appears inside Phase 2');
+const pr109Pos = drawn.indexOf('PR #109');
+const afterPhase2Pos = drawn.indexOf('After Phase 2');
+assert.ok(pr109Pos > 0 && afterPhase2Pos > pr109Pos, 'Phase 2 later fix PR #109 must appear before After Phase 2 scan again dot');
+
+// Verify strictly sequential unique step numbers inside Phase 2
+const phase2Text = drawn.slice(drawn.indexOf('Phase 2 ·'), afterPhase2Pos);
+const stepNums = [...phase2Text.matchAll(/Step (\d+)/g)].map((m) => Number(m[1]));
+assert.ok(stepNums.length >= 3, 'Phase 2 renders multiple steps');
+for (let k = 0; k < stepNums.length; k++) {
+  assert.equal(stepNums[k], k + 1, `Phase 2 step numbers must be sequential without collision, got ${stepNums}`);
+}
 
 // 7. Review-only item (p === 4) with work progress renders its card in Plan view
 assert.ok(drawn.includes('PR #121'), 'Review-only item with work renders its spec PR #121 in Plan view');

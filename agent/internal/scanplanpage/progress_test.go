@@ -109,6 +109,7 @@ func buildWorkItems(plan scanplan.Plan, stackedItem, reviewItem scanplan.PlanIte
 			Fixes: []remediationplan.Request{
 				{Unit: "fix-1", State: "ready", URL: "https://git.example/juice-shop/pull/117", Tests: "passed"},
 				{Unit: "fix-2", State: "open", URL: "https://git.example/juice-shop/pull/119", Tests: "not_run", Note: "post-phase hardening"},
+				{Unit: "fix-3", State: "open", URL: "https://git.example/juice-shop/pull/123", Tests: "failed", Note: "retrying flaky test"},
 			},
 			Answers: allAnswersFor(item4, scanplan.AnswerRepair, "", ""),
 			Decisions: []scanplan.Decision{
@@ -284,6 +285,9 @@ func TestScanPlanPageAfterTheWork(t *testing.T) {
 	}
 	if !strings.Contains(stillSec, `PR #119`) {
 		t.Errorf("last-phase later fix PR #119 missing from static Still to release: %s", stillSec)
+	}
+	if !strings.Contains(stillSec, `class="tag tests failed"`) {
+		t.Errorf("failed later fix in static Still to release missing 'tag tests failed' class: %s", stillSec)
 	}
 }
 

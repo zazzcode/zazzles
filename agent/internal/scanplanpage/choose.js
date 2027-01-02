@@ -294,40 +294,44 @@ function planView(){
     const all=items.filter(i=>wave.get(i.n)===n);
     const laterHere=laterByPhase.get(n)||[];
     if(!all.length&&!laterHere.length)continue;
-    const used=parts.filter((P,pi)=>all.some(i=>i.part===pi));
+    const used=parts.filter((P,pi)=>all.some(i=>i.part===pi)||laterHere.some(x=>x.item.part===pi));
     path.append(el('li',{},el('h4',{className:'phase a',textContent:'Phase '+n+' · '+many(all.length,'item','items')+', '+many(prs(all),'pull request','pull requests')}),used.length>1?el('p',{className:'sub',textContent:used.map(P=>P.name).join(' and ')+' can run in parallel during this phase.'}):''));
     for(const [pi,P] of parts.entries()){
       const v=all.filter(i=>i.part===pi);
-      if(!v.length)continue;
+      const partLater=laterHere.filter(x=>x.item.part===pi);
+      if(!v.length&&!partLater.length)continue;
       if(parts.length>1)path.append(el('li',{},el('h5',{className:'partname',textContent:P.name+' · '+many(v.length,'item','items')})));
-      const activeProts=items.filter(p=>p.kind==='protection'&&wave.has(p.n));
-      const standsOn=i=>{
-        const s=new Set(i.on);
-        for(const p of activeProts)if((p.covers||[]).includes(i.n))s.add(p.n);
-        return [...s].sort((a,b)=>a-b);
-      };
-      const here=i=>{
-        const s=i.same.filter(x=>wave.get(x)===n&&x<i.n);
-        if(s.length)return [Math.max(...s)];
-        return standsOn(i).filter(x=>wave.get(x)===n);
-      };
-      const late=i=>standsOn(i).filter(x=>!wave.has(x)||wave.get(x)>n);
-      const warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
-      const fixes=v.filter(i=>i.p!==4);
-      const reviewItems=v.filter(i=>i.p===4);
-      const reviewWithWork=reviewItems.filter(i=>i.work&&i.work.has_work);
-      const free=fixes.filter(i=>!here(i).length);
-      const on=fixes.filter(i=>here(i).length);
-      const look=reviewItems.length;
-      path.append(step(P,1,many(v.length,'specification','specifications'),v.length>1?'All written at the same time, because a specification changes no code. You say yes to each one.':'You say yes to it before the code.',[]));
-      if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
-      if(reviewWithWork.length)path.append(step(P,2,many(reviewWithWork.length,'Review item','Review items')+' in progress','Specification, answers, and any fix when real.',reviewWithWork.map(i=>card(i,ind(),warn(i)))));
-      if(free.length)path.append(step(P,reviewWithWork.length?3:2,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
-      if(on.length)path.append(step(P,reviewWithWork.length?4:3,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
+      let stepNo=1;
+      if(v.length){
+        const activeProts=items.filter(p=>p.kind==='protection'&&wave.has(p.n));
+        const standsOn=i=>{
+          const s=new Set(i.on);
+          for(const p of activeProts)if((p.covers||[]).includes(i.n))s.add(p.n);
+          return [...s].sort((a,b)=>a-b);
+        };
+        const here=i=>{
+          const s=i.same.filter(x=>wave.get(x)===n&&x<i.n);
+          if(s.length)return [Math.max(...s)];
+          return standsOn(i).filter(x=>wave.get(x)===n);
+        };
+        const late=i=>standsOn(i).filter(x=>!wave.has(x)||wave.get(x)>n);
+        const warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
+        const fixes=v.filter(i=>i.p!==4);
+        const reviewItems=v.filter(i=>i.p===4);
+        const reviewWithWork=reviewItems.filter(i=>i.work&&i.work.has_work);
+        const free=fixes.filter(i=>!here(i).length);
+        const on=fixes.filter(i=>here(i).length);
+        const look=reviewItems.length;
+        path.append(step(P,stepNo++,many(v.length,'specification','specifications'),v.length>1?'All written at the same time, because a specification changes no code. You say yes to each one.':'You say yes to it before the code.',[]));
+        if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
+        if(reviewWithWork.length)path.append(step(P,stepNo++,many(reviewWithWork.length,'Review item','Review items')+' in progress','Specification, answers, and any fix when real.',reviewWithWork.map(i=>card(i,ind(),warn(i)))));
+        if(free.length)path.append(step(P,stepNo++,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
+        if(on.length)path.append(step(P,stepNo++,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
+      }
+      if(partLater.length){
+        path.append(step(P,stepNo++,many(partLater.length,'later fix','later fixes'),'Follow-up release from an earlier phase.',partLater.map(x=>laterFixCard(x.item,x.fx))));
+      }
       path.append(el('li',{},el('p',{className:'dot a',textContent:'After Phase '+n+(parts.length>1?' ('+P.name+')':'')+': scan again'+(P.need&&P.need.length?' — '+left(P,n)+' of '+counted(P.need.map(x=>x.kind))+' left':'')})));
-    }
-    if(laterHere.length){
-      path.append(step({side:'server'},4,many(laterHere.length,'later fix','later fixes'),'Follow-up release from an earlier phase.',laterHere.map(x=>laterFixCard(x.item,x.fx))));
     }
   }
   D.append(path);

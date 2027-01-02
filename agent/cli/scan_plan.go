@@ -11,10 +11,12 @@ import (
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
 	"github.com/zazzcode/zazzles/agent/internal/scanplan"
+	"github.com/zazzcode/zazzles/agent/internal/scanplanpage"
 )
 
 const scanPlanUsage = `usage: remediate scan-plan <command> [flags]
   make --findings FILE [--target DIR] [--plans DIR] [--name APP] [--replace]
+  draw [--target DIR] [--plans DIR]
   show [--target DIR] [--plans DIR] [--phase N|next] [--item ID]
   check [--target DIR] [--plans DIR] [--source DIR]
   set REQUEST.json [--target DIR] [--plans DIR]
@@ -22,10 +24,23 @@ const scanPlanUsage = `usage: remediate scan-plan <command> [flags]
 
 const (
 	scanPlanMakeUsage  = "usage: remediate scan-plan make --findings FILE [--target DIR] [--plans DIR] [--name APP] [--replace]\n"
+	scanPlanDrawUsage  = "usage: remediate scan-plan draw [--target DIR] [--plans DIR]\n"
 	scanPlanShowUsage  = "usage: remediate scan-plan show [--target DIR] [--plans DIR] [--phase N|next] [--item ID]\n"
 	scanPlanCheckUsage = "usage: remediate scan-plan check [--target DIR] [--plans DIR] [--source DIR]\n"
 	scanPlanSetUsage   = "usage: remediate scan-plan set [--target DIR] [--plans DIR] REQUEST.json\n"
 )
+
+type scanPlanMakeOutput struct {
+	scanplan.MakeResult
+	PagePath    string `json:"page_path"`
+	PlansFolder string `json:"plans_folder"`
+	NextStep    string `json:"next_step"`
+}
+
+type scanPlanSetOutput struct {
+	scanplan.SetResult
+	PagePath string `json:"page_path"`
+}
 
 func runScanPlan(args []string, out, diag io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
@@ -35,6 +50,8 @@ func runScanPlan(args []string, out, diag io.Writer) int {
 	switch args[0] {
 	case "make":
 		return runScanPlanMake(args[1:], out, diag)
+	case "draw":
+		return runScanPlanDraw(args[1:], out, diag)
 	case "show":
 		return runScanPlanShow(args[1:], out, diag)
 	case "check":
@@ -77,7 +94,37 @@ func runScanPlanMake(args []string, out, diag io.Writer) int {
 	if err != nil {
 		return writeScanPlanError(err, diag)
 	}
-	return encodeLine(out, diag, res)
+	drawn, err := scanplanpage.DrawFromDir(opts.TargetDir, opts.PlansDir)
+	if err != nil {
+		return writeScanPlanError(err, diag)
+	}
+	return encodeLine(out, diag, scanPlanMakeOutput{
+		MakeResult:  res,
+		PagePath:    drawn.Path,
+		PlansFolder: drawn.PlansFolder,
+		NextStep:    fmt.Sprintf("Open %s in a browser, choose phases, and click \"Initialize plan\" to save remediation-phases.json into %s/.", scanplanpage.PageFileName, drawn.PlansFolder),
+	})
+}
+
+func runScanPlanDraw(args []string, out, diag io.Writer) int {
+	fs := flag.NewFlagSet("scan-plan draw", flag.ContinueOnError)
+	var flagDiag bytes.Buffer
+	fs.SetOutput(&flagDiag)
+	var targetDir, plansDir string
+	fs.StringVar(&targetDir, "target", "", "target application directory (defaults to current directory)")
+	fs.StringVar(&plansDir, "plans", "", "override plans directory")
+	if code, done := parseSubcommandFlags(fs, args, scanPlanDrawUsage, &flagDiag, out, diag); done {
+		return code
+	}
+	if fs.NArg() != 0 {
+		fmt.Fprintf(diag, "unexpected arguments: %v\n", fs.Args())
+		return 1
+	}
+	drawn, err := scanplanpage.DrawFromDir(targetDir, plansDir)
+	if err != nil {
+		return writeScanPlanError(err, diag)
+	}
+	return encodeLine(out, diag, drawn)
 }
 
 func runScanPlanShow(args []string, out, diag io.Writer) int {
@@ -162,7 +209,14 @@ func runScanPlanSet(args []string, out, diag io.Writer) int {
 	if err != nil {
 		return writeScanPlanError(err, diag)
 	}
-	return encodeLine(out, diag, res)
+	drawn, err := scanplanpage.DrawFromDir(opts.TargetDir, opts.PlansDir)
+	if err != nil {
+		return writeScanPlanError(err, diag)
+	}
+	return encodeLine(out, diag, scanPlanSetOutput{
+		SetResult: res,
+		PagePath:  drawn.Path,
+	})
 }
 
 func reorderSinglePositional(args []string) []string {

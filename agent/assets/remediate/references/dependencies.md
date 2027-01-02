@@ -90,7 +90,7 @@ versions.
    [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
    package manager. Then, for confirmed end of
    life, make the runtime upgrade the first implementation layer for the work that needs the new version. Use
-   the Audit target by default and the fallback only for a recorded reason. Follow
+   the Audit target by default and another supported line only for a recorded reason. Follow
    `runtime_layer.state`: `required` and `floor_only` ask for this layer, and for `unverified`
    measure the release first. Hold only `dependent` actions until the layer is verified.
    [One rule](stack.md#what-a-draft-stands-on) says what each draft stands on.

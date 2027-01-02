@@ -160,8 +160,8 @@ installer=/path/to/trusted/zazzles/agent/install/install.sh
 "$installer" verify --target "$TARGET"
 ```
 
-Check runtime support before selecting package updates. Audit's plan puts the updates that run on
-today's version first, then the runtime, then the packages that need it. Trial changes
+Check runtime support before selecting package updates. Audit's plan gives the order, mostly
+the updates that run on today's version, then the runtime, then the packages that need it. Trial changes
 in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning.

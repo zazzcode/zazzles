@@ -232,7 +232,7 @@ func TestInstallPlanRules(t *testing.T) {
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		for file, want := range map[string][]string{
-			"SKILL.md": {"with a plan they come first, and the runtime stands on them"},
+			"SKILL.md": {"with a plan, its order and each `parent` say what comes before the runtime, beside it and on it"},
 			"references/dependencies.md": {
 				"make one draft for each unit, in their order", "prepare every unit, also forced versions, runtimes and major upgrades",
 				"each has a draft of its own, and needs [new tests]", "never offer a draft whose tests fail",
@@ -241,7 +241,7 @@ func TestInstallPlanRules(t *testing.T) {
 				"without a `fork`, `option_b` is the later part of the one plan",
 				"take the projects in the order in which the query prints them, and a runtime that they share where [the rule](stack.md#what-a-draft-stands-on) puts it", "call the program by its full path", "a composer or python step never has one",
 				"the first implementation layer for the work that needs the new version. use",
-				"a fix that is only too new to install gets [its own draft]", "use `coverage` for those. it does not read the npm, pnpm and yarn projects, also when it ends with exit 0",
+				"a fix that is only too new to install gets [its own draft]", "use `coverage` for those. it does not read the npm, pnpm and yarn projects, also when it ends with exit 0. for them, use the saved plan and `audit query runtime`, and write in the work record that their strict check was not possible. [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) with `audit compare` in all of them",
 				"--publisher-advisories --scope all --remediation-facts",
 				"only when you had to audit again before the first repair, such as after a failed project or a missing lockfile, save that new audit",
 			},
@@ -263,7 +263,7 @@ func TestInstallPlanRules(t *testing.T) {
 			},
 			"references/recommendations.md": {"if the plan was changed, take it from git, or run `audit plan save` again with the audit that it came from: both keep the work file",
 				"if the plans folder still has a `remediation-work.json` with entries, take `remediation-plan.json` from git, or run `audit plan save` again with the audit that it came from"},
-			"references/runtimes.md":            {"for the work that needs the new version, after the [tests work]", "or for python and composer projects in `coverage`. an npm, pnpm or yarn project in a repository that `inventory` refuses has neither"},
+			"references/runtimes.md":            {"for the work that needs the new version, after the [tests work]", "or for python and composer projects in `coverage`. an npm, pnpm or yarn project in a repository that `inventory` refuses has neither. there, the plan's unit of kind `runtime` and the rows of `audit query runtime` decide. when a row has `current_basis` `floor`, measure the running release first"},
 			"references/ecosystems/composer.md": {"chooses releases for the php in `config.platform.php`", "run it on the php line of the application"},
 			"references/substitution.md":        {"finish a runtime upgrade first only when the replacement needs the new version"},
 			"references/ecosystems/python.md": {

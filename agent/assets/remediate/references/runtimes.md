@@ -11,11 +11,11 @@ making changes, including both dependency scopes and their original advisory IDs
 - Run `audit query runtime --bundle DIR` on the baseline capture and read
   `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect`, or for
   Python and Composer projects in `coverage`. An npm, pnpm or Yarn project in a repository that `inventory` refuses has neither. There, the
-  plan's unit of kind `runtime` and the rows of `audit query runtime` decide. Each row names the project, runtime, environment and context,
-  its status (`supported`, `ending`, `eol` or `unknown`), end dates and the
-  suggested target, its reason and the fallback from the saved schedule.
-  With a companion, use its lock-aware `runtime.recommended`,
-  `recommended_reason` and `fallback` to choose the destination.
+  plan's unit of kind `runtime` and the rows of `audit query runtime` decide. When a row has `current_basis` `floor`,
+  measure the running release first. Each row names the project, runtime, environment and context,
+  its status (`supported`, `ending`, `eol` or `unknown`) and its end dates. `baseline.recommended`
+  in a row is no order to upgrade: Audit gives it also when it plans none. The target is that of the plan's unit of kind `runtime`. Without such a unit, it is
+  `runtime.recommended` of [Audit's recommendations](recommendations.md), with its `recommended_reason`.
 - Reread the live upstream sources only when the schedule is stale (limit
   `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
   or a newer line exists than the schedule lists. Otherwise cite the saved
@@ -83,21 +83,20 @@ This card is about runtimes. For packages, read
   for the exact distribution, release, update channel and security coverage.
   Record the upstream end-of-life status and the vendor support end date separately.
 - For a `required` layer, a confirmed end-of-life runtime or an explicit support
-  promise, use the Audit target by default. Audit starts from the newest maintained
-  Node.js LTS line, Python stable line or PHP supported branch and records why it
-  steps down. The fallback has at least 12 months of security support and its own
-  impact. Use the fallback only for a recorded reason, such as the framework's
+  promise, use the Audit target by default. It is the smallest supported Node.js LTS line, Python
+  stable line or PHP supported branch that the locked packages accept and that has enough
+  support: more than 6 months, or more than the number in `runtime.upgrade_months_before_eol` of the
+  project's settings. Use another supported line only for a recorded reason, such as the framework's
   supported runtime range, unrelated platform changes or a deployment constraint.
-  Before you take the fallback, check the maintained lines between the target and the
-  fallback, newest first. Take the first one that the reason does not exclude, and
-  record why. Record until when each line gets security fixes, or "unknown". The
+  Before you take another line, check the supported lines above the target, up to `runtime.newest`,
+  smallest first. Take the first one that the reason does not exclude, and
+  record why, also in the `note` of the [plan's entry](dependencies.md#write-down-what-became-of-each-pull-request).
+  Record until when each line gets security fixes, or "unknown". The
   publisher's own date wins.
-  Review the impact of the chosen line first. A Python fallback projection with
+  Review the impact of the chosen line first. A Python projection with
   blockers or uncertain evidence needs review before use. Hold dependent work while resolving blockers on
-  the proposed line. A diagnostic target with `every_maintained_line_excluded`
-  or `no_compatible_maintained_line` needs its runtime constraints resolved first.
-  With `no_forward_runtime_target`, Audit retains the current Python actions and
-  reports its same-line projection as diagnostic evidence.
+  the proposed line. A target with `no_compatible_maintained_line` needs its runtime
+  constraints resolved first.
   If `current_source` is `platform-disabled`, keep Composer work that depends on the
   disabled PHP platform held while verifying the actual runtime.
   Record why before choosing a line Audit did not name.

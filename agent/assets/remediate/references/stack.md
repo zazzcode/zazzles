@@ -47,7 +47,7 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 - Put the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package)
   into its own draft. [The rule below](#what-a-draft-stands-on) says what stands on both.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the
-  packages that need it. Use the Audit target by default and the fallback only for a
+  packages that need it. Use the Audit target by default and another supported line only for a
   recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. If the test tool had to

@@ -77,7 +77,8 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 
 ### What a draft stands on
 
-The plan says it: **a draft stands on the draft of its unit's `parent`.** Below the first one is the commit of
+The plan says it: **a draft stands on the draft of its unit's `parent`,** and not on the last draft that you made. Two units
+with the same `parent` stand beside each other. Below the first one is the commit of
 step 0, or the one with a first lockfile. This section adds only what the plan cannot know. Decide it in the
 trial, before you publish.
 
@@ -338,7 +339,7 @@ this run. Do not wait for a merge:
 - Some stand beside it: merge them all into a new local branch and run the checks there.
   When two change the same lockfile, keep the one on the branch and apply the steps of the other draft again.
   Publish it as a draft with the title "Integration only, do not merge", which links the
-  drafts it holds.
+  drafts it holds. Its base is that of the lowest one.
 - Leave out each draft with a [young release](cooldown.md#mark-the-draft-with-the-young-release)
   and all [mutually exclusive options](#compare-mutually-exclusive-options). Name them in the
   overview: the checks and Code Scan ran without them.

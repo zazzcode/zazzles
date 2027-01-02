@@ -22,7 +22,8 @@ If the project's own limit is longer, write that one: these settings replace it.
 | pip 26 or later | `--uploaded-prior-to TIME` | none |
 
 Read the installed manager's help first. If it has no such setting, as Yarn 1, choose
-exact versions yourself.
+exact versions yourself. Hold back a young release that another package brings with a temporary entry in
+`resolutions`, and take the entry out before you commit.
 
 After each command read the changed versions in the lockfile, and look up when each was
 published. None may be younger than the limit.

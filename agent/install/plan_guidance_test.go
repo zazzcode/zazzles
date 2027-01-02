@@ -287,3 +287,24 @@ func TestInstallPlanRules(t *testing.T) {
 	assertPhrases(t, setupPath, readFixture(t, target, setupPath), "how to save the plan in the project",
 		"unused packages, then the pull requests of the [saved plan](docs/remediation/references/dependencies.md#apply-a-plan-row) in its order")
 }
+
+// TestInstallProofLessons holds what Agents missed on scratch copies of real applications: each of these cost a wrong number,
+// a wrong release or work that was done twice.
+func TestInstallProofLessons(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	for _, dir := range []string{skillDir, guidesDir} {
+		for name, phrases := range map[string][]string{
+			"references/dependencies.md": {"says that n lines are missing: ask again with a larger `--limit`", "a step for a package that one of your removals took out is done", "if the owner closes the draft of that removal, the package is back, and so is its step", "advise the owner to put the folder into git",
+				"except for [known failures](tests.md#check-what-is-there)", "it is `passed` too when only [known failures](tests.md#check-what-is-there) are left: `note` names them"},
+			"references/ecosystems/composer.md":          {"update vendor/package:target --dry-run --minimal-changes", "without it composer takes the newest release that `composer.json` allows"},
+			"references/ecosystems/supervised-trials.md": {"`after_graph_incomplete` with composer, for a package that you removed or replaced"},
+			"references/stack.md":                        {"and not on the last draft that you made. two units with the same `parent` stand beside each other"},
+			"references/prepare-text.md":                 {"is no text: keep it, and report its path", "a screenshot can list planted flaws"},
+			"references/cooldown.md":                     {"hold back a young release that another package brings with a temporary entry in `resolutions`, and take the entry out before you commit"},
+			"SKILL.md":                                   {"or \"no passed review\" with what is still open after the last round"},
+		} {
+			assertPhrases(t, dir+"/"+name, readFixture(t, target, dir+"/"+name), phrases...)
+		}
+	}
+}

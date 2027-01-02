@@ -23,8 +23,8 @@ Do this when somebody says "go on with the plan", and whenever `./.zazzles/bin/a
    Pass over a held one, as in point 3. Name all the others in the overview: only the owner closes them.
    With the reason `duplicate`, another pull request has or gets its place, such as when projects share one upgrade of their
    runtime now. Do no more work on the duplicate, and name it in the overview.
-   A kept upgrade of a runtime can have more projects in `shared_with` now. When its tests did not run for each of them, set it
-   back to `open`, put it on its `parent` of the new plan, and run them.
+   A kept upgrade of a runtime that is `open` or `ready` can have more projects in `shared_with` now. When its tests did not run
+   for each of them, set it back to `open`, put it on its `parent` of the new plan, and run them.
 7. `save` names a `merged` or `not_made` one that the new plan still asks for: see whether the audited commit has its merge, and
    whether its `note` still holds. If the commit lacks the merge, audit one that has it. If the change is gone or did not help, or the
    `note` no longer holds, make it again, and write the new pull request into its entry.

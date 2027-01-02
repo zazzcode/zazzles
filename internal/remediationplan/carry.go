@@ -18,7 +18,8 @@ import (
 // about every project that shares it, and stands where the new plan has it.
 //
 // A planned pull request has one entry. Several can be about it, such as two upgrades of a runtime that is shared now. The
-// place goes to one that lives before one that is closed or was not made. Between equals an entry of the old plan comes before
+// place goes to one that lives before one that is closed or was not made, and then to an upgrade that is known to change the same
+// file before one of an unknown file. Between equals an entry of the old plan comes before
 // one of Earlier, because another project can have its pull request, and then the order of the record decides. One that lives and
 // that the new plan replaced can be brought up to it only when no other one has or gets that place.
 func Carry(old Record, work Work, now Record) []WorkProject {
@@ -59,13 +60,23 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 		livingFirst = append(livingFirst, &entries[i])
 	}
 	slices.SortStableFunc(livingFirst, func(a, b *carried) int { return falseFirst(!a.lives(), !b.lives()) })
-	for _, e := range livingFirst {
-		for _, u := range now.doing(e.Earlier, work.Projects[e.project].name()) {
-			at := place{u.Project, u.Named}
-			if e.double = taken[at] != nil; !e.double {
-				taken[at], e.to = e, u
-				break
+	settle := func(e *carried, at []SeenUnit) {
+		for _, u := range at {
+			if e.to.Named == "" && taken[place{u.Project, u.Named}] == nil {
+				taken[place{u.Project, u.Named}], e.to = e, u
 			}
+		}
+		e.double = e.to.Named == "" && (e.double || len(at) > 0)
+	}
+	for _, lives := range []bool{true, false} {
+		those := slices.DeleteFunc(slices.Clone(livingFirst), func(e *carried) bool { return e.lives() != lives })
+		for _, e := range those {
+			inFile, _ := now.doing(e.Earlier, work.Projects[e.project].name())
+			settle(e, inFile)
+		}
+		for _, e := range those {
+			_, unknown := now.doing(e.Earlier, work.Projects[e.project].name())
+			settle(e, unknown)
 		}
 	}
 	for _, e := range livingFirst {
@@ -76,9 +87,10 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 			var instead SeenUnit
 			e.Reason, instead = now.without(work.Projects[e.project].name(), e.Request)
 			if at := (place{instead.Project, instead.Named}); e.lives() && e.Reason == EarlierReplaced {
-				if taken[at] == nil {
+				switch {
+				case taken[at] == nil || !taken[at].Made(): // an entry without a pull request has no draft to go on with
 					taken[at] = e
-				} else if !taken[at].real(e.Request) { // one real pull request can stand for two planned ones
+				case !taken[at].real(e.Request): // one real pull request can stand for two planned ones
 					e.Reason = EarlierDuplicate
 				}
 			}
@@ -102,11 +114,10 @@ func Carry(old Record, work Work, now Record) []WorkProject {
 	return out.Once().Projects
 }
 
-// doing lists the planned pull requests that do the same as an entry, none for one that was done. First those of every project
-// that change the version in the same file, and then those of its own project where one of the two files is not known. Two
-// upgrades in different files are not the same. Its own project, and the same ID, come first.
-func (r Record) doing(e Earlier, own ProjectName) []SeenUnit {
-	var inFile, unknown []SeenUnit
+// doing lists the planned pull requests that do the same as an entry, none for one that was done. inFile are those of every
+// project that change the version in the same file, and unknown those of its own project where one of the two files is not
+// known. Two upgrades in different files are not the same. Its own project, and the same ID, come first.
+func (r Record) doing(e Earlier, own ProjectName) (inFile, unknown []SeenUnit) {
 	for i, p := range r.Projects {
 		for _, u := range r.Seen(i) {
 			of := r.Projects[u.Project]
@@ -124,7 +135,7 @@ func (r Record) doing(e Earlier, own ProjectName) []SeenUnit {
 		}
 	}
 	slices.SortStableFunc(unknown, func(a, b SeenUnit) int { return falseFirst(a.Named != e.Unit, b.Named != e.Unit) })
-	return append(inFile, unknown...)
+	return inFile, unknown
 }
 
 // statedFile is the file whose version a pull request for a runtime changes, "" when that is not known, and for each other one.

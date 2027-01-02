@@ -90,10 +90,10 @@ An id has the place of the step in it, such as `option_b`. That place can change
 - **What somebody wrote is never lost.** It stands in `requests` or in `earlier`, with its state, number, address, tests and note. The one exception is a pull request that stands once, below. `name` and `title` are not kept in `requests`, because the new page has its own.
 - **Each entry of `earlier` is asked again at each `save`,** by the same table, so its reason is always about the plan that is there.
 - **Several entries can be about one planned pull request,** such as the upgrades of two projects that share their runtime now. One that lives (`merged`, `ready`, `open`) has the place before one that is
-  `closed` or `not_made`. Between equals an entry of `requests` comes before one of `earlier`, and then the order of the record decides. The others go into `earlier` with the reason `duplicate`: another
+  `closed` or `not_made`, and then an upgrade that is known to change the same file before one whose file is not known. Between equals an entry of `requests` comes before one of `earlier`, and then the order of the record decides. The others go into `earlier` with the reason `duplicate`: another
   pull request has its place. None of the older reasons was true for them.
-  When none makes the same change, and several are `open` or `ready`, the first one is `replaced` and the others are `duplicate`. So the Agent never brings two of them up to one planned pull request.
-  (Decided by the lead on 2027-01-02 after review passes 1 and 2 of [03c-3](../audit-remediation-planner/03c-one-upgrade-one-request.md#built-03c-3-on-2027-01-01), not yet seen by the owner. Before, the first one always won.)
+  When none makes the same change, and several are `open` or `ready`, the first one is `replaced` and the others are `duplicate`. An entry without a pull request makes no draft a `duplicate`. So the Agent never brings two of them up to one planned pull request.
+  (Decided by the lead on 2027-01-02 after review passes 1 to 3 of [03c-3](../audit-remediation-planner/03c-one-upgrade-one-request.md#built-03c-3-on-2027-01-01), not yet seen by the owner. Before, the first one always won.)
 - **`read_at` stays,** because `save` reads no state from the host.
 - **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of a request, its `title` from the old page, a `reason`
   (`done`, `replaced`, `duplicate`, `not_needed`, `no_order`) `does`, the SHA-256 of what it does by the rule above, and `stated_file` for a runtime. The reader takes v2 too, as a file without that list. Audit writes v3.

@@ -447,7 +447,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
 | 03c-1 | `planner-one-upgrade` | 13-1 | 57, 22 fixtures | 03f-6, 13-1, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
-| 03c-3 | `shared-runtime-request` | 03f-3, the last slice before it | 45, 17 fixtures, built | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
+| 03c-3 | `shared-runtime-request` | 03f-3, the last slice before it | 46, 17 fixtures, built | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03f-0 to 03f-6 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 38 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
